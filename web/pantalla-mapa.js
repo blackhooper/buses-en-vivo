@@ -158,7 +158,11 @@ const Mapa = (() => {
   }
 
   return {
-    abrir, cerrar, fichaRuta,
+    abrir, cerrar, fichaRuta, ahoraT,
+    rutasALaVista() { const b = mapa.getBounds().pad(.2), r = new Set(); base.rutas.forEach(x => { if (x[5].some(i => b.contains([base.paradas[i][1], base.paradas[i][2]]))) r.add(x[0]); }); return r; },
+    enLaCalle: (ids, fecha, t, margen) => { const s = new Set(ids); return plan.enLaCalle(new Set(base.rutas.flatMap((r, i) => s.has(r[0]) ? [i] : [])), fecha, t, margen); },
+    metros(b) { const { fecha, t } = ahoraT(); return b.viaje ? { r: b.viaje.ruta, s: vivo.segunHorario(b.viaje, t) } : { r: base.rutas.indexOf(porId[b.ruta]), s: vivo.estimar(b, fecha, t, ahora()) }; },
+    punto: (r, s) => vivo.punto(r, s),
     globo(i) { const d = nodo('div'), b = nodo('button', 'ver-parada', 'Ver próximos buses'); d.append(nodo('b', '', limpia(base.paradas[i][0])), b); b.onclick = () => { mapa.closePopup(); abrir({ parada: i }); }; return d; },
     lectura(f) { if (vivo) vivo.anotar(f); if (abierta && !abierta.ruta) ficha(); },
     iniciar(p, f) {

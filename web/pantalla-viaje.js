@@ -26,7 +26,11 @@ const Viaje = (() => {
   }
 
   // Buscador de estaciones y paradas
-  let lugares;
+  let lugares, direcciones = null, pidiendo = false;
+  function cargarDirecciones() { // 3 MB: solo cuando se va a escribir un origen o un destino
+    if (direcciones || pidiendo) return; pidiendo = true;
+    fetch('direcciones.json').then(r => { if (!r.ok) throw Error(); return r.json(); }).then(d => { direcciones = crearDirecciones(d); if (!el('punto').hidden && el('buscarPunto').value) listarLugares(); }).catch(() => {}).then(() => { pidiendo = false; });
+  }
   function prepararLugares() {
     const usadas = new Set(base.paradas.map(s => s[4]));
     lugares = base.estaciones.map((e, i) => ({ nombre: e[0], lat: e[1], lon: e[2], estacion: i, tipo: 'Estación de TransMilenio' })).filter(e => usadas.has(e.estacion))
@@ -35,22 +39,29 @@ const Viaje = (() => {
   }
   function listarLugares() {
     const q = plano(el('buscarPunto').value.trim()), palabras = q.split(/\s+/);
-    let r;
+    let r, falta = '';
     if (!q) r = [...Favoritos.lista('lugar'), ...Favoritos.recientes().filter(l => !Favoritos.tiene('lugar', l))].filter(l => eligiendo !== "ficha" || l.estacion >= 0 || l.parada >= 0);
     else {
       const punt = l => (l.codigo && l.codigo.toLowerCase() === q ? 0 : 4) + (l.estacion >= 0 ? 0 : 2) + (l.busca.startsWith(q) ? 0 : 1);
       r = lugares.filter(l => palabras.every(p => l.busca.includes(p))).sort((a, b) => punt(a) - punt(b) || a.nombre.localeCompare(b.nombre, 'es', { numeric: true })).slice(0, 60);
+      if (eligiendo !== 'ficha' && direcciones) {
+        const d = direcciones.direccion(q), grupo = (nombre, l) => l.map((x, i) => i ? x : { ...x, grupo: nombre }), otros = d.entendida ? [] : direcciones.lugares(q);
+        const corte = r.findIndex(l => !(l.estacion >= 0)), est = corte < 0 ? r : r.slice(0, corte), par = corte < 0 ? [] : r.slice(corte);
+        r = [...grupo('Direcciones', d.lista), ...grupo('Estaciones', est), ...grupo('Lugares y barrios', otros), ...grupo('Paradas', par)];
+        if (d.entendida && !d.lista.length) falta = 'No encontré esa dirección. Escríbela así: Calle 72 # 10-34, o Carrera 7 con Calle 32. Si es en el sur, agrega Sur.';
+      }
     }
-    el('lugares').replaceChildren(...r.map(l => {
+    el('lugares').replaceChildren(...(falta ? [nodo('li', 'vacio', falta)] : []), ...r.flatMap(l => {
       const li = nodo('li'), b = nodo('button', 'ir'), t = nodo('span', 'txt', l.nombre); t.append(nodo('small', '', l.tipo)); b.append(t);
-      b.onclick = () => { const { busca, ...p } = l; poner(eligiendo, p); }; li.append(b); if (eligiendo !== 'ficha') li.append(Favoritos.estrella('lugar', (({ busca, ...x }) => x)(l), listarLugares)); return li;
+      b.onclick = () => { const { busca, grupo, ...p } = l; poner(eligiendo, p); }; li.append(b); if (eligiendo !== 'ficha') li.append(Favoritos.estrella('lugar', (({ busca, grupo, ...x }) => x)(l), listarLugares)); return l.grupo ? [nodo('li', 'grupo', l.grupo), li] : [li];
     }));
-    if (q && !r.length) el('lugares').append(nodo('li', 'vacio', 'No encontré esa estación o parada. También puedes elegir el punto en el mapa.'));
+    if (q && !r.length && !falta) el('lugares').append(nodo('li', 'vacio', 'No encontré ese lugar. También puedes elegir el punto en el mapa.'));
   }
   function abrirPunto(k) {
-    eligiendo = k; el('buscarPunto').value = ''; el('buscarPunto').placeholder = { desde: 'Origen: estación o parada', hasta: 'Destino: estación o parada', ficha: 'Nombre o código de la parada' }[k];
+    eligiendo = k; el('buscarPunto').value = ''; el('buscarPunto').placeholder = { desde: 'Origen: dirección, lugar o estación', hasta: 'Destino: dirección, lugar o estación', ficha: 'Nombre o código de la parada' }[k];
     for (const id of ['miUbicacion', 'enMapa']) el(id).hidden = k === 'ficha';
     el('miUbicacion').disabled = !conGps; el('miUbicacion').querySelector('small').textContent = conGps ? '' : 'Necesita el instalador 0.5';
+    if (k !== 'ficha') cargarDirecciones();
     listarLugares(); el('punto').hidden = false; el('punto').scrollTop = 0;
   }
   function ubicar() {

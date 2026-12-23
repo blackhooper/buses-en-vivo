@@ -246,8 +246,19 @@ function crearPlaneador(base, datos) {
     let n = 0; for (let k = 1; k < v.sale.length; k++) if (Math.abs(v.sale[k] - t) < Math.abs(v.sale[n] - t)) n = k;
     return v.perfil[n].map(x => x * v.escala[n]);
   }
+  /** Buses que, según el horario, están en la calle entre t y t + margen, de las rutas dadas (índices). */
+  function enLaCalle(rutas, fecha, t, margen) {
+    armar(new Date(fecha + 'T00:00:00Z'));
+    const r = [];
+    P.forEach(([ru], p) => {
+      if (!rutas.has(ru)) return;
+      const v = V[p];
+      for (let n = 0; n < v.sale.length; n++) { const q = v.perfil[n]; if (v.sale[n] <= t + margen && v.sale[n] + q[q.length - 1] * v.escala[n] >= t) r.push({ id: `horario-${p}-${v.sale[n]}-${n}`, p, ruta: ru, sale: v.sale[n], perfil: q, escala: v.escala[n] }); }
+    });
+    return r;
+  }
   const estacion = e => hijas.get(e) || [];
   const conServicio = s => pasan[s].length > 0;
-  return { planear, servicios, horario, tiempos, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
+  return { planear, servicios, horario, tiempos, enLaCalle, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
 }
 if (typeof module === 'object') module.exports = crearPlaneador;

@@ -23,6 +23,7 @@
   <button id="verHorario" class="estado azul">Horario y paradas</button>
   <button id="avisoRuta" class="estado viejo" hidden></button>
   <button id="estado" class="estado cargando" aria-live="polite"><i></i><span id="textoEstado">Cargando…</span></button>
+  <button id="leyenda" class="estado leyenda" hidden><b class="lleno"></b>En vivo<b class="hueco"></b>Simulado</button>
   <button id="nueva" class="estado nueva" hidden></button>
 </header>
 <section id="viaje" hidden></section>
@@ -67,9 +68,12 @@
 </section>
 <section id="datos" class="panel" hidden>
   <div class="cab"><h2>Estado de los datos</h2><button id="cerrarDatos">Cerrar</button></div>
+  <p class="grupo">¿Qué buses veo en el mapa?</p>
+  <div class="explica"><span id="muestraVivo"></span><p><b>En vivo.</b> TransMilenio reportó dónde está. Entre un reporte y otro calculo cuánto avanza.</p></div>
+  <div class="explica"><span id="muestraSimulado"></span><p><b>Simulado.</b> No es un bus real. Muestra por dónde iría según el horario oficial, cuando no hay reportes de esa ruta.</p></div>
   <dl id="detalle"></dl>
   <button id="actualizar" class="principal">Actualizar ahora</button>
-  <p class="nota">Prototipo independiente, no es una app oficial. Posiciones, rutas y paradas: TRANSMILENIO S.A. Mapa: © OpenStreetMap. Con la app abierta se descargan datos cada 30 segundos, así que gasta datos móviles; si puedes, úsala con wifi.</p>
+  <p class="nota">Prototipo independiente, no es una app oficial. Posiciones, rutas y paradas: TRANSMILENIO S.A. Mapa, vías y barrios: © colaboradores de OpenStreetMap (ODbL). Direcciones: DANE, por OpenAddresses (CC BY 4.0). Lugares: Overture Maps (CDLA Permissive 2.0). Lo que buscas no sale de tu celular. Con la app abierta se descargan datos cada 30 segundos, así que gasta datos móviles; si puedes, úsala con wifi.</p>
 </section>
-<script src="leaflet.js"></script><script src="feed.js"></script><script src="colores.js"></script><script src="viajes.js"></script><script src="favoritos.js"></script><script src="pantalla-avisos.js"></script><script src="pantalla-mas.js"></script><script src="llegadas.js"></script><script src="pantalla-mapa.js"></script><script src="pantalla-viaje.js"></script><script src="app.js"></script>
+<script src="leaflet.js"></script><script src="feed.js"></script><script src="colores.js"></script><script src="viajes.js"></script><script src="favoritos.js"></script><script src="pantalla-avisos.js"></script><script src="pantalla-mas.js"></script><script src="direcciones.js"></script><script src="llegadas.js"></script><script src="pantalla-mapa.js"></script><script src="pantalla-viaje.js"></script><script src="app.js"></script>
 </body></html>

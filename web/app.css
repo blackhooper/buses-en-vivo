@@ -84,3 +84,10 @@ li .ir .placa{flex:none}
 .nombre-estacion.futura{color:var(--gris);font-style:italic}.nombre-troncal{border:2px solid var(--fondo);border-radius:8px;box-shadow:0 1px 4px #0005;padding:2px 7px;font-weight:700;font-size:13px}.nombre-troncal:before{display:none}
 .por-abrir{display:inline-block;margin:2px 0 6px;padding:3px 10px;border-radius:11px;background:var(--ambar);color:var(--ambar-tinta);font-size:14px;font-weight:700}
 #ficha a{color:var(--azul)}.muestra{width:44px;height:0;border-top:5px solid}.muestra.punteada{border-top-style:dashed}
+.bus.simulado{position:relative;background:#fffd;border-style:dashed;border-width:2px;box-shadow:none}.bus.simulado svg{width:15px;height:15px;opacity:.75}
+.bus small{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;padding:0 4px;border-radius:5px;background:#fffd;color:#3c4654;font-size:10px;line-height:13px}
+.mueve{transition:transform 1s linear}.acercando .mueve{transition:none}@media(prefers-reduced-motion:reduce){.mueve{transition:none}}
+.leyenda{gap:6px;min-height:34px;font-size:13px}.leyenda b{width:14px;height:14px;border-radius:50%;background:#5b6675}.leyenda .hueco{margin-left:8px;background:none;border:2px dashed #5b6675}[data-tema=oscuro] .leyenda b{background:#a9b3c0}[data-tema=oscuro] .leyenda .hueco{background:none;border-color:#a9b3c0}
+.explica{display:flex;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea)}.explica span{flex:none;width:44px;display:grid;place-items:center}.explica p{margin:0}
+.lejos .bus.simulado{transform:scale(.55)}.lejos .bus.simulado svg,.lejos .bus.simulado small{display:none}
+li.grupo{padding-top:10px;border:0}

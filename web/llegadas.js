@@ -73,6 +73,37 @@ function crearLlegadas(base, plan, decodificar) {
   }
   /** Rango en minutos: el tránsito real varía frente a lo típico. */
   const rango = u => { const m = u / 6; return [Math.max(0, Math.floor(m * .8)), Math.max(1, Math.ceil(m * 1.3 + .5))]; };
-  return { anotar, ubicar, hacia, rango };
+  /** Coordenadas del punto que está a s metros del comienzo de la ruta. */
+  function punto(r, s) {
+    const l = linea(r); let a = 0, b = l.m.length - 1; s = Math.max(0, Math.min(l.m[b], s));
+    while (b - a > 1) { const c = a + b >> 1; l.m[c] <= s ? a = c : b = c; }
+    const f = l.m[b] > l.m[a] ? (s - l.m[a]) / (l.m[b] - l.m[a]) : 0;
+    return [(l.p[a][1] + f * (l.p[b][1] - l.p[a][1])) / KY, (l.p[a][0] + f * (l.p[b][0] - l.p[a][0])) / KX];
+  }
+  function entre(xs, ys, x) { // interpola: ys en el lugar donde xs vale x
+    let k = 0; while (k + 2 < xs.length && xs[k + 1] <= x) k++;
+    const f = xs[k + 1] > xs[k] ? Math.max(0, Math.min(1, (x - xs[k]) / (xs[k + 1] - xs[k]))) : 0;
+    return ys[k] + f * (ys[k + 1] - ys[k]);
+  }
+  /** Metros recorridos por un bus del horario en el momento t, o null si no está en la calle. */
+  function segunHorario(v, t) {
+    const u = (t - v.sale) / v.escala; return u < 0 || u > v.perfil[v.perfil.length - 1] ? null : entre(v.perfil, paradasEn(v.p), u);
+  }
+  const bases = new Map(), SIN_REPORTE = 120; // segundos que se adelanta un bus como máximo sin un reporte nuevo
+  /** Metros recorridos estimados ahora: desde el último reporte avanza a la velocidad típica del horario. null si no se sabe el sentido. */
+  function estimar(b, fecha, t, ahora) {
+    let c = bases.get(b.id);
+    if (!c || c.hora !== b.hora || c.ruta !== b.ruta) {
+      const r = indice.get(b.ruta), s = ubicar(b); c = { hora: b.hora, ruta: b.ruta, s, u: 0 }; bases.set(b.id, c);
+      if (s !== null) for (let p = 0; p < plan.P.length; p++) {
+        if (plan.P[p][0] !== r) continue;
+        const m = paradasEn(p), q = plan.tiempos(p, fecha, t); if (!q || s < m[0] + 100 || s >= m[m.length - 1]) continue; // en la salida o al final se queda quieto
+        Object.assign(c, { m, q, u: entre(m, q, s) }); break;
+      }
+    }
+    if (c.s === null || !c.q) return c.s;
+    return Math.max(c.s, entre(c.q, c.m, c.u + Math.max(0, Math.min(SIN_REPORTE, ahora - b.hora)) / 10));
+  }
+  return { anotar, ubicar, hacia, rango, punto, segunHorario, estimar };
 }
 if (typeof module === 'object') module.exports = crearLlegadas;
