@@ -195,21 +195,21 @@ function crearPlaneador(base, datos) {
     if (op.prefiere === 'pie') { const a = ini, b = fin; ini = acceso(desde, 350); fin = acceso(hasta, 350); solo.todo(); ini = a; fin = b; }
     // Otras opciones: repetir sin la ruta principal de las mejores.
     const quitadas = new Set();
-    for (let n = 0; n < 3 && res.length; n++) {
+    for (let n = 0; n < (op.candidatas ? 5 : 3) && res.length; n++) {
       const m = res.filter(v => !v.buses.some(b => quitadas.has(P[b.p][0]))).sort((a, b) => a.costo - b.costo)[0]; if (!m) break;
       quitadas.add(P[m.buses.reduce((a, b) => b.llega - b.sale > a.llega - a.sale ? b : a).p][0]);
       probar(k => !quitadas.has(P[k][0]));
     }
     res.sort((a, b) => a.costo - b.costo);
     const pie = recto * RODEO <= 2000 ? caminar(recto) : 0;
-    const manga = op.prefiere && op.prefiere !== 'rapido' ? 1.8 : 1.4;
+    const manga = op.prefiere && op.prefiere !== 'rapido' ? 1.8 : op.candidatas ? 1.7 : 1.4;
     // Una opción que pierde en todo frente a otra solo se muestra si pierde por poco.
     const peor = v => res.some(o => o !== v && o.llega <= v.llega && o.sale >= v.sale && o.buses.length <= v.buses.length && o.pieTotal <= v.pieTotal + 6);
     const buenas = res.filter(v => v.costo <= res[0].costo * (peor(v) ? 1.15 : manga) + 48 && (!pie || v.llega - t0 < pie + 60));
     ordenar(buenas, op.prefiere);
     // Siempre se ofrece la de menos transbordos, aunque no sea de las cinco mejores.
     const simple = buenas.reduce((a, b) => b.buses.length < a.buses.length ? b : a, buenas[0]);
-    if (buenas.splice(5).includes(simple)) buenas[4] = simple;
+    const caben = op.candidatas || 5; if (buenas.splice(caben).includes(simple)) buenas[caben - 1] = simple;
     for (const v of buenas) for (const b of v.buses) b.cada = cada(b);
     return { t0, pie, metrosPie: Math.round(recto * RODEO), opciones: buenas };
   }
@@ -246,6 +246,18 @@ function crearPlaneador(base, datos) {
     let n = 0; for (let k = 1; k < v.sale.length; k++) if (Math.abs(v.sale[k] - t) < Math.abs(v.sale[n] - t)) n = k;
     return v.perfil[n].map(x => x * v.escala[n]);
   }
+  /** Recorridos de una ruta que pasan por sube y después por baja: [variante, posición, posición]. */
+  function variantes(r, sube, baja) {
+    const v = [];
+    for (let x = 0; x < pasan[sube].length; x += 2) { const p = pasan[sube][x], i = pasan[sube][x + 1]; if (P[p][0] !== r) continue; const j = P[p][1].indexOf(baja, i + 1); if (j > 0) v.push([p, i, j]); }
+    return v;
+  }
+  /** Primer bus del horario que pasa por i desde el momento t y que sale de su punto de partida después de salida. */
+  function pasaDesde(p, i, j, fecha, t, salida) {
+    armar(new Date(fecha + 'T00:00:00Z')); const v = V[p]; let m = -1, x = INF;
+    for (let n = 0; n < v.sale.length; n++) { if (v.sale[n] < salida) continue; const y = paso(v, n, i); if (y >= t && y < x) { x = y; m = n; } }
+    return m < 0 ? null : { sale: x, llega: paso(v, m, j) };
+  }
   /** Buses que, según el horario, están en la calle entre t y t + margen, de las rutas dadas (índices). */
   function enLaCalle(rutas, fecha, t, margen) {
     armar(new Date(fecha + 'T00:00:00Z'));
@@ -259,6 +271,6 @@ function crearPlaneador(base, datos) {
   }
   const estacion = e => hijas.get(e) || [];
   const conServicio = s => pasan[s].length > 0;
-  return { planear, servicios, horario, tiempos, enLaCalle, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
+  return { planear, ordenar, variantes, pasaDesde, servicios, horario, tiempos, enLaCalle, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
 }
 if (typeof module === 'object') module.exports = crearPlaneador;

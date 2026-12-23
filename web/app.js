@@ -9,7 +9,7 @@ let version = '…', nativo = 0, avisoVersion = '', ultimaBusqueda = 0, tocada =
 const GRUPOS = { todas: null, tm: [1, 6], sitp: [3, 4, 5], alim: [2, 7] };
 
 const mapa = L.map('mapa', { zoomControl: false }).setView([4.65, -74.1], 12);
-L.tileLayer('tiles/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
+L.tileLayer('tiles/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap', updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 1 }).addTo(mapa);
 mapa.attributionControl.setPrefix('');
 const capaRuta = L.layerGroup().addTo(mapa), capaBuses = L.layerGroup().addTo(mapa), marcas = new Map();
 
@@ -27,8 +27,9 @@ const reciente = b => ubicado(b) && b.hora && feed.hora - b.hora <= BUS_VIEJO;
 let modo = leer('modo', 'viaje'); if (modo === 'avisos' || modo === 'mas') modo = 'viaje';
 const rutasVisibles = () => modo === 'mapa' || quietos() ? new Set() : modo === 'rutas' ? new Set(ruta ? [ruta[0]] : []) : Viaje.rutas();
 const CERCA = 15; // acercamiento desde el que el mapa muestra todos los buses
-const quietos = () => modo === 'avisos' || modo === 'mas';
-const enPantalla = b => mapa.getZoom() >= CERCA && mapa.getBounds().contains([b.lat, b.lon]);
+const quietos = () => modo === 'avisos' || modo === 'mas' || modo === 'mapa' && Mapa.sinBuses();
+const TODOS = 16; // y desde el que salen también los del SITP y los simulados
+const enPantalla = b => (mapa.getZoom() >= TODOS || mapa.getZoom() >= CERCA && [1, 6].includes(porId[b.ruta][3])) && mapa.getBounds().contains([b.lat, b.lon]);
 const deRuta = id => feed ? feed.buses.filter(b => b.ruta === id && reciente(b)) : [];
 // TransMilenio escribe los destinos de muchas formas ("P.SUBA", "PElDorado"): aquí quedan iguales.
 const PORTALES = { norte: 'Norte', suba: 'Suba', sur: 'Sur', usme: 'Usme', tunal: 'Tunal', américas: 'Américas', eldorado: 'El Dorado', 80: '80', '20 de julio': '20 de Julio' };
@@ -64,7 +65,7 @@ const alDia = () => feed && ahora() - feed.hora <= FEED_VIEJO;
 let deHorario = [], claveHorario = '';
 /** Buses del horario para las rutas a la vista que no tienen ninguno en vivo. Se recalculan cada minuto o si cambia lo que se ve. */
 function simulados() {
-  if (!feed && !error || modo === 'mapa' && mapa.getZoom() < CERCA || quietos()) return [];
+  if (!feed && !error || modo === 'mapa' && mapa.getZoom() < TODOS || quietos()) return [];
   const conVivo = new Set(alDia() ? feed.buses.filter(reciente).map(b => b.ruta) : []);
   const ver = [...(modo === 'mapa' ? Mapa.rutasALaVista() : rutasVisibles())].filter(id => porId[id] && porId[id][3] !== 7 && !conVivo.has(id));
   const { fecha, t } = Mapa.ahoraT(), k = `${ver.join()}|${fecha}|${Math.floor(t / 6)}`;
@@ -81,7 +82,7 @@ function pintar() {
   if (base) {
     const cuadro = mapa.getBounds().pad(.15), fuera = m => modo === 'mapa' && !cuadro.contains(m.getLatLng());
     const vistos = new Set(), rs = rutasVisibles(), tam = modo === 'mapa' ? 28 : 36;
-    const reales = alDia() ? feed.buses.filter(b => porId[b.ruta] && reciente(b) && (modo === 'mapa' ? enPantalla(b) : rs.has(b.ruta))) : [];
+    const reales = alDia() && !quietos() ? feed.buses.filter(b => porId[b.ruta] && reciente(b) && (modo === 'mapa' ? enPantalla(b) : rs.has(b.ruta))) : [];
     for (const b of [...reales, ...simulados().map(v => ({ id: v.id, ruta: base.rutas[v.ruta][0], viaje: v }))]) {
       let m = marcas.get(b.id); if (m && m.bus.ruta !== b.ruta) { capaBuses.removeLayer(m); marcas.delete(b.id); m = null; }
       if (!m) {
@@ -112,7 +113,8 @@ function estado() {
   const rs = rutasVisibles(), n = feed ? [...rs].reduce((t, id) => t + deRuta(id).length, 0) : 0, cuantos = n === 1 ? '1 bus' : `${n} buses`;
   let vivos = 0, sim = 0; for (const m of marcas.values()) m.bus.viaje ? sim++ : vivos++;
   const falsos = sim ? ` · ${sim} ${sim === 1 ? 'simulado' : 'simulados'}` : '', solo = sim ? ' Los que ves son simulados con el horario' : '';
-  if (!feed) { clase = error ? 'mal' : 'cargando'; t = error ? `Sin datos en vivo: ${error}.${solo}` : 'Consultando a TransMilenio…'; }
+  if (modo === 'mapa' && Mapa.sinBuses()) { clase = 'bien'; t = 'Sin buses en este mapa, para que cargue rápido'; }
+  else if (!feed) { clase = error ? 'mal' : 'cargando'; t = error ? `Sin datos en vivo: ${error}.${solo}` : 'Consultando a TransMilenio…'; }
   else if (edad > FEED_VIEJO) { clase = error ? 'mal' : 'viejo'; t = `${error ? `No pude actualizar: ${error}` : 'TransMilenio no actualiza'}. Último dato: ${hora(feed.hora)}${solo && '.' + solo}`.replace('m..', 'm.'); }
   else if (error) { clase = 'mal'; t = `No pude actualizar: ${error}. Último dato: ${hora(feed.hora)}`; }
   else { clase = vivos || !sim ? 'bien' : ''; t = modo === 'mapa' ? mapa.getZoom() < CERCA ? 'Acércate para ver paradas y buses' : `${vivos} en vivo${falsos} · ${hora(feed.hora)}` : !rs.size ? `En vivo · datos de las ${hora(feed.hora)}` : n ? `${cuantos} en vivo${falsos} · ${hora(feed.hora)}` : `Ningún bus reporta ahora${falsos} · ${hora(feed.hora)}`; }
@@ -180,7 +182,7 @@ async function buscarVersion() {
 }
 
 async function consultar() {
-  if (pidiendo || document.hidden) return;
+  if (pidiendo || document.hidden || base && modo === 'mapa' && Mapa.sinDescarga()) return;
   pidiendo = true; ultimoIntento = ahora();
   const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 40000);
   try {
@@ -216,7 +218,7 @@ for (const [id, sim] of [['muestraVivo', false], ['muestraSimulado', true]]) $(i
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
 $('actualizar').onclick = () => { consultar(); buscarVersion(); };
 // La tecla Atrás de Android llama a esto; devuelve true si cerró algo.
-window.atras = () => { if (Tarjeta.cerrar() || Viaje.cerrarPaneles()) return true; if (quietos() && $('datos').hidden) { cambiarModo('viaje'); return true; } if ( $('datos').hidden && $('lista').hidden && Mapa.atras()) return true; if (modo === 'viaje' && Viaje.atras()) return true; for (const id of ['datos', 'lista']) if (!$(id).hidden) { $(id).hidden = true; return true; } return false; };
+window.atras = () => { if (Tarjeta.cerrar() || Viaje.cerrarPaneles()) return true; if ((modo === 'avisos' || modo === 'mas') && $('datos').hidden) { cambiarModo('viaje'); return true; } if ( $('datos').hidden && $('lista').hidden && Mapa.atras()) return true; if (modo === 'viaje' && Viaje.atras()) return true; for (const id of ['datos', 'lista']) if (!$(id).hidden) { $(id).hidden = true; return true; } return false; };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { consultar(); if (ahora() - ultimaBusqueda > 60) buscarVersion(); } });
 let latidos = 0;
 setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else if (!document.hidden && base && ++latidos % 15 === 0) pintar(); else estado(); mover(); Avisos.cadaTanto(); if (!document.hidden && ultimaBusqueda && ahora() - ultimaBusqueda > 300) buscarVersion(); }, 1000);

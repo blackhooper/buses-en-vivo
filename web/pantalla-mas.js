@@ -28,7 +28,7 @@ const Mas = (() => {
     if (clase === 'bicis') return datos.bicis.lista.map(b => [sitioDe(b[0]), cupos(b)]);
     const usadas = new Set(base.paradas.map(s => s[4]));
     const i = tipoHoy();
-    return [...base.estaciones.map((e, i) => [usadas.has(i) && sitioDe(e[3]), 'Taquilla de la estación']), ...Tiendas.puntos().map(p => [p, `${p.direccion} · Hoy: ${p.horas[i] ? horas(p.horas[i]) : 'sin servicio'}`])];
+    return [...base.estaciones.map((e, i) => [usadas.has(i) && sitioDe(e[3]), 'Taquilla de la estación']), ...Tiendas.puntos().map(p => [p, () => `${p.direccion} · Hoy: ${p.horas[i] ? horas(p.horas[i]) : 'sin servicio'}`])];
   }
   const metros = (a, b) => mapa.distance([a.lat, a.lon], [b.lat, b.lon]);
   const distancia = m => m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} km`;
@@ -62,10 +62,12 @@ const Mas = (() => {
     if (conGps) { const g = nodo('button', '', 'Cerca de mí'); g.onclick = ubicar; acc.append(g); }
     const v = nodo('button', '', 'Ver en el mapa'); v.onclick = () => Mapa.servicios(clase, cerca); acc.append(a, v); n.push(acc);
     if (mensaje) n.push(aviso(mensaje));
-    const s = sitios().filter(x => x[0]).map(([p, d]) => ({ p, d, m: cerca ? metros(cerca, p) : 0 })).sort((a, b) => a.m - b.m || a.p.nombre.localeCompare(b.p.nombre, 'es', { numeric: true }));
+    const s = sitios().filter(x => x[0]).map(([p, d]) => ({ p, d, m: cerca ? metros(cerca, p) : 0 }));
     n.push(aviso(cerca ? `Los más cercanos a ${cerca.nombre}, en línea recta.` : 'En orden alfabético. Elige desde dónde buscar para ver los más cercanos.'));
+    const orden = cerca ? (a, b) => a.m - b.m : (a, b) => !!a.p.tienda - !!b.p.tienda || a.p.nombre.localeCompare(b.p.nombre, 'es', { numeric: true });
+    s.sort(orden);
     for (const { p, d, m } of s.slice(0, cuantos)) {
-      const b = nodo('button', 'paso servicio'), tx = nodo('span', 'txt', p.nombre); tx.append(nodo('small', '', d));
+      const b = nodo('button', 'paso servicio'), tx = nodo('span', 'txt', p.nombre); tx.append(nodo('small', '', typeof d === 'function' ? d() : d));
       b.append(tx, nodo('span', 'cuando', cerca ? distancia(m) : '')); b.onclick = () => p.tienda ? Mapa.tienda(p) : Mapa.abrir(p.lugar); n.push(b);
     }
     if (s.length > cuantos) { const b = nodo('button', 'fila', `Ver más (${s.length - cuantos})`); b.onclick = () => { cuantos += 20; pantalla(); }; n.push(b); }
@@ -85,7 +87,7 @@ const Mas = (() => {
     pantalla, tema, opciones, distancia, horas,
     /** Lo que se dibuja en el mapa para una clase de servicio. */
     puntos(k) {
-      const antes = clase; clase = k; const lista = sitios().filter(x => x[0]).map(([p, detalle]) => ({ ...p, detalle })); clase = antes;
+      const antes = clase; clase = k; const lista = sitios().filter(x => x[0]).map(([p, detalle]) => ({ p, detalle: () => typeof detalle === 'function' ? detalle() : detalle })); clase = antes;
       return { lista, nota: k === 'recarga' ? notaTiendas() : `TransMilenio actualizó esta lista el ${dia(datos[k].fecha)}.`, enlace: k === 'recarga' ? enlace('Ver las tiendas en la página de TuLlave', datos.recarga.puntos) : enlace('Ver la lista oficial', datos[k].fuente) };
     }, valorPasaje: () => ({ valor: datos.tarifa.pasaje, vieja: vieja(), ano: datos.tarifa.desde.slice(0, 4) }),
     iniciar(d) { datos = d; if (leer('tiendas', null)) Tiendas.cargar().catch(() => {}); tema(); setInterval(tema, 60000); },

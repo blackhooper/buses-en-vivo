@@ -1,7 +1,7 @@
 // Mapa completo del sistema, ficha de cada parada o estación, y horario de cada ruta.
 const Mapa = (() => {
   const el = id => document.getElementById(id);
-  let yo = null, porAbrir = [], plan, vivo, futuras, capa, puntual, nombres, abierta = null, foco = null, marcados, tiendas, clase = '', errorTiendas = '';
+  let yo = null, porAbrir = [], plan, vivo, espera, futuras, capa, puntual, nombres, abierta = null, foco = null, marcados, tiendas, clase = '', errorTiendas = '';
   const lienzo = L.canvas({ padding: .3, tolerance: 8 });
   const ahoraT = () => { const f = Viaje.bogota(); return { fecha: f.slice(0, 10), t: (+f.slice(11, 13) * 3600 + +f.slice(14, 16) * 60 + +f.slice(17, 19)) / 10 }; };
   const limpia = s => s.replace(/\.$/, '');
@@ -36,6 +36,7 @@ const Mapa = (() => {
     for (const l of futuras.lineas) L.polyline(l.puntos, { renderer: lienzo, interactive: false, color: Colores.deZona(l.zona), weight: 3, opacity: .65, dashArray: '3 9' }).addTo(capa);
     porAbrir = futuras.estaciones.map(e => L.circleMarker([e.lat, e.lon], { renderer: lienzo, radius: 6, color: Colores.deZona(e.zona), weight: 2, dashArray: '3 3', fillColor: '#c9ced6', fillOpacity: 1 }).addTo(capa).on('click', () => fichaFutura(e)));
   }
+  const PARADEROS = 16;
   function alMover() { // lo que depende de qué tan cerca se mire
     if (modo !== 'mapa' || !plan) return;
     puntual.clearLayers(); nombres.clearLayers();
@@ -43,10 +44,10 @@ const Mapa = (() => {
     document.body.classList.toggle('mapa-lejos', z < 14); // de lejos las taquillas se amontonan: van como puntos
     if (z >= 14) base.estaciones.forEach((e, i) => { if (plan.estacion(i).length && b.contains([e[1], e[2]])) L.marker([e[1], e[2]], { interactive: false, opacity: 0, icon: L.divIcon({ className: '', iconSize: [0, 0] }) }).bindTooltip(nodo('span', '', e[0].split(' - ')[0]), { permanent: true, direction: 'right', offset: [8, 0], className: 'nombre-estacion' }).addTo(nombres); });
     if (z >= 14) for (const e of futuras.estaciones) if (b.contains([e.lat, e.lon])) rotulo([e.lat, e.lon], `${e.nombre} · por abrir`, 'nombre-estacion futura');
-    if (z >= 11 && z < 14) for (const t of [...troncales().filter(t => t.es.length > 1), ...cable()]) { const m = rotulo(t.centro, t.corto, 'nombre-troncal'), n = m.getTooltip().getElement(), c = t.color || Colores.deZona(t.z); n.style.background = c; n.style.color = Colores.tinta(c); }
-    if (z >= CERCA) base.paradas.forEach((s, i) => {
+    if (z >= 11 && z < 14 && !clase) for (const t of [...troncales().filter(t => t.es.length > 1), ...cable()]) { const m = rotulo(t.centro, t.corto, 'nombre-troncal'), n = m.getTooltip().getElement(), c = t.color || Colores.deZona(t.z); n.style.background = c; n.style.color = Colores.tinta(c); }
+    if (z >= PARADEROS) base.paradas.forEach((s, i) => {
       if (s[4] >= 0 || !b.contains([s[1], s[2]]) || !plan.conServicio(i)) return;
-      L.circleMarker([s[1], s[2]], { renderer: lienzo, radius: 6, color: '#00608b', weight: 2, fillColor: '#fff', fillOpacity: 1 }).on('click', () => abrir({ parada: i })).addTo(puntual);
+      L.circleMarker([s[1], s[2]], { renderer: lienzo, radius: clase ? 4 : 6, color: '#00608b', weight: 2, opacity: clase ? .6 : 1, fillColor: '#fff', fillOpacity: 1 }).on('click', () => abrir({ parada: i })).addTo(puntual);
     });
     for (const m of porAbrir) m.bringToFront();
     pintarTiendas();
@@ -96,15 +97,26 @@ const Mapa = (() => {
   // Recarga, baños y cicloparqueaderos: se quedan marcados en el mapa hasta que se quiten.
   const SERVICIOS = { recarga: ['Recarga', '$', 'Dónde recargar'], banos: ['Baños', 'WC', 'Baños públicos'], bicis: ['Bicis', 'P', 'Cicloparqueaderos'] };
   function marcar(k) {
-    clase = k; marcados.clearLayers(); pintarTiendas(); el('verServicios').textContent = k ? `Quitar ${SERVICIOS[k][0].toLowerCase()}` : 'Puntos de recarga';
+    const antes = clase; clase = k; marcados.clearLayers(); pintarTiendas(); if (!!antes !== !!k) { alMover(); if (!k && !alDia()) consultar(); } el('verServicios').textContent = k ? `Quitar ${SERVICIOS[k][0].toLowerCase()}` : 'Puntos de recarga';
     if (!k) return;
-    for (const p of Mas.puntos(k).lista) if (!p.tienda) L.marker([p.lat, p.lon], { title: p.nombre, icon: L.divIcon({ className: `servicio-mapa ${k}`, html: nodo('span', '', SERVICIOS[k][1]), iconSize: [28, 28] }) }).on('click', () => abrir(p.lugar)).addTo(marcados);
+    for (const { p } of Mas.puntos(k).lista) if (!p.tienda) L.marker([p.lat, p.lon], { title: p.nombre, icon: L.divIcon({ className: `servicio-mapa ${k}`, html: nodo('span', '', SERVICIOS[k][1]), iconSize: [28, 28] }) }).on('click', () => abrir(p.lugar)).addTo(marcados);
   }
-  /** Las tiendas son miles: solo se dibujan de cerca. */
+  const SUELTOS = 16; // desde este acercamiento cada tienda sale por separado
   function pintarTiendas() {
-    tiendas.clearLayers(); if (clase !== 'recarga' || mapa.getZoom() < 14) return;
-    const b = mapa.getBounds().pad(.1);
-    for (const p of Tiendas.puntos()) if (b.contains([p.lat, p.lon])) L.circleMarker([p.lat, p.lon], { renderer: lienzo, radius: 7, color: '#fff', weight: 2, fillColor: p.cajero ? '#7a3e9d' : '#0a7a5c', fillOpacity: 1 }).on('click', () => fichaTienda(p)).addTo(tiendas);
+    tiendas.clearLayers(); if (clase !== 'recarga') return;
+    const z = mapa.getZoom(), b = mapa.getBounds().pad(.05), n = b.getNorth(), s = b.getSouth(), e = b.getEast(), o = b.getWest(), aqui = Tiendas.puntos().filter(p => p.lat < n && p.lat > s && p.lon < e && p.lon > o);
+    if (z < SUELTOS) { // de lejos, un círculo con cuántas hay en cada cuadro del mapa
+      const cuadros = new Map(), lado = 76;
+      for (const p of aqui) { const q = mapa.project([p.lat, p.lon], z), k = `${Math.floor(q.x / lado)},${Math.floor(q.y / lado)}`, c = cuadros.get(k) || { n: 0, lat: 0, lon: 0, p }; c.n++; c.lat += p.lat; c.lon += p.lon; cuadros.set(k, c); }
+      for (const c of cuadros.values()) {
+        if (c.n === 1) { punto(c.p); continue; }
+        const lugar = [c.lat / c.n, c.lon / c.n], tam = c.n < 10 ? 28 : c.n < 100 ? 34 : 40;
+        L.marker(lugar, { title: `${c.n} tiendas y cajeros`, icon: L.divIcon({ className: 'grupo-tiendas', html: nodo('span', '', c.n), iconSize: [tam, tam] }) }).on('click', () => { cerrar(); mapa.setView(lugar, Math.min(SUELTOS, z + 2)); }).addTo(tiendas);
+      }
+      return;
+    }
+    for (const p of aqui) punto(p);
+    function punto(p) { L.circleMarker([p.lat, p.lon], { renderer: lienzo, radius: 7, color: '#fff', weight: 2, fillColor: p.cajero ? '#7a3e9d' : '#0a7a5c', fillOpacity: 1 }).on('click', () => fichaTienda(p)).addTo(tiendas); }
   }
   function fichaTienda(p) {
     const hoy = Viaje.bogota().slice(0, 10), i = plan.tipoDia(hoy), f = nodo('button', 'principal', 'Ir hasta aquí'), t = nodo('table', 'horario');
@@ -123,11 +135,11 @@ const Mapa = (() => {
       Tiendas.cargar().then(d => { if (habia && habia.leida === d.leida) return; pintarTiendas(); if (sigue()) servicios(k, desde, true); }, e => { errorTiendas = Tiendas.porque(e); if (sigue()) servicios(k, desde, true); });
     }
     marcar(k); const { lista, nota, enlace: a } = Mas.puntos(k), c = desde || { lat: mapa.getCenter().lat, lon: mapa.getCenter().lng };
-    const s = lista.map(p => ({ p, m: mapa.distance([c.lat, c.lon], [p.lat, p.lon]) })).sort((a, b) => a.m - b.m).slice(0, 5);
+    const s = lista.map(({ p, detalle }) => ({ p, detalle, m: mapa.distance([c.lat, c.lon], [p.lat, p.lon]) })).sort((a, b) => a.m - b.m).slice(0, 5);
     const chips = Mas.opciones(Object.keys(SERVICIOS).map(x => [x, SERVICIOS[x][0]]), k, x => servicios(x, desde), 'Tipo de servicio');
-    const filas = s.map(({ p, m }) => { const b = nodo('button', 'paso servicio'), tx = nodo('span', 'txt', p.nombre); tx.append(nodo('small', '', p.detalle)); b.append(tx, nodo('span', 'cuando', Mas.distancia(m))); b.onclick = () => p.tienda ? fichaTienda(p) : abrir(p.lugar); return b; });
+    const filas = s.map(({ p, detalle, m }) => { const b = nodo('button', 'paso servicio'), tx = nodo('span', 'txt', p.nombre); tx.append(nodo('small', '', detalle())); b.append(tx, nodo('span', 'cuando', Mas.distancia(m))); b.onclick = () => p.tienda ? fichaTienda(p) : abrir(p.lugar); return b; });
     const leyenda = nodo('p', 'claves'); if (k === 'recarga') for (const [c, t] of [['taquilla', 'Estación'], ['tienda', 'Tienda'], ['cajero', 'Cajero']]) leyenda.append(nodo('i', c), nodo('span', '', t));
-    hojaNueva(cabecera(SERVICIOS[k][2]), chips, nodo('small', 'aviso', `Los más cercanos ${desde ? `a ${desde.nombre}` : 'al centro del mapa'}, en línea recta.${k === 'recarga' && Tiendas.resumen() ? ' Acerca el mapa para ver las tiendas.' : ''}`), ...(k === 'recarga' ? [leyenda] : []), ...(k === 'recarga' && !Tiendas.resumen() ? [nodo('p', errorTiendas ? 'aviso ojo' : 'aviso', errorTiendas || 'Buscando las tiendas en la página de TuLlave…')] : []), ...filas, nodo('p', 'aviso', nota), a);
+    hojaNueva(cabecera(SERVICIOS[k][2]), chips, nodo('small', 'aviso', `Los más cercanos ${desde ? `a ${desde.nombre}` : 'al centro del mapa'}, en línea recta.${k === 'recarga' && Tiendas.resumen() ? ' El número en verde dice cuántas tiendas hay: tócalo o acerca el mapa.' : ''}`), ...(k === 'recarga' ? [leyenda] : []), ...(k === 'recarga' && !Tiendas.resumen() ? [nodo('p', errorTiendas ? 'aviso ojo' : 'aviso', errorTiendas || 'Buscando las tiendas en la página de TuLlave…')] : []), ...filas, nodo('p', 'aviso', nota), a);
     mapa.fitBounds([[c.lat, c.lon], ...s.map(x => [x.p.lat, x.p.lon])], { paddingTopLeft: [40, document.querySelector('header').offsetHeight + 20], paddingBottomRight: [40, el('ficha').offsetHeight + 80], maxZoom: 16, animate: false }); abierta = { ruta: true, servicio: true };
   }
 
@@ -145,7 +157,7 @@ const Mapa = (() => {
     const enEstacion = lugar.parada >= 0 ? base.paradas[lugar.parada][4] : lugar.estacion;
     lugar = enEstacion >= 0 ? { estacion: enEstacion } : { parada: lugar.parada };
     if (modo !== 'mapa') cambiarModo('mapa');
-    cerrar(); abierta = { ...lugar }; el('ficha').scrollTop = 0; ficha();
+    cerrar(); abierta = { ...lugar }; el('ficha').scrollTop = 0; if (clase && !alDia()) consultar(); ficha();
     const p = lugar.estacion >= 0 ? base.estaciones[lugar.estacion] : base.paradas[lugar.parada];
     foco = L.circleMarker([p[1], p[2]], { radius: 13, color: '#0b57b7', weight: 4, fill: false, interactive: false }).addTo(mapa);
     const z = Math.max(mapa.getZoom(), 16), alto = mapa.getSize().y, abajo = el('ficha').offsetHeight + 60, arriba = document.querySelector('header').offsetHeight;
@@ -199,15 +211,20 @@ const Mapa = (() => {
 
   return {
     abrir, cerrar, fichaRuta, ahoraT, servicios, tipoDia: f => plan.tipoDia(f),
+    /** Se están viendo recargas, baños o bicis: los buses no se dibujan. Solo se descargan si hay una estación abierta. */
+    sinBuses: () => !!clase, sinDescarga: () => !!clase && !(abierta && !abierta.ruta),
     tienda(p) { cambiarModo('mapa'); marcar('recarga'); mapa.setView([p.lat, p.lon], 16, { animate: false }); fichaTienda(p); },
     rutasALaVista() { const b = mapa.getBounds().pad(.2), r = new Set(); base.rutas.forEach(x => { if (x[5].some(i => b.contains([base.paradas[i][1], base.paradas[i][2]]))) r.add(x[0]); }); return r; },
     enLaCalle: (ids, fecha, t, margen) => { const s = new Set(ids); return plan.enLaCalle(new Set(base.rutas.flatMap((r, i) => s.has(r[0]) ? [i] : [])), fecha, t, margen); },
     metros(b) { const { fecha, t } = ahoraT(); return b.viaje ? { r: b.viaje.ruta, s: vivo.segunHorario(b.viaje, t) } : { r: base.rutas.indexOf(porId[b.ruta]), s: vivo.estimar(b, fecha, t, ahora()) }; },
     punto: (r, s) => vivo.punto(r, s),
     globo(i) { const d = nodo('div'), b = nodo('button', 'ver-parada', 'Ver próximos buses'); d.append(nodo('b', '', limpia(base.paradas[i][0])), b); b.onclick = () => { mapa.closePopup(); abrir({ parada: i }); }; return d; },
-    lectura(f) { if (vivo) vivo.anotar(f); if (abierta && !abierta.ruta) ficha(); },
+    /** Opciones de viaje con las horas de ahora. null si no hay datos en vivo recientes. */
+    conEspera(opciones, prefiere, desdeEstacion) { if (!vivo || !alDia()) return null; const { fecha, t } = ahoraT(); return espera.ordenar(opciones, { buses: feed.buses.filter(reciente), fecha, t, ahora: ahora(), prefiere, desdeEstacion }); },
+    rango: u => vivo.rango(u),
+    lectura(f) { if (vivo) vivo.anotar(f); Viaje.lectura(); if (abierta && !abierta.ruta) ficha(); },
     iniciar(p, f) {
-      plan = p; futuras = f; el('verTroncales').onclick = fichaTroncales; vivo = crearLlegadas(base, plan, decodificar); capa = L.layerGroup(); puntual = L.layerGroup(); nombres = L.layerGroup(); marcados = L.layerGroup(); tiendas = L.layerGroup(); dibujar();
+      plan = p; futuras = f; el('verTroncales').onclick = fichaTroncales; vivo = crearLlegadas(base, plan, decodificar); espera = crearEspera(base, plan, vivo); capa = L.layerGroup(); puntual = L.layerGroup(); nombres = L.layerGroup(); marcados = L.layerGroup(); tiendas = L.layerGroup(); dibujar();
       el('verServicios').onclick = () => { if (clase) { marcar(''); cerrar(); } else servicios('recarga', yo && { nombre: 'tu ubicación', lat: yo.getLatLng().lat, lon: yo.getLatLng().lng }); };
       mapa.on('moveend', alMover);
       el('buscarParada').onclick = () => Viaje.buscar(abrir); el('verHorario').onclick = () => ruta && fichaRuta();

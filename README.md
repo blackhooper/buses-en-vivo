@@ -16,6 +16,7 @@ App independiente para ver en el mapa los buses de TransMilenio y SITP. No es un
 - `app/construir.sh`: compila el APK con paquetes de Ubuntu. La llave de firma no está en el repositorio.
 - `web/tullave.js` y `app/.../Lector.java`: lectura del saldo de TuLlave por NFC. El lector solo acepta órdenes de lectura.
 - `app/.../Vigia.java`: revisa los avisos de las rutas favoritas y llena el widget. Las rutas no salen del celular.
+- `web/espera.js`: rehace las horas de cada opción de viaje con los buses en vivo (`pruebas/espera.js`).
 - `web/tiendas.js`: lee en el celular la lista pública de puntos de recarga de TuLlave, una vez por semana, y ubica cada dirección. La lista no se guarda en este repositorio.
 - `web/licencias.txt`: licencias de datos y programas de otros.
 - `pruebas/android/NativoTest.java`: prueba la parte Android con Robolectric.
