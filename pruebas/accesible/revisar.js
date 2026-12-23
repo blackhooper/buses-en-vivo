@@ -13,6 +13,7 @@ const PRUEBAS = [
   ['Encabezado a la vista y pasos sin puntos mudos', 'pegado.js', web],
   ['El lugar no se pierde cuando la app se actualiza', 'foco.js', web],
   ['Viaje por voz, de principio a fin', 'por-voz.js', web],
+  ['Pasos del viaje: nada repetido y ruta sin tapar', 'detalle.js', web, fotos + '/detalle'],
   ['Tiquete de viaje: preguntar, medir, imagen y compartir', 'tiquete.js', web, fotos + '/tiquete']
 ];
 const correr = ([nombre, guion, ...args]) => new Promise(listo => {

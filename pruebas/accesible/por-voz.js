@@ -1,5 +1,6 @@
 // Viaje por voz, de principio a fin, en la app de verdad: buses simulados, voz del celular fingida y avisos del celular fingidos. Uso: node por-voz.js carpetaWeb [carpetaFotos]. Con SOLO=palabras corre las pruebas que las tengan en el nombre.
-const { chromium } = require('playwright'), { servir, base, LETRA } = require('./servidor.js'), assert = require('assert'), fs = require('fs'), [, , dir, fotos] = process.argv; if (fotos) fs.mkdirSync(fotos, { recursive: true });
+const web = require('./horario-fijo.js')(process.argv[2] || 'web');
+const { chromium } = require('playwright'), { servir, base, LETRA } = require('./servidor.js'), assert = require('assert'), fs = require('fs'), [, , , fotos] = process.argv, dir = web; if (fotos) fs.mkdirSync(fotos, { recursive: true });
 const E = base.estaciones.findIndex(x => /^Terreros/.test(x[0]));
 (async () => {
   const b = await chromium.launch(); let malas = 0;

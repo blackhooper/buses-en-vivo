@@ -201,9 +201,9 @@ const Viaje = (() => {
   /** Cómo se hace el cambio entre dos buses. u: tiempo a pie. */
   function comoCambiar(baja, sube, u) {
     const a = sitio(baja), b = sitio(sube), pie = u >= 3 ? `, ${minutos(u)} a pie` : '';
-    if (baja === sube) return base.paradas[baja][4] >= 0 ? 'Espera ahí mismo. No salgas de la estación.' : 'Espera en el mismo paradero.';
+    if (baja === sube) return base.paradas[baja][4] >= 0 ? `Espera ahí mismo${b.donde ? `, en ${b.vagon ? 'el ' : ''}${b.donde}` : ''}. No salgas de la estación.` : 'Espera en el mismo paradero.';
     if (mismaEstacion(baja, sube)) {
-      const como = a.vagon && a.vagon === b.vagon ? 'Espera en el mismo vagón' : a.vagon && b.vagon ? `Pasa del ${a.donde} al ${b.donde}${haciaVagon(baja, sube)}${pie}` : b.donde ? `Ve a ${b.donde}${pie}` : `Cambia de bus en la misma estación${pie}`;
+      const como = a.vagon && a.vagon === b.vagon ? `Espera en el mismo vagón, el ${b.vagon}` : a.vagon && b.vagon ? `Pasa del ${a.donde} al ${b.donde}${haciaVagon(baja, sube)}${pie}` : b.donde ? `Ve a ${b.donde}${pie}` : `Cambia de bus en la misma estación${pie}`;
       return `${como}. No salgas de la estación.`;
     }
     return `${base.paradas[baja][4] >= 0 ? 'Sal de la estación y ve' : 'Ve'} a ${b.completo}${pie}.`;
@@ -323,9 +323,11 @@ const Viaje = (() => {
     if (!PorVoz.puede()) return []; const b = nodo('button', 'fila', 'Viaje por voz'); b.append(nodo('small', '', 'Paso a paso, para seguirlo de oído'));
     b.onclick = () => PorVoz.abrir(o, { ...puntos.desde }, { ...puntos.hasta }, diaDe(), claveDe(o) + '|' + corto(puntos.hasta), corto(puntos.hasta)); return [b];
   }
+  /** El viaje termina en la misma estación o el mismo paradero donde se baja del último bus. */
+  const terminaAlBajar = o => { const s = o.buses[o.buses.length - 1].baja, h = puntos.hasta; return h.estacion >= 0 ? base.paradas[s][4] === h.estacion : h.parada === s; };
   function detalleViaje(o) {
     elegida = o; capa.clearLayers();
-    const h = el('viaje'), cab = nodo('div', 'cabviaje'), volver = nodo('button', '', 'Ver opciones'), linea_ = nodo('div', 'linea-viaje'), lim = plan.limites(o, diaDe()), fin = alertaViaje(o, lim);
+    const h = el('viaje'), cab = nodo('div', 'cabviaje'), volver = nodo('button', '', 'Ver opciones'), linea_ = nodo('div', 'linea-viaje'), lim = plan.limites(o, diaDe()), fin = alertaViaje(o, lim), uno = terminaAlBajar(o);
     cab.append(nodo('span', 'dura', minutos(duraDe(o))), volver); volver.onclick = () => { mostradas = null; opciones(); };
     const todo = [], S = i => [base.paradas[i][1], base.paradas[i][2]];
     const renglon = (texto, hora) => { const d = nodo('div', 'renglon'), t = nodo('span'); t.append(...[].concat(texto)); d.append(t, nodo('time', '', hora)); return d; };
@@ -345,22 +347,24 @@ const Viaje = (() => {
       const que = nodo('small', '', { 2: 'Alimentador', 7: 'TransMiCable' }[r[3]] || (deCalle(b) ? 'SITP, en paradero de la calle' : 'TransMilenio, por la troncal'));
       if (x && x.es) que.append(nodo('b', 'fin', x.vuelve === null || x.vuelve >= 8640 ? ' · último del día' : ' · último por ahora'));
       lista.append(...medio.map(t => nodo('li', '', t))); mas.append(nodo('summary', '', `${n === 1 ? '1 parada' : `${n} paradas`}, ${minutos(b.llega - b.sale)}${medio.length ? '. Ver cuáles' : ''}`), ...(b.cada ? [nodo('small', '', `Pasa cada ${b.cada} min aprox.`)] : []), lista);
-      const vg = sube.vagon && !(k && mismaEstacion(o.buses[k - 1].baja, b.sube)) && vagonDe(b.sube), guia = vg && vg.guia ? [nodo('div', 'guia', vg.guia[0].toUpperCase() + vg.guia.slice(1))] : [];
-      const p = punto(`enbus ${esTM(b) ? 'tm' : 'calle'}`, renglon([`${orden} `, placa(b)], reloj(b.sale)), que, ...[llegadaDe(b)].filter(Boolean), frase('Hacia ', destinoDe(b)), frase('Súbete en ', sube.lugar, sube.donde ? `, ${sube.donde}` : ''), ...guia, mas, renglon(nodo('b', '', `Bájate en ${sitio(b.baja).lugar}`), reloj(b.llega)));
+      const vg = !k && sube.vagon && vagonDe(b.sube), guia = vg && vg.guia ? [nodo('div', 'guia', vg.guia[0].toUpperCase() + vg.guia.slice(1))] : [];
+      const p = punto(`enbus ${esTM(b) ? 'tm' : 'calle'}`, renglon([`${orden} `, placa(b)], reloj(b.sale)), que, ...[llegadaDe(b)].filter(Boolean), frase('Hacia ', destinoDe(b)), ...(k ? [] : [frase('Súbete en ', sube.lugar, sube.donde ? `, ${sube.donde}` : '')]), ...guia, mas, ...(k === N - 1 && uno ? [] : [renglon(nodo('b', '', `Bájate en ${sitio(b.baja).lugar}`), reloj(b.llega))]));
       p.style.setProperty('--c', color);
-      const viene = llegadaDe(b); dicho(p, `${orden} ${letreroDe(b)}, hacia ${destinoDe(b)}, a las ${reloj(b.sale)}`, viene && viene.textContent, `Súbete en ${sube.lugar}${sube.donde ? `, ${sube.donde}` : ''}`, vg && vg.guia ? vg.guia[0].toUpperCase() + vg.guia.slice(1) : '', x && x.es ? 'Es el último' : '', `${n === 1 ? 'Es la primera parada' : `Son ${n} paradas`}, ${enVoz(b.llega - b.sale)}`, `Bájate en ${sitio(b.baja).lugar} a las ${reloj(b.llega)}`);
+      const viene = llegadaDe(b); dicho(p, `${orden} ${letreroDe(b)}, hacia ${destinoDe(b)}, a las ${reloj(b.sale)}`, viene && viene.textContent, k ? '' : `Súbete en ${sube.lugar}${sube.donde ? `, ${sube.donde}` : ''}`, vg && vg.guia ? vg.guia[0].toUpperCase() + vg.guia.slice(1) : '', x && x.es ? 'Es el último' : '', `${n === 1 ? 'Es la primera parada' : `Son ${n} paradas`}, ${enVoz(b.llega - b.sale)}`, k === N - 1 && uno ? '' : `Bájate en ${sitio(b.baja).lugar} a las ${reloj(b.llega)}`);
       const sig = o.buses[k + 1];
       if (sig) {
         const u = o.aPie[k + 1], c = nodo('div', 'transbordo'), t = nodo('div'), y = lim[k + 1];
-        t.append(nodo('b', '', `Transbordo en ${sitio(b.baja).lugar}`), nodo('div', '', comoCambiar(b.baja, sig.sube, u)), nodo('small', '', `Tienes ${minutos(sig.sale - b.llega)} entre un bus y otro${y && y.es ? '. Después no pasa otro' : ''}.`));
-        c.append(icono('cambio'), t); linea_.append(c); dicho(c, `Transbordo en ${sitio(b.baja).lugar}`, comoCambiar(b.baja, sig.sube, u), `Tienes ${enVoz(sig.sale - b.llega)} entre un bus y otro`, y && y.es ? 'Después no pasa otro' : ''); if (u >= 3) aPie(S(b.baja), S(sig.sube)); todo.push(S(sig.sube));
+        // La franja es el único sitio donde se dice a dónde ir y en qué vagón esperar
+        const w = !mismaEstacion(b.baja, sig.sube) && sitio(sig.sube).vagon && vagonDe(sig.sube), como = comoCambiar(b.baja, sig.sube, u) + (w && w.guia ? ` ${w.guia[0].toUpperCase()}${w.guia.slice(1)}.` : '');
+        t.append(nodo('b', '', `Transbordo en ${sitio(b.baja).lugar}`), nodo('div', '', como), nodo('small', '', `Tienes ${minutos(sig.sale - b.llega)} entre un bus y otro${y && y.es ? '. Después no pasa otro' : ''}.`));
+        c.append(icono('cambio'), t); linea_.append(c); dicho(c, `Transbordo en ${sitio(b.baja).lugar}`, como, `Tienes ${enVoz(sig.sale - b.llega)} entre un bus y otro`, y && y.es ? 'Después no pasa otro' : ''); if (u >= 3) aPie(S(b.baja), S(sig.sube)); todo.push(S(sig.sube));
       }
     });
-    const ult = o.buses[o.buses.length - 1], u = o.aPie[o.buses.length];
-    if (u >= 3) { dicho(punto('pie', camina(u)), `Al bajar, camina ${enVoz(u)}`); aPie(S(ult.baja), destino); }
+    const ult = o.buses[o.buses.length - 1], u = o.aPie[o.buses.length], cierre = uno ? `Bájate en ${sitio(ult.baja).lugar}` : `Llegas a ${corto(puntos.hasta)}`;
+    if (u >= 3 && !uno) { dicho(punto('pie', camina(u)), `Al bajar, camina ${enVoz(u)}`); aPie(S(ult.baja), destino); }
     const validan = o.buses.filter((b, k) => !k || !mismaEstacion(o.buses[k - 1].baja, b.sube)), pagos = validan.length, cobrado = validan.filter(esTM).length > 1 ? 'vuelves a entrar a TransMilenio' : pagos > 3 ? 'solo hay dos transbordos gratis' : '';
-    punto('meta', renglon(nodo('b', '', `Llegas a ${corto(puntos.hasta)}`), reloj(o.llega)), nodo('small', '', Mas.pasaje(o.buses.length, pagos, ult.sale - o.buses[0].sale, cobrado)));
-    dicho(linea_.lastChild, `Llegas a ${corto(puntos.hasta)} a las ${reloj(o.llega)}`, linea_.lastChild.querySelector('small').textContent);
+    punto('meta', renglon(nodo('b', '', cierre), reloj(o.llega)), nodo('small', '', Mas.pasaje(o.buses.length, pagos, ult.sale - o.buses[0].sale, cobrado)));
+    dicho(linea_.lastChild, `${cierre} a las ${reloj(o.llega)}`, linea_.lastChild.querySelector('small').textContent);
     const tit = cab.firstChild; tit.setAttribute('role', 'heading'); tit.setAttribute('aria-level', '2'); tit.setAttribute('aria-label', `Viaje de ${enVoz(duraDe(o))}. Llegas a las ${reloj(o.llega)}`);
     const nodos = [cab, clase(o), barra(o), ...(fin ? [fin] : []), ...acompanar(o), ...tiquete(o), ...porVoz(o), ...Avisos.nodos([...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))]), linea_];
     for (const k of ['desde', 'hasta']) marca(puntos[k], k);

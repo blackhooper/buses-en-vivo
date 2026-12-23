@@ -1,5 +1,6 @@
 // Un viaje de Terreros a Avenida Chile como lo recorre TalkBack, deslizando el dedo. El primer bus tiene que oírse en 15 toques o menos, contando la fila de Viaje por voz. Uso: node viaje-leido.js carpetaWeb [lista.json]
-const {chromium}=require('playwright'),{servir,base}=require('./servidor.js'),fs=require('fs');const [,,dir,sale]=process.argv;
+const web=require('./horario-fijo.js')(process.argv[2]||'web');
+const {chromium}=require('playwright'),{servir,base}=require('./servidor.js'),fs=require('fs');const [,,,sale]=process.argv,dir=web;
 const {leer:pasar}=require('./talkback.js'),leer=async c=>(await pasar(c)).map(x=>x.t);
 (async()=>{const S=servir(dir,0);await new Promise(r=>S.srv.listening?r():S.srv.once('listening',r));const E=base.estaciones.find(x=>/^Terreros/.test(x[0])),b=await chromium.launch(),c=await b.newContext({viewport:{width:411,height:860},isMobile:true,hasTouch:true,locale:'es-CO',timezoneId:'America/Bogota',geolocation:{latitude:E[1],longitude:E[2]},permissions:['geolocation']}),p=await c.newPage();
   await p.clock.install({time:new Date(S.ahora())});const cdp=await c.newCDPSession(p);await cdp.send('Accessibility.enable');const toca=async(s,t)=>{await p.locator(s,t?{hasText:t}:{}).first().evaluate(e=>e.click());await p.waitForTimeout(600)};

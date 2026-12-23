@@ -10,13 +10,15 @@ const rango = u => { const m = u / 6; return [Math.max(0, Math.floor(m * .8)), M
 const guia = require(W + 'guia.js')(base, plan, vagones, decodificar), esquina = require(W + 'esquina.js')(lee('direcciones.json')), voz = require(W + 'viaje-por-voz.js')({ base, plan, guia, sitio, hablado, rango, esquina });
 const est = n => base.estaciones.findIndex(e => e[0].startsWith(n)), estacion = i => ({ nombre: base.estaciones[i][0], lat: base.estaciones[i][1], lon: base.estaciones[i][2], estacion: i });
 
-// 1. El viaje de la muestra, un día hábil a las 7:10 a. m.
+// 1. El viaje de la muestra, en la mañana.
 {
-  const F = '2026-12-23', A = estacion(est('Terreros')), B = estacion(est('Avenida Chile'));
-  const o = plan.planear(A, B, F, 430, { prefiere: 'rapido', servicio: 'tm', candidatas: 8 }).opciones.find(o => o.buses.map(b => plan.letrero(b.p, b.i)).join() === 'E42,B72'); assert(o, 'el viaje de la muestra ya no sale en el horario');
+  let F; const A = estacion(est('Terreros')), B = estacion(est('Avenida Chile'));
+  // El horario cambia a diario: se busca en qué día de las próximas dos semanas y a qué hora de la mañana sale este viaje.
+  let o; for (let k = 0; k < 14 * 7 && !o; k++) { const m = 390 + k % 7 * 15; F = new Date(Date.now() - 5 * 36e5 + Math.floor(k / 7) * 864e5).toISOString().slice(0, 10); o = plan.planear(A, B, F, m, { prefiere: 'rapido', servicio: 'tm', candidatas: 8 }).opciones.find(o => o.buses.map(b => plan.letrero(b.p, b.i)).join() === 'E42,B72' && P[o.buses[0].baja][0].startsWith('Paloquemao')); }
+  assert(o, 'el viaje de la muestra ya no sale en el horario');
   const v = voz.pasos(o, A, B, F); if (process.argv.includes('-v')) { for (const x of v) console.log(`[${x.id}] ${x.texto}\n        ¿Dónde estoy? ${x.donde}  ¿Qué bus llega? ${x.viene}  Pedir ayuda: ${x.ayuda}`); console.log(o.buses.map((b, k) => voz.dice(o, B, F, k))); }
   const di = (id, k) => v.find(x => x.id === id && x.k === k).texto;
-  assert.match(di('plan', -1), /^De Terreros a avenida Chile\. Un transbordo, en Paloquemao\. Llegas a las 8:\d\d\.$/i);
+  assert.match(di('plan', -1), /^De Terreros a avenida Chile\. Un transbordo, en Paloquemao\. Llegas a las [789]:\d\d\.$/i);
   assert.equal(di('busca', 0), 'Tu bus es el E42. Para en el vagón 3. Desde la entrada, camina hacia el oriente: es el segundo que encuentras, el del fondo. La puerta queda a tu derecha.');
   assert.equal(di('alistate', 0), 'Esta es Comuneros. La próxima es Paloquemao: ahí te bajas.');
   assert.equal(di('baja', 0), 'Paloquemao. Aquí te bajas. Al bajar, gira a la derecha.');

@@ -9,7 +9,7 @@ const REVISAR=()=>{ // corre dentro de la página
   const panel=[...document.querySelectorAll('.panel')].reverse().find(p=>!p.hidden&&getComputedStyle(p).display!=='none');
   const visible=e=>{if(panel&&!panel.contains(e))return false;for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const s=getComputedStyle(x);if(s.display==='none'||s.visibility==='hidden'||+s.opacity<.05||x.closest('.leaflet-pane,.leaflet-control'))return false}return true};
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;const cort=new Map();
-  while(n=w.nextNode()){const t=n.textContent.trim();if(!t)continue;const e=n.parentElement;if(['SCRIPT','STYLE'].includes(e.tagName)||e.closest('.solo-voz')||!visible(e))continue;const r=document.createRange();r.selectNodeContents(n);
+  while(n=w.nextNode()){const t=n.textContent.trim();if(!t)continue;const e=n.parentElement;if(['SCRIPT','STYLE'].includes(e.tagName)||e.closest('.solo-voz,.con-voz>.voz')||!visible(e))continue;const r=document.createRange();r.selectNodeContents(n);
     for(const c of r.getClientRects()){if(c.width<1||c.height<1)continue;let mal='';
       for(let x=e;x&&x!==document.body;x=x.parentElement){const s=getComputedStyle(x),b=x.getBoundingClientRect();const h=s.overflowX!=='visible',v=s.overflowY!=='visible';
         if(h&&(c.right>b.right+2||c.left<b.left-2)&&!(['auto','scroll'].includes(s.overflowX)&&x.scrollWidth>x.clientWidth+2&&x.classList.contains('tira')))mal='cortado a lo ancho por '+nom(x);

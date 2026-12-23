@@ -136,14 +136,19 @@ function globoBus(x) {
   else { d.append(nodo('b', '', `${letrero(r)} · bus ${x.etiqueta || x.placa || x.id}`)); if (x.placa && x.placa !== x.etiqueta) d.append(nodo('div', '', `Placa ${x.placa}`)); d.append(nodo('div', '', `En vivo. Último reporte: ${hora(x.hora)} (${hace(ahora() - x.hora)}).`)); }
   return d;
 }
+/** De lejos, los buses taparían el viaje: se ven si la persona los prende, y entonces son puntos. */
+const deLejos = () => mapa.getZoom() < 14, sinTapar = () => modo === 'viaje' && deLejos() && !leer('busesDeLejos', false);
+function botonBuses() { const b = $('busesDeLejos'); b.hidden = !(modo === 'viaje' && deLejos() && Viaje.hayViaje()); b.setAttribute('aria-pressed', leer('busesDeLejos', false)); }
+$('busesDeLejos').onclick = () => { guardar('busesDeLejos', !leer('busesDeLejos', false)); pintar(); };
 function pintar() {
+  botonBuses();
   if (base && (conMapa() || marcas.size)) {
     if (modo === 'rutas' && ruta) Avisos.enRuta(ruta[0]);
     const cuadro = mapa.getBounds().pad(.15), fuera = m => modo === 'mapa' && !cuadro.contains(m.getLatLng());
-    const vistos = new Set(), rs = rutasVisibles(), tam = modo === 'mapa' ? 28 : 36;
-    const reales = alDia() && !quietos() ? feed.buses.filter(b => porId[b.ruta] && reciente(b) && (modo === 'mapa' ? enPantalla(b) : rs.has(b.ruta))) : [];
-    for (const b of [...reales, ...simulados().map(v => ({ id: v.id, ruta: base.rutas[v.ruta][0], viaje: v }))]) {
-      let m = marcas.get(b.id); if (m && (m.bus.ruta !== b.ruta || soloHorario(m.bus) !== soloHorario(b))) { capaBuses.removeLayer(m); marcas.delete(b.id); m = null; }
+    const vistos = new Set(), rs = rutasVisibles(), tam = modo === 'mapa' ? 28 : deLejos() ? 11 : 24, tapan = sinTapar();
+    const reales = alDia() && !quietos() && !tapan ? feed.buses.filter(b => porId[b.ruta] && reciente(b) && (modo === 'mapa' ? enPantalla(b) : rs.has(b.ruta))) : [];
+    for (const b of [...reales, ...(tapan ? [] : simulados()).map(v => ({ id: v.id, ruta: base.rutas[v.ruta][0], viaje: v }))]) {
+      let m = marcas.get(b.id); if (m && (m.tam !== tam || m.bus.ruta !== b.ruta || soloHorario(m.bus) !== soloHorario(b))) { capaBuses.removeLayer(m); marcas.delete(b.id); m = null; }
       if (!m) {
         m = L.marker([0, 0], { pane: soloHorario(b) ? 'horario' : b.viaje ? 'simulados' : 'markerPane', zIndexOffset: b.viaje ? 500 : 1000, title: soloHorario(b) ? 'Solo horario' : b.viaje ? 'Bus simulado' : 'Bus en vivo', icon: L.divIcon({ className: soloHorario(b) ? '' : 'mueve', iconSize: [tam, tam], html: nodo('div', soloHorario(b) ? 'caja solo-horario' : 'caja') }) });
         m.tam = tam; m.caja = m.options.icon.options.html; m.bus = b; if (!ponerBus(m) || fuera(m)) continue; m.bindPopup(() => globoBus(m.bus), { autoPanPaddingTopLeft: [10, 260], autoPanPaddingBottomRight: [10, 80] }); m.addTo(capaBuses); marcas.set(b.id, m);
@@ -203,7 +208,7 @@ function separarLetreros() {
   }
 }
 function mover() { if (document.hidden || !marcas.size) return; for (const [id, m] of marcas) if (!ponerBus(m)) { capaBuses.removeLayer(m); marcas.delete(id); } separarLetreros(); revisarTitileo(); }
-const lejania = () => $('mapa').classList.toggle('lejos', mapa.getZoom() < 14); mapa.on('zoomend', lejania); lejania(); mapa.on('zoomend', mover);
+const lejania = () => $('mapa').classList.toggle('lejos', mapa.getZoom() < 14); mapa.on('zoomend', lejania); lejania(); mapa.on('zoomend', () => { if (base && (modo === 'viaje' || modo === 'rutas')) pintar(); else mover(); });
 mapa.on('zoomstart', () => $('mapa').classList.add('acercando')); mapa.on('zoomend', () => setTimeout(() => $('mapa').classList.remove('acercando'), 50));
 
 /** Botón redondo que pasa de verde a rojo según la edad del dato, entre `bien` y `mal` segundos. Al tocarlo muestra la hora. */
@@ -222,7 +227,7 @@ function semaforo(b, clave, dato, bien, mal, texto = '') {
 function estado() {
   const rs = rutasVisibles(), n = alDia() ? [...rs].reduce((t, id) => t + deRuta(id).length, 0) : 0;
   $('estado').hidden = modo === 'mapa' && Mapa.sinBuses();
-  semaforo($('estado'), 'buses', feed || error ? posicionReal() : 0, 60, 480, modo === 'mapa' || !rs.size || !alDia() ? '' : n ? `${n === 1 ? '1 bus' : `${n} buses`} en vivo` : 'Ningún bus en vivo');
+  semaforo($('estado'), 'buses', feed || error ? posicionReal() : 0, 60, 480, modo === 'mapa' || !rs.size || !alDia() || sinTapar() ? '' : n ? `${n === 1 ? '1 bus' : `${n} buses`} en vivo` : 'Ningún bus en vivo');
   titilar($('estado').firstChild, hayTitilando && !$('estado').hidden);
   $('datos').hidden ? titilar($('muestraSimulado').firstChild, false) : detalle(); // fuera de la vista no gasta
 }

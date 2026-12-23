@@ -47,8 +47,9 @@
   <button id="verHorario" class="estado azul">Horario y paradas</button>
   <button id="avisoRuta" class="estado viejo" hidden></button>
   <button id="estado" class="estado semaforo solo" aria-label="Cargando…"></button>
+  <button id="busesDeLejos" class="estado" aria-pressed="false" hidden>Ver buses</button>
 </header>
-<section id="viaje" hidden></section>
+<section id="viaje" aria-owns="busesDeLejos" hidden></section>
 <section id="ficha" hidden></section>
 <div id="mira" hidden><i></i><button id="usarPunto" class="principal">Usar este punto</button><button id="cancelarPunto">Cancelar</button></div>
 <section id="tiquete" class="panel" hidden>
