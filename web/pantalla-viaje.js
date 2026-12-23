@@ -136,7 +136,7 @@ const Viaje = (() => {
   /** Una parada en palabras. "PORTAL SUR T6" es portal y plataforma. */
   function sitio(i) {
     const p = base.paradas[i], n = nombreParada(i), v = vagones(i), enEst = p[4] >= 0, t = enEst && n.match(/^(.*?)\s+(T-?\d+\w?( [A-H])?)$/), plat = enEst && n.match(/\b(?:Plat|PLT|Plataforma)\s*(\d)/i), cod = codigo(p);
-    const s = v ? { lugar: v.nombre, vagon: v.letra, donde: v.letra && `vagón\u00a0${v.letra}` } : t ? { lugar: t[1], donde: t[2] } : enEst ? { lugar: base.estaciones[p[4]][0].split(' - ')[0], donde: plat && `plataforma ${plat[1]}` } : { lugar: n, donde: cod && `paradero ${cod}` };
+    const s = v ? { lugar: v.nombre, vagon: v.numero, donde: v.numero && `vagón\u00a0${v.numero}` } : t ? { lugar: t[1], donde: t[2] } : enEst ? { lugar: base.estaciones[p[4]][0].split(' - ')[0], donde: plat && `plataforma ${plat[1]}` } : { lugar: n, donde: cod && `paradero ${cod}` };
     if (p[4] >= 0 && s.lugar === s.lugar.toUpperCase()) s.lugar = limpiarDestino(s.lugar) === s.lugar ? base.estaciones[p[4]][0].split(' - ')[0] : limpiarDestino(s.lugar);
     s.completo = s.donde ? `${s.lugar} (${s.donde})` : s.lugar; return s;
   }
@@ -146,12 +146,15 @@ const Viaje = (() => {
     o.buses.forEach((x, k) => { if (k) { const c = nodo('span', 'cambias', 'cambias en '); c.append(nodo('b', '', sitio(o.buses[k - 1].baja).lugar)); d.append(c); } d.append(placa(x)); });
     return d;
   }
+  const vagonDe = i => vagones.deEstacion(base.paradas[i][4], []).find(v => v.lados.some(l => l.parada === i));
+  /** ", hacia el norte" para ir de un vagón a otro de la misma estación. */
+  function haciaVagon(a, b) { const v = vagones.deEstacion(base.paradas[a][4], []), k = i => v.findIndex(u => u.lados.some(l => l.parada === i)), p = v[k(b) < k(a) ? 0 : v.length - 1]; return p && p.extremo ? `, hacia el ${p.extremo}` : ''; }
   /** Cómo se hace el cambio entre dos buses. u: tiempo a pie. */
   function comoCambiar(baja, sube, u) {
     const a = sitio(baja), b = sitio(sube), pie = u >= 3 ? `, ${minutos(u)} a pie` : '';
     if (baja === sube) return base.paradas[baja][4] >= 0 ? 'Espera ahí mismo. No salgas de la estación.' : 'Espera en el mismo paradero.';
     if (mismaEstacion(baja, sube)) {
-      const como = a.vagon && a.vagon === b.vagon ? 'Espera en el mismo vagón' : a.vagon && b.vagon ? `Pasa del ${a.donde} al ${b.donde}${pie}` : b.donde ? `Ve a ${b.donde}${pie}` : `Cambia de bus en la misma estación${pie}`;
+      const como = a.vagon && a.vagon === b.vagon ? 'Espera en el mismo vagón' : a.vagon && b.vagon ? `Pasa del ${a.donde} al ${b.donde}${haciaVagon(baja, sube)}${pie}` : b.donde ? `Ve a ${b.donde}${pie}` : `Cambia de bus en la misma estación${pie}`;
       return `${como}. No salgas de la estación.`;
     }
     return `${base.paradas[baja][4] >= 0 ? 'Sal de la estación y ve' : 'Ve'} a ${b.completo}${pie}.`;
@@ -256,7 +259,8 @@ const Viaje = (() => {
       const que = nodo('small', '', { 2: 'Alimentador', 7: 'TransMiCable' }[r[3]] || (deCalle(b) ? 'SITP, en paradero de la calle' : 'TransMilenio, por la troncal'));
       if (x && x.es) que.append(nodo('b', 'fin', x.vuelve === null || x.vuelve >= 8640 ? ' · último del día' : ' · último por ahora'));
       lista.append(...medio.map(t => nodo('li', '', t))); mas.append(nodo('summary', '', `${n === 1 ? '1 parada' : `${n} paradas`}, ${minutos(b.llega - b.sale)}${medio.length ? '. Ver cuáles' : ''}`), ...(b.cada ? [nodo('small', '', `Pasa cada ${b.cada} min aprox.`)] : []), lista);
-      const p = punto(`enbus ${esTM(b) ? 'tm' : 'calle'}`, renglon([`${orden} `, placa(b)], reloj(b.sale)), que, ...[llegadaDe(b)].filter(Boolean), frase('Hacia ', destinoDe(b)), frase('Súbete en ', sube.lugar, sube.donde ? `, ${sube.donde}` : ''), mas, renglon(nodo('b', '', `Bájate en ${sitio(b.baja).lugar}`), reloj(b.llega)));
+      const vg = sube.vagon && !(k && mismaEstacion(o.buses[k - 1].baja, b.sube)) && vagonDe(b.sube), guia = vg && vg.guia ? [nodo('div', 'guia', vg.guia[0].toUpperCase() + vg.guia.slice(1))] : [];
+      const p = punto(`enbus ${esTM(b) ? 'tm' : 'calle'}`, renglon([`${orden} `, placa(b)], reloj(b.sale)), que, ...[llegadaDe(b)].filter(Boolean), frase('Hacia ', destinoDe(b)), frase('Súbete en ', sube.lugar, sube.donde ? `, ${sube.donde}` : ''), ...guia, mas, renglon(nodo('b', '', `Bájate en ${sitio(b.baja).lugar}`), reloj(b.llega)));
       p.style.setProperty('--c', color);
       const sig = o.buses[k + 1];
       if (sig) {
@@ -305,8 +309,8 @@ const Viaje = (() => {
   return {
     poner, reloj, minutos, bogota, codigo,
     buscar(fn) { alElegir = fn; abrirPunto('ficha'); },
-    iniciar(plan_) {
-      plan = plan_; vagones = crearVagones(base); capa = L.layerGroup(); prepararLugares();
+    iniciar(plan_, accesos) {
+      plan = plan_; vagones = crearVagones(base, accesos); capa = L.layerGroup(); prepararLugares();
       for (const k of ['desde', 'hasta']) el(k).onclick = () => abrirPunto(k);
       el('invertir').onclick = () => { [puntos.desde, puntos.hasta] = [puntos.hasta, puntos.desde]; campo('desde'); campo('hasta'); calcular(); };
       el('buscarPunto').oninput = listarLugares; el('cerrarPunto').onclick = () => { el('punto').hidden = true; };

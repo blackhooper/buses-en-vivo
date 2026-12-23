@@ -184,7 +184,7 @@ const Mapa = (() => {
       const d = nodo('div', 'filtros'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Qué ver');
       for (const [k, txt] of [['', 'Próximos buses'], ['vagones', portal ? 'Plataformas' : 'Vagones']]) { const b = nodo('button', '', txt); b.setAttribute('aria-pressed', k === (abierta.vista || '')); b.onclick = () => { abierta.vista = k; ficha(); }; d.append(b); }
       n.push(d);
-      if (abierta.vista === 'vagones') { hoja(...n, ...vs.map(v => cajaVagon(v, filas, t))); return; }
+      if (abierta.vista === 'vagones') { hoja(...n, ...vs.flatMap((v, i) => [...(i === 0 ? entrada(vs, 0) : []), cajaVagon(v, filas, t), ...entrada(vs, i + 1)])); return; }
     }
     for (const f of filas) {
       const b = nodo('button', 'paso'), tx = nodo('span', 'txt', destino(f.r, f.letrero)), c = nodo('span', 'cuando');
@@ -202,10 +202,11 @@ const Mapa = (() => {
     hoja(...n);
   }
 
+  function entrada(vs, i) { return (vs.entradas || []).includes(i) ? [nodo('div', 'entrada', i === 0 ? `Entrada por el ${vs[0].extremo}` : i === vs.length ? `Entrada por el ${vs[i - 1].extremo}` : 'Entrada')] : []; }
   /** Un vagón con las rutas de cada lado. Las que no pasan en las próximas dos horas van aparte. */
   function cajaVagon(v, filas, t) {
     const d = nodo('section', 'vagon'), tt = nodo('h3', '', v.nombre.length === 1 ? `Vagón ${v.nombre}` : v.nombre), luego = [], vistas = new Set(), unicas = l => l.filter((f, i) => l.findIndex(o => o.letrero === f.letrero) === i);
-    if (v.extremo) tt.append(nodo('small', '', `lado ${v.extremo}`)); d.append(tt);
+    d.append(tt); if (v.guia) d.append(nodo('div', 'guia', v.guia[0].toUpperCase() + v.guia.slice(1)));
     const insignia = f => { const b = nodo('button', 'placa'); Colores.pintar(b, f.r, f.letrero); b.setAttribute('aria-label', `${f.letrero} hacia ${destino(f.r, f.letrero)}`); b.onclick = () => { ruta = f.r; cambiarModo('rutas'); }; return b; };
     const grupo = l => { const p = nodo('div', 'placas'); p.append(...l.map(insignia)); return p; }, orden = (a, b) => a.letrero.localeCompare(b.letrero, 'es', { numeric: true });
     for (const h of new Set(v.lados.map(l => l.hacia))) {
