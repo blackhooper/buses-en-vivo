@@ -79,7 +79,7 @@ const Mas = (() => {
     }
 
     n.push(nodo('h3', '', 'Apariencia'), opciones(Object.entries(TEMAS).filter(([k]) => k !== 'celular' || Nativo.estado), leer('tema', 'claro'), k => { guardar('tema', k); tema(); pantalla(); }, 'Apariencia'), aviso('"Oscuro de noche" cambia solo: oscuro de 6 p. m. a 6 a. m.'));
-    const e = nodo('button', 'fila', 'Estado de los datos y versión'); e.onclick = () => $('leyenda').onclick(); n.push(e, aviso('App independiente, no es oficial.'));
+    const e = nodo('button', 'fila', 'Estado de los datos y versión'); e.onclick = () => { $('datos').hidden = false; detalle(); }; n.push(e, aviso('App independiente, no es oficial.'));
     el('contenidoMas').replaceChildren(...n); el('mas').scrollTop = y;
   }
 

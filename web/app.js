@@ -55,11 +55,25 @@ function elegir(id) {
   Avisos.enRuta(id); pintar();
 }
 
-// Un bus en vivo es un círculo lleno; uno simulado con el horario es hueco, punteado y dice "horario".
+// Los buses simulados con el horario titilan, todos a la vez, y con ellos el botón de la última actualización.
 const BUS = 'M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.7V21h-3v-2H8v2H5v-2.3A2 2 0 0 1 4 17V5a2 2 0 0 1 2-2zm0 3v6h12V6zm1.5 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z';
-function dibujoBus(color, tam, simulado) {
-  const d = nodo('div', simulado ? 'bus simulado' : 'bus'); d.style.cssText = `width:${tam}px;height:${tam}px;${simulado ? 'border-color' : 'background'}:${color}`;
-  d.innerHTML = `<svg style="fill:${simulado ? color : Colores.tinta(color)}" viewBox="0 0 24 24"><path d="${BUS}"/></svg>`; if (simulado) d.append(nodo('small', '', 'horario')); return d;
+function dibujoBus(color, tam) {
+  const d = nodo('div', 'bus'); d.style.cssText = `width:${tam}px;height:${tam}px;background:${color}`;
+  d.innerHTML = `<svg style="fill:${Colores.tinta(color)}" viewBox="0 0 24 24"><path d="${BUS}"/></svg>`; return d;
+}
+const quieta = matchMedia('(prefers-reduced-motion: reduce)');
+/** Titileo suave. Todo lo que titila va al mismo ritmo porque comparte el comienzo. Con "reducir movimiento" queda una marca fija. */
+function titilar(e, si) {
+  const fijo = si && quieta.matches; e.classList.toggle('titila-fijo', fijo);
+  if (si && !fijo) { if (!e.titileo) { e.titileo = e.animate([{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: .35, offset: .7 }, { opacity: 1 }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out' }); e.titileo.startTime = 0; } }
+  else if (e.titileo) { e.titileo.cancel(); e.titileo = null; }
+}
+mapa.createPane('simulados').style.zIndex = 590; // una sola capa que titila: cuesta lo mismo con un bus que con cien
+let hayTitilando = false;
+function revisarTitileo() {
+  const c = mapa.getBounds(); hayTitilando = false;
+  for (const m of marcas.values()) if (m.bus.viaje && c.contains(m.getLatLng())) { hayTitilando = true; break; }
+  titilar(mapa.getPane('simulados'), hayTitilando); estado();
 }
 const alDia = () => feed && ahora() - feed.hora <= FEED_VIEJO;
 let deHorario = [], claveHorario = '';
@@ -74,7 +88,7 @@ function simulados() {
 }
 function globoBus(x) {
   const d = nodo('div'), r = porId[x.ruta];
-  if (x.viaje) d.append(nodo('b', '', `${letrero(r)} · bus simulado`), nodo('div', '', 'Por dónde iría según el horario. No es un bus en vivo.'));
+  if (x.viaje) d.append(nodo('b', '', `${letrero(r)} · simulado`), nodo('div', '', 'Va según el horario.'));
   else { d.append(nodo('b', '', `${letrero(r)} · bus ${x.etiqueta || x.placa || x.id}`)); if (x.placa && x.placa !== x.etiqueta) d.append(nodo('div', '', `Placa ${x.placa}`)); d.append(nodo('div', '', `En vivo. Último reporte: ${hora(x.hora)} (${hace(ahora() - x.hora)}).`)); }
   return d;
 }
@@ -87,7 +101,7 @@ function pintar() {
     for (const b of [...reales, ...simulados().map(v => ({ id: v.id, ruta: base.rutas[v.ruta][0], viaje: v }))]) {
       let m = marcas.get(b.id); if (m && m.bus.ruta !== b.ruta) { capaBuses.removeLayer(m); marcas.delete(b.id); m = null; }
       if (!m) {
-        m = L.marker([0, 0], { zIndexOffset: b.viaje ? 500 : 1000, title: b.viaje ? 'Bus simulado' : 'Bus en vivo', icon: L.divIcon({ className: 'mueve', iconSize: [tam, tam], html: nodo('div', 'caja') }) });
+        m = L.marker([0, 0], { pane: b.viaje ? 'simulados' : 'markerPane', zIndexOffset: b.viaje ? 500 : 1000, title: b.viaje ? 'Bus simulado' : 'Bus en vivo', icon: L.divIcon({ className: 'mueve', iconSize: [tam, tam], html: nodo('div', 'caja') }) });
         m.tam = tam; m.caja = m.options.icon.options.html; m.bus = b; if (!ponerBus(m) || fuera(m)) continue; m.bindPopup(() => globoBus(m.bus), { autoPanPaddingTopLeft: [10, 260], autoPanPaddingBottomRight: [10, 80] }); m.addTo(capaBuses); marcas.set(b.id, m);
       }
       m.bus = b; if (ponerBus(m) && !fuera(m)) vistos.add(b.id);
@@ -95,7 +109,7 @@ function pintar() {
     for (const [id, m] of marcas) if (!vistos.has(id)) { capaBuses.removeLayer(m); marcas.delete(id); }
     separarLetreros();
   }
-  estado();
+  revisarTitileo();
 }
 /** Pone el bus donde va ahora. Devuelve false si ya no está en la calle. */
 function ponerBus(m) {
@@ -105,26 +119,25 @@ function ponerBus(m) {
   m.s = m.s == null || Math.abs(d) > 800 ? s : d >= 0 ? m.s + Math.min(d, 20 + d * .3) : d < -150 ? m.s + d * .3 : m.s;
   m.setLatLng(Mapa.punto(r, m.s)); vestir(m, r); return true;
 }
-// Hojas bus-TIPO.png, de herramientas/modelos: 24 rumbos cada 15 grados (el primero al norte, en sentido horario) y dos filas, en vivo y según el horario.
+// Hojas bus-TIPO.png, de herramientas/modelos: 24 rumbos cada 15 grados (el primero al norte, en sentido horario) y dos filas; se usa la primera.
 const LARGO = { biarticulado: 19.6, dualArticulado: 14.3, dual: 9.4, alimentador: 8.8, urbano: 8.8, complementario: 7.8, especial: 7.2 }; // en unidades del modelo; el cuadro mide 26
 const TAMANO = { 15: 58, 16: 64, 17: 84, 18: 108 }; // lado del cuadro en pantalla según el acercamiento
 /** Modelo de una ruta. Los datos en vivo no dicen el tipo de bus: sale del servicio. En las troncales va el biarticulado, que es la mayoría de esa flota. */
 const modeloDe = r => r[3] === 6 ? r[6].some(l => /^[FZ]+63$/.test(l)) ? 'dualArticulado' : 'dual' : { 1: 'biarticulado', 2: 'alimentador', 3: 'urbano', 4: 'complementario', 5: 'especial' }[r[3]];
 /** De cerca, el modelo 3D girado según el recorrido; de lejos o si no se sabe hacia dónde va, el ícono simple. Solo toca la página si cambió algo. */
 function vestir(m, r) {
-  const b = m.bus, z = Math.min(18, Math.floor(mapa.getZoom())), lado = m.s == null || modo === 'mapa' && z < TODOS ? 0 : TAMANO[z], ru = porId[b.ruta], tipo = lado && modeloDe(ru), color = Colores.de(ru), sim = !!b.viaje;
-  if (!tipo) { if (m.vista !== 'icono') { m.vista = 'icono'; m.letrero = null; m.caja.replaceChildren(dibujoBus(color, m.tam, sim)); } return; }
+  const b = m.bus, z = Math.min(18, Math.floor(mapa.getZoom())), lado = m.s == null || modo === 'mapa' && z < TODOS ? 0 : TAMANO[z], ru = porId[b.ruta], tipo = lado && modeloDe(ru), color = Colores.de(ru);
+  if (!tipo) { if (m.vista !== 'icono') { m.vista = 'icono'; m.letrero = null; m.caja.replaceChildren(dibujoBus(color, m.tam)); } return; }
   // El rumbo es el de la calle bajo todo el largo del bus dibujado, así no brinca en cada quiebre de la línea.
   const media = LARGO[tipo] / 26 * lado / 2 * 156543 * Math.cos(4.65 * Math.PI / 180) / 2 ** mapa.getZoom(), p = Mapa.punto(r, m.s + media), q = Mapa.punto(r, m.s - media), n = p[0] - q[0], o = (p[1] - q[1]) * .9967;
   const g = n || o ? (Math.round(Math.atan2(o, n) * 12 / Math.PI) + 24) % 24 : m.giro || 0, vista = `${lado}|${g}`; if (m.vista === vista) return;
   if (!m.letrero) {
-    const d = nodo('i', `modelo ${tipo}${sim ? ' horario' : ''}`), l = m.letrero = nodo('span', `letrero-bus${sim ? ' simulado' : ''}`, letrero(ru));
-    if (sim) { l.style.color = l.style.borderColor = color; l.append(nodo('small', '', 'horario')); } else { l.style.background = color; l.style.color = Colores.tinta(color); }
-    m.ancho = letrero(ru).length * 7 + (sim ? 54 : 14); l.hidden = true; m.caja.replaceChildren(d, l);
+    const d = nodo('i', `modelo ${tipo}`), l = m.letrero = nodo('span', 'letrero-bus', letrero(ru));
+    l.style.background = color; l.style.color = Colores.tinta(color); m.ancho = letrero(ru).length * 7 + 14; l.hidden = true; m.caja.replaceChildren(d, l);
   }
   const a = g * Math.PI / 12, u = lado / 26, carril = 1.95 * u, d = m.caja.firstChild; // cada sentido por su derecha, para que no se monten los que se cruzan
   if (m.lado !== lado) { m.lado = lado; d.style.width = d.style.height = lado + 'px'; d.style.margin = -lado / 2 + 'px'; d.style.backgroundSize = `${lado * 24}px ${lado * 2}px`; }
-  d.style.backgroundPosition = `${-g * lado}px ${sim ? -lado : 0}px`; d.style.transform = `translate(${Math.round(Math.cos(a) * carril)}px, ${Math.round(Math.sin(a) * carril)}px)`;
+  d.style.backgroundPosition = `${-g * lado}px 0`; d.style.transform = `translate(${Math.round(Math.cos(a) * carril)}px, ${Math.round(Math.sin(a) * carril)}px)`;
   m.sube = Math.round((Math.abs(Math.cos(a)) * LARGO[tipo] / 2 + Math.abs(Math.sin(a)) * 1.7 + 2.9) * u - Math.sin(a) * carril + 2);
   m.letrero.style.transform = `translate(-50%, -100%) translateY(${-m.sube}px)`; m.vista = vista; m.giro = g;
 }
@@ -136,7 +149,7 @@ function separarLetreros() {
     if (m.letrero.hidden !== choca) m.letrero.hidden = choca; if (!choca) puestos.push({ x: p.x, y, a });
   }
 }
-function mover() { if (document.hidden || !marcas.size) return; for (const [id, m] of marcas) if (!ponerBus(m)) { capaBuses.removeLayer(m); marcas.delete(id); } separarLetreros(); }
+function mover() { if (document.hidden || !marcas.size) return; for (const [id, m] of marcas) if (!ponerBus(m)) { capaBuses.removeLayer(m); marcas.delete(id); } separarLetreros(); revisarTitileo(); }
 const lejania = () => $('mapa').classList.toggle('lejos', mapa.getZoom() < 14); mapa.on('zoomend', lejania); lejania(); mapa.on('zoomend', mover);
 mapa.on('zoomstart', () => $('mapa').classList.add('acercando')); mapa.on('zoomend', () => setTimeout(() => $('mapa').classList.remove('acercando'), 50));
 
@@ -147,7 +160,7 @@ function semaforo(b, clave, dato, bien, mal, texto = '') {
   const cuando = dato ? `Última actualización: ${hora(dato)}` : error ? 'Sin conexión con TransMilenio' : 'Cargando…', abierto = vistos[clave] > ahora();
   b.className = 'estado semaforo'; b.style.setProperty('--tono', dato || error ? `hsl(${tono} 75% 38%)` : '#8a94a3');
   if (b.getAttribute('aria-label') !== cuando + (texto && '. ' + texto)) b.setAttribute('aria-label', cuando + (texto && '. ' + texto));
-  const t = abierto ? cuando : texto; b.classList.toggle('solo', !t);
+  const t = abierto ? (clave === 'buses' && hayTitilando ? 'Los que titilan son simulados. ' : '') + cuando : texto; b.classList.toggle('solo', !t);
   if (!b.firstChild) b.append(nodo('i'), nodo('span')); if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
   b.onclick = () => { vistos[clave] = vistos[clave] > ahora() ? 0 : ahora() + 5; semaforo(b, clave, dato, bien, mal, texto); };
   return b;
@@ -157,11 +170,12 @@ function estado() {
   const rs = rutasVisibles(), n = alDia() ? [...rs].reduce((t, id) => t + deRuta(id).length, 0) : 0;
   $('estado').hidden = modo === 'mapa' && Mapa.sinBuses();
   semaforo($('estado'), 'buses', feed && feed.hora, 60, 480, modo === 'mapa' || !rs.size || !alDia() ? '' : n ? `${n === 1 ? '1 bus' : `${n} buses`} en vivo` : 'Ningún bus en vivo');
-  $('leyenda').hidden = !marcas.size;
-  if (!$('datos').hidden) detalle();
+  titilar($('estado').firstChild, hayTitilando && !$('estado').hidden);
+  $('datos').hidden ? titilar($('muestraSimulado').firstChild, false) : detalle(); // fuera de la vista no gasta
 }
 
 function detalle() {
+  titilar($('muestraSimulado').firstChild, true);
   const f = [['Versión de la app', version + (nativo ? ` (instalador ${nativo})` : '')], ['Actualizaciones', avisoVersion || '…'], ['Rutas y paradas del', base ? base.fecha : '…'], ['Último intento', ultimoIntento ? hora(ultimoIntento) : '…'], ['Resultado', error || (feed ? 'Bien' : 'Consultando')]];
   if (feed) {
     const rec = feed.buses.filter(reciente), con = feed.buses.filter(b => b.ruta), ok = con.filter(b => porId[b.ruta]);
@@ -250,8 +264,8 @@ $('cerrarTarjeta').onclick = Tarjeta.cerrar;
 $('licencias').ontoggle = () => { const p = $('licencias').querySelector('pre'); if (!p.textContent) fetch('licencias.txt').then(r => r.text()).then(t => { p.textContent = t; }); };
 $('nueva').onclick = () => location.reload();
 addEventListener('pointerdown', () => { tocada = true; }, true);
-$('leyenda').onclick = () => { $('datos').hidden = false; detalle(); };
-for (const [id, sim] of [['muestraVivo', false], ['muestraSimulado', true]]) $(id).append(dibujoBus('#e51a23', 32, sim));
+for (const id of ['muestraVivo', 'muestraSimulado']) $(id).append(dibujoBus('#e51a23', 32));
+
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
 $('actualizar').onclick = () => { consultar(); buscarVersion(); };
 // La tecla Atrás de Android llama a esto; devuelve true si cerró algo.
