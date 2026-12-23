@@ -187,11 +187,11 @@ function cambiarModo(m) {
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => base && cambiarModo(b.dataset.modo);
 
-Promise.all(['rutas.json', 'viajes.json', 'servicios.json'].map(u => fetch(u).then(r => r.json()))).then(([d, horarios, servicios]) => {
+Promise.all(['rutas.json', 'viajes.json', 'servicios.json', 'futuras.json'].map(u => fetch(u).then(r => r.json()))).then(([d, horarios, servicios, futuras]) => {
   base = d; for (const r of d.rutas) porId[r[0]] = r;
   ruta = porId[leer('ruta', null)] || null;
   const plan = crearPlaneador(base, horarios);
-  Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan); Mapa.iniciar(plan);
+  Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan); Mapa.iniciar(plan, futuras);
   cambiarModo(modo);
   consultar();
   fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; });

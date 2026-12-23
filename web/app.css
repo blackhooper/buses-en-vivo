@@ -32,7 +32,7 @@ dl{margin:0}dl div{display:flex;justify-content:space-between;gap:16px;padding:1
 nav{position:fixed;z-index:1050;left:0;right:0;bottom:0;height:60px;display:flex;background:var(--fondo);border-top:1px solid var(--linea)}
 nav button{flex:1;border:0;background:none;color:var(--gris);font-weight:600;border-top:3px solid transparent}nav button[aria-current=true]{color:var(--azul);border-top-color:var(--azul)}
 #versionMapa{bottom:70px}.leaflet-bottom{bottom:60px}
-body:not([data-modo=rutas]) #elegir,body:not([data-modo=rutas]) #verHorario,body:not([data-modo=viaje]) #planear,body:not([data-modo=viaje]) #viaje,body:not([data-modo=mapa]) #sobreMapa{display:none!important}
+body:not([data-modo=rutas]) #elegir,body:not([data-modo=rutas]) #verHorario,body:not([data-modo=viaje]) #planear,body:not([data-modo=viaje]) #viaje,body:not([data-modo=mapa]) #sobreMapa,body:not([data-modo=mapa]) #verTroncales{display:none!important}
 .planear{width:100%;display:grid;grid-template-columns:1fr 48px;background:var(--fondo);border-radius:12px;box-shadow:0 2px 10px #0003;padding:4px 4px 8px 12px}
 .puntos{min-width:0}.puntos button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;text-align:left}.puntos button+button{border-top:1px solid var(--linea)}
 .puntos small{width:44px;flex:none;color:var(--gris);font-size:14px}.puntos span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--gris)}.puntos .puesto span{color:var(--tinta);font-weight:600}
@@ -81,3 +81,6 @@ a.fila,a.principal{display:flex;align-items:center;text-decoration:none}a.princi
 .cambio{margin:8px 0;padding:12px 14px;border-left:4px solid var(--estrella);border-radius:0 10px 10px 0;background:var(--ambar-suave)}
 details summary{min-height:36px;padding-top:6px;color:var(--azul);font-size:14px;cursor:pointer}
 li .ir .placa{flex:none}
+.nombre-estacion.futura{color:var(--gris);font-style:italic}.nombre-troncal{border:2px solid var(--fondo);border-radius:8px;box-shadow:0 1px 4px #0005;padding:2px 7px;font-weight:700;font-size:13px}.nombre-troncal:before{display:none}
+.por-abrir{display:inline-block;margin:2px 0 6px;padding:3px 10px;border-radius:11px;background:var(--ambar);color:var(--ambar-tinta);font-size:14px;font-weight:700}
+#ficha a{color:var(--azul)}.muestra{width:44px;height:0;border-top:5px solid}.muestra.punteada{border-top-style:dashed}

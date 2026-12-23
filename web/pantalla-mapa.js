@@ -1,14 +1,16 @@
 // Mapa completo del sistema, ficha de cada parada o estación, y horario de cada ruta.
 const Mapa = (() => {
   const el = id => document.getElementById(id);
-  let plan, vivo, capa, puntual, nombres, abierta = null, foco = null;
+  let porAbrir = [], plan, vivo, futuras, capa, puntual, nombres, abierta = null, foco = null;
   const lienzo = L.canvas({ padding: .3, tolerance: 8 });
   const ahoraT = () => { const f = Viaje.bogota(); return { fecha: f.slice(0, 10), t: (+f.slice(11, 13) * 3600 + +f.slice(14, 16) * 60 + +f.slice(17, 19)) / 10 }; };
   const limpia = s => s.replace(/\.$/, '');
 
   function dibujar() { // lo fijo: troncales, cable y estaciones
     // Cada tramo de troncal lleva el color de la estación más cercana. Muchas rutas comparten calle: cada pedazo se dibuja una vez.
-    const zonas = base.estaciones.map((e, i) => [e[1], e[2], Colores.deZona(Colores.zona(i))]), hechos = new Set(), porColor = {};
+    // La Av. 68 cruza dos troncales, así que se reconoce por su eje y no por cercanía.
+    const eje = futuras.abierta68, por68 = (a, o) => eje.some((p, i) => { if (!i) return false; const q = eje[i - 1], x = p[1] - q[1], y = p[0] - q[0], t = Math.max(0, Math.min(1, ((o - q[1]) * x + (a - q[0]) * y) / (x * x + y * y || 1))); return Math.hypot(q[1] + t * x - o, q[0] + t * y - a) < 45 / 111000; });
+    const zonas = base.estaciones.map((e, i) => [e[1], e[2], Colores.zona(i)]).filter(e => e[2] !== 'P').map(e => [e[0], e[1], Colores.deZona(e[2])]), hechos = new Set(), porColor = {};
     for (const r of base.rutas) {
       if (r[3] === 7) L.polyline(decodificar(r[4]), { renderer: lienzo, interactive: false, color: Colores.de(r), weight: 4 }).addTo(capa);
       if (r[3] !== 1) continue;
@@ -18,6 +20,7 @@ const Mapa = (() => {
         if (hechos.has(k)) { tramo = null; continue; }
         hechos.add(k);
         const la = (a[0] + b[0]) / 2, lo = (a[1] + b[1]) / 2; let d = 9, c = '';
+        if (por68(la, lo) && Math.abs(b[0] - a[0]) > .5 * Math.abs(b[1] - a[1])) { c = Colores.deZona('P'); d = 0; }
         for (const z of zonas) { const x = (z[0] - la) ** 2 + (z[1] - lo) ** 2; if (x < d) { d = x; c = z[2]; } }
         if (!tramo || c !== antes) { tramo = [a]; (porColor[c] = porColor[c] || []).push(tramo); antes = c; }
         tramo.push(b);
@@ -29,17 +32,63 @@ const Mapa = (() => {
       const m = L.circleMarker([e[1], e[2]], { renderer: lienzo, radius: 6, color: Colores.deZona(Colores.zona(i)), weight: 3, fillColor: '#fff', fillOpacity: 1 }).addTo(capa);
       m.on('click', () => abrir({ estacion: i }));
     });
+    // Lo que está por abrir va punteado y apagado. No está en base.estaciones, así que el planeador no lo usa.
+    for (const l of futuras.lineas) L.polyline(l.puntos, { renderer: lienzo, interactive: false, color: Colores.deZona(l.zona), weight: 3, opacity: .65, dashArray: '3 9' }).addTo(capa);
+    porAbrir = futuras.estaciones.map(e => L.circleMarker([e.lat, e.lon], { renderer: lienzo, radius: 6, color: Colores.deZona(e.zona), weight: 2, dashArray: '3 3', fillColor: '#c9ced6', fillOpacity: 1 }).addTo(capa).on('click', () => fichaFutura(e)));
   }
   function alMover() { // lo que depende de qué tan cerca se mire
     if (modo !== 'mapa' || !plan) return;
     puntual.clearLayers(); nombres.clearLayers();
     const z = mapa.getZoom(), b = mapa.getBounds();
     if (z >= 14) base.estaciones.forEach((e, i) => { if (plan.estacion(i).length && b.contains([e[1], e[2]])) L.marker([e[1], e[2]], { interactive: false, opacity: 0, icon: L.divIcon({ className: '', iconSize: [0, 0] }) }).bindTooltip(nodo('span', '', e[0].split(' - ')[0]), { permanent: true, direction: 'right', offset: [8, 0], className: 'nombre-estacion' }).addTo(nombres); });
+    if (z >= 14) for (const e of futuras.estaciones) if (b.contains([e.lat, e.lon])) rotulo([e.lat, e.lon], `${e.nombre} · por abrir`, 'nombre-estacion futura');
+    if (z >= 11 && z < 14) for (const t of [...troncales().filter(t => t.es.length > 1), ...cable()]) { const m = rotulo(t.centro, t.corto, 'nombre-troncal'), n = m.getTooltip().getElement(), c = t.color || Colores.deZona(t.z); n.style.background = c; n.style.color = Colores.tinta(c); }
     if (z >= CERCA) base.paradas.forEach((s, i) => {
       if (s[4] >= 0 || !b.contains([s[1], s[2]]) || !plan.conServicio(i)) return;
       L.circleMarker([s[1], s[2]], { renderer: lienzo, radius: 6, color: '#00608b', weight: 2, fillColor: '#fff', fillOpacity: 1 }).on('click', () => abrir({ parada: i })).addTo(puntual);
     });
+    for (const m of porAbrir) m.bringToFront();
     pintar();
+  }
+
+  function rotulo(donde, texto, clase) { return L.marker(donde, { interactive: false, opacity: 0, icon: L.divIcon({ className: '', iconSize: [0, 0] }) }).bindTooltip(nodo('span', '', texto), { permanent: true, direction: 'right', offset: [8, 0], className: clase }).addTo(nombres); }
+  /** Troncales con servicio: sus estaciones y la del medio, donde va el rótulo. */
+  const CORTO = { B: 'Autonorte', E: 'NQS', G: 'NQS Sur', J: 'Eje Amb.', L: 'Cra. 10', P: 'Av. 68', Z: 'Av. C. de Cali' };
+  function troncales() {
+    return [...Colores.orden].map(z => {
+      const es = base.estaciones.filter((e, i) => Colores.zona(i) === z && plan.estacion(i).length); if (!es.length) return null;
+      const m = [1, 2].map(k => es.reduce((s, e) => s + e[k], 0) / es.length), c = es.reduce((a, e) => (e[1] - m[0]) ** 2 + (e[2] - m[1]) ** 2 < (a[1] - m[0]) ** 2 + (a[2] - m[1]) ** 2 ? e : a);
+      return { z, es, centro: [c[1], c[2]], corto: CORTO[z] || Colores.nombre(z) };
+    }).filter(Boolean);
+  }
+  function cable() { const r = base.rutas.find(r => r[3] === 7); if (!r) return []; const ps = r[5].map(i => base.paradas[i]), c = ps[ps.length >> 1]; return [{ color: Colores.de(r), centro: [c[1], c[2]], corto: 'Cable', puntos: ps.map(p => [p[1], p[2]]) }]; }
+  const fechaDe = f => new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+  const enlace = (texto, url) => { const a = nodo('a', '', texto); a.href = url; return a; };
+  function hojaNueva(...n) { cerrar(); abierta = { ruta: true }; el('ficha').scrollTop = 0; hoja(...n); }
+
+  function fichaFutura(e) {
+    const t = futuras.troncales[e.troncal], dato = nodo('p', 'aviso', `Avance de la obra y estado: ${t.fuente}, dato del ${fechaDe(t.corte)}. `); dato.append(enlace('Ver la fuente', t.enlace));
+    const n = [cabecera(e.nombre), nodo('span', 'por-abrir', 'Todavía no abre'), nodo('p', '', e.prevista ? `Apertura prevista: ${e.prevista}. Puede cambiar.` : 'TransMilenio no ha dado fecha de apertura.')];
+    if (e.avance) n.push(nodo('p', '', `La obra de este tramo va en ${e.avance}.`));
+    n.push(nodo('small', 'aviso', `Troncal ${e.troncal}. ${t.abierto} Esta estación no se usa para calcular viajes.`), dato);
+    if (e.prevista) { const f = nodo('p', 'aviso', `Fecha de apertura: ${t.fuenteFecha}. `); f.append(enlace('Ver la fuente', t.enlaceFecha)); n.push(f); }
+    n.push(nodo('small', 'aviso', `Ubicación aproximada: el cruce de la estación${e.cruce ? ` (${e.cruce})` : ''}, no la puerta exacta.`));
+    hojaNueva(...n);
+    foco = L.circleMarker([e.lat, e.lon], { radius: 13, color: '#0b57b7', weight: 4, fill: false, interactive: false }).addTo(mapa);
+  }
+  function fichaTroncales() {
+    const raya = (z, punteada) => { const s = nodo('span', `muestra${punteada ? ' punteada' : ''}`); s.style.borderColor = z[0] === '#' ? z : Colores.deZona(z); return s; };
+    const fila = (z, titulo, detalle, punteada, puntos) => {
+      const b = nodo('button', 'paso'), tx = nodo('span', 'txt', titulo); tx.append(nodo('small', '', detalle));
+      b.append(raya(z, punteada), tx); b.onclick = () => { cerrar(); mapa.fitBounds(puntos, { paddingTopLeft: [30, 150], paddingBottomRight: [30, 90], animate: false }); }; return b;
+    };
+    const n = [cabecera('Troncales de TransMilenio'), nodo('p', 'grupo', 'En servicio (línea continua)')];
+    for (const t of troncales()) n.push(fila(t.z, `${t.z} · ${Colores.nombre(t.z)}`, `${t.es.length} ${t.es.length === 1 ? 'estación' : 'estaciones'}${t.z === 'P' ? '. Abrió el 19 de diciembre de 2026 entre Las Américas y la calle 26' : ''}`, false, t.es.map(e => [e[1], e[2]])));
+    for (const c of cable()) n.push(fila(c.color, 'TransMiCable', 'Portal Tunal a Ciudad Bolívar. Es cable aéreo, no troncal', false, c.puntos));
+    n.push(nodo('p', 'grupo', 'Por abrir (gris y punteado)'));
+    for (const k in futuras.troncales) { const es = futuras.estaciones.filter(e => e.troncal === k); n.push(fila(futuras.troncales[k].zona, k, `Faltan ${es.length} estaciones${es.some(e => e.prevista) ? '. Previstas durante 2027' : ', sin fecha anunciada'}`, true, es.map(e => [e.lat, e.lon]))); }
+    n.push(nodo('small', 'aviso', `Estaciones por abrir revisadas el ${fechaDe(futuras.revisado)}. Toca una en el mapa para ver su fecha y la fuente.`));
+    hojaNueva(...n);
   }
 
   function hoja(...n) { const h = el('ficha'), y = h.scrollTop; h.replaceChildren(...n); h.hidden = false; document.body.classList.add('con-viaje'); h.scrollTop = y; }
@@ -112,8 +161,8 @@ const Mapa = (() => {
     abrir, cerrar, fichaRuta,
     globo(i) { const d = nodo('div'), b = nodo('button', 'ver-parada', 'Ver próximos buses'); d.append(nodo('b', '', limpia(base.paradas[i][0])), b); b.onclick = () => { mapa.closePopup(); abrir({ parada: i }); }; return d; },
     lectura(f) { if (vivo) vivo.anotar(f); if (abierta && !abierta.ruta) ficha(); },
-    iniciar(p) {
-      plan = p; vivo = crearLlegadas(base, plan, decodificar); capa = L.layerGroup(); puntual = L.layerGroup(); nombres = L.layerGroup(); dibujar();
+    iniciar(p, f) {
+      plan = p; futuras = f; el('verTroncales').onclick = fichaTroncales; vivo = crearLlegadas(base, plan, decodificar); capa = L.layerGroup(); puntual = L.layerGroup(); nombres = L.layerGroup(); dibujar();
       mapa.on('moveend', alMover);
       el('buscarParada').onclick = () => Viaje.buscar(abrir); el('verHorario').onclick = () => ruta && fichaRuta();
       el('cerca').onclick = () => navigator.geolocation.getCurrentPosition(g => mapa.setView([g.coords.latitude, g.coords.longitude], 16), () => { $('textoEstado').textContent = 'No pude ubicarte. Revisa el permiso y que la ubicación esté encendida.'; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });

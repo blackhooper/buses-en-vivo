@@ -1,15 +1,15 @@
 // Colores oficiales. En TransMilenio el color sale de la letra de la ruta, que es la zona de destino.
 // Fuentes: buscador-rutas.transmilenio.gov.co (A, B, D, E, H, J, K, L, M y SITP) y la capa "Troncal Transmilenio"
-// de Catastro Bogotá (C, F, G). El route_color del GTFS no distingue zonas.
+// de Catastro Bogotá (C, F, G). El café de E va más oscuro que el oficial (#ae6b00) para no confundirlo con el naranja de H. El route_color del GTFS no distingue zonas.
 const Colores = (() => {
-  const ZONA = { A: '#26358c', B: '#80ba27', C: '#fdbb2e', D: '#8064a9', E: '#ae6b00', F: '#e51a23', G: '#00a5e3', H: '#f18500', J: '#e1a2ac', K: '#d5b079', L: '#009a9d', M: '#009a9d' };
+  const ZONA = { A: '#26358c', B: '#80ba27', C: '#fdbb2e', D: '#8064a9', E: '#8a4f00', F: '#e51a23', G: '#00a5e3', H: '#f18500', J: '#e1a2ac', K: '#d5b079', L: '#009a9d', M: '#009a9d' };
   // P (Av. 68), del plano del sistema que muestra la app oficial. S (Soacha) y Z (Av. Ciudad de Cali) siguen a la troncal que prolongan.
   ZONA.P = '#aa0e7b'; ZONA.S = ZONA.G; ZONA.Z = ZONA.F;
   const NEUTRO = '#5b6675', TIPOS = { 2: '#1b7f46', 3: '#00608b', 4: '#a85b00', 5: '#a85b00', 7: '#e30613' };
   const NOMBRE = { A: 'Caracas', B: 'Autopista Norte', C: 'Suba', D: 'Calle 80', E: 'NQS Central', F: 'Américas', G: 'NQS Sur', H: 'Caracas Sur', J: 'Eje Ambiental', K: 'Calle 26', L: 'Carrera 10', M: 'Carrera 7', P: 'Avenida 68', S: 'Soacha', Z: 'Avenida Ciudad de Cali' };
   // Zona de cada estación según su código oficial: primero los casos sueltos, luego el comienzo del código.
-  const SUELTAS = { 10009: 'M', 14001: 'F', 6111: 'J', 7112: 'G', 7113: 'G', 90004: 'H', 90008: 'H', 90009: 'Z', 90010: 'Z', 90011: 'Z', 9110: 'A', 9113: 'A', 9114: 'A', 9116: 'A', 9119: 'A', 9121: 'A', 9122: 'A' };
-  const TRAMOS = [['100', 'L'], ['120', 'F'], ['140', 'J'], ['900', 'P'], ['2', 'B'], ['3', 'C'], ['4', 'D'], ['5', 'F'], ['6', 'K'], ['70', 'G'], ['75', 'S'], ['7', 'E'], ['8', 'H'], ['9', 'H']];
+  const SUELTAS = { 10009: 'M', 14001: 'F', 6111: 'J', 7112: 'G', 7113: 'G', 90004: 'H', 90007: 'C', 90008: 'H', 90009: 'Z', 90010: 'Z', 90011: 'Z', 90012: 'A', 90013: 'P', 90014: 'P', 90015: 'P', 90016: 'P', 9110: 'A', 9113: 'A', 9114: 'A', 9116: 'A', 9119: 'A', 9121: 'A', 9122: 'A' };
+  const TRAMOS = [['100', 'L'], ['120', 'F'], ['140', 'J'], ['2', 'B'], ['3', 'C'], ['4', 'D'], ['5', 'F'], ['6', 'K'], ['70', 'G'], ['75', 'S'], ['7', 'E'], ['8', 'H'], ['9', 'H']];
   const zonaDe = id => SUELTAS[id] || (TRAMOS.find(([t]) => id.startsWith(t)) || [])[1];
   const zona = i => zonaDe(base.estaciones[i][3]);
   const deZona = z => ZONA[z] || NEUTRO;
@@ -29,5 +29,5 @@ const Colores = (() => {
     const cs = letra ? [de(r, letra)] : [...new Set(r[6].map(l => de(r, l)))];
     el.style.background = cs.length > 1 ? `linear-gradient(90deg, ${cs[0]} 50%, ${cs[1]} 50%)` : cs[0]; el.style.color = tinta(...cs); return el;
   }
-  return { de, deZona, zona, zonaRuta, tinta, pintar, nombre: z => NOMBRE[z] };
+  return { de, deZona, zona, zonaRuta, tinta, pintar, nombre: z => NOMBRE[z], orden: 'ABCDEFGHJKLMPSZ' };
 })();
