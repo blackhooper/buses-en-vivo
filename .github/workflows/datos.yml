@@ -1,0 +1,29 @@
+# Cada madrugada pone al día rutas, horarios y vagones con el archivo público de TransMilenio.
+# Para apagarlo: pestaña Actions, "Datos del día", botón de los tres puntos, Disable workflow.
+name: Datos del día
+on:
+  schedule:
+    - cron: '20 8 * * *' # 3:20 a. m. en Bogotá
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: datos
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install duckdb==2.0.1 numpy==2.5.5
+      - run: python herramientas/actualizar.py
+      - name: Publicar si hubo cambios
+        run: |
+          git diff --quiet -- web && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add web/rutas.json web/viajes.json web/version.json
+          git commit -m "Datos de TransMilenio del $(node -p "require('./web/rutas.json').fecha")"
+          git push
