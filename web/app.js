@@ -10,6 +10,16 @@ const GRUPOS = { todas: null, tm: [1, 6], sitp: [3, 4, 5], alim: [2, 7] };
 
 const mapa = L.map('mapa', { zoomControl: false }).setView([4.65, -74.1], 12);
 const calles = L.tileLayer('tiles/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap', updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 1 }); // se agrega al abrir la primera pantalla con mapa
+const propio = capaPropia(mapa, () => document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro', () => Math.min(1.5, Tamano.elegido()));
+let sinCalles = 0; // pedazos seguidos que no llegaron: si pasan de tres, sigue con el mapa propio
+/** Pone el mapa elegido en Ajustes. El propio también entra solo cuando el otro no responde. */
+function ponerFondo() {
+  const quiere = leer('mapa', 'actual') === 'nuevo' || sinCalles > 3 ? propio : calles, otro = quiere === propio ? calles : propio; if (mapa.hasLayer(quiere)) return;
+  if (quiere === calles) { otro.remove(); calles.addTo(mapa); return; }
+  propio.cargar().then(() => { if (leer('mapa', 'actual') === 'nuevo' || sinCalles > 3) { calles.remove(); propio.addTo(mapa); } }).catch(() => { if (!mapa.hasLayer(calles)) calles.addTo(mapa); });
+}
+calles.on('tileload', () => { sinCalles = 0; }).on('tileerror', () => { if (++sinCalles === 4) ponerFondo(); });
+addEventListener('online', () => { if (sinCalles > 3) { sinCalles = 0; if (mapa.hasLayer(propio)) ponerFondo(); } });
 mapa.attributionControl.setPrefix('');
 const capaRuta = L.layerGroup().addTo(mapa), capaBuses = L.layerGroup().addTo(mapa), marcas = new Map();
 
@@ -348,7 +358,7 @@ function cambiarModo(m, atras) {
     if (!atras) { const i = camino.indexOf(m); if (i >= 0) camino.length = i; else camino.push(antes); } if (m === 'inicio') camino.length = 0;
   }
   Mapa.cerrar(); modo = m; document.body.dataset.modo = m;
-  if (conMapa()) { mapa.invalidateSize({ animate: false }); if (!mapa.hasLayer(calles)) calles.addTo(mapa); if (feed && !error && ahora() - ultimoIntento > FEED_VIEJO) { feed = null; error = ''; } } // lo que se descargó hace rato no se muestra
+  if (conMapa()) { mapa.invalidateSize({ animate: false }); ponerFondo(); if (feed && !error && ahora() - ultimoIntento > FEED_VIEJO) { feed = null; error = ''; } } // lo que se descargó hace rato no se muestra
   $('lista').hidden = m !== 'buscar'; $('avisos').hidden = m !== 'avisos';
   if (m === 'avisos') Avisos.pantalla(); if (m === 'buscar' && !atras) abrirLista(); if (m === 'inicio') Inicio.pintar();
   Viaje.ponerReloj(); m === 'viaje' ? Viaje.mostrar() : Viaje.ocultar();

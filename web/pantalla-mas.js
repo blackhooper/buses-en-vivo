@@ -14,7 +14,8 @@ const Mas = (() => {
   // Oscuro de noche: de 6 p. m. a 6 a. m.
   function tema() {
     const t = leer('tema', 'claro'), h = +Viaje.bogota().slice(11, 13);
-    document.documentElement.dataset.tema = t === 'oscuro' || t === 'noche' && (h >= 18 || h < 6) || t === 'celular' && matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+    const antes = document.documentElement.dataset.tema; document.documentElement.dataset.tema = t === 'oscuro' || t === 'noche' && (h >= 18 || h < 6) || t === 'celular' && matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+    if (antes && antes !== document.documentElement.dataset.tema && mapa.hasLayer(propio)) propio.redraw();
   }
 
   function sitioDe(id) {
@@ -54,11 +55,13 @@ const Mas = (() => {
   }
   /** Un selector en una fila y, si la elegida lo necesita, qué hace. */
   const apariencia = luego => [opciones(Object.entries(TEMAS).filter(([k]) => k !== 'celular' || Nativo.estado).map(([k, [t]]) => [k, t]), leer('tema', 'claro'), k => { guardar('tema', k); tema(); luego(); }, 'Apariencia'), ...[(TEMAS[leer('tema', 'claro')] || [])[1]].filter(Boolean).map(s => aviso(s))];
+  /** Con qué mapa se dibujan las calles. */
+  const fondo = luego => [opciones([['actual', 'Actual'], ['nuevo', 'Nuevo']], leer('mapa', 'actual'), k => { guardar('mapa', k); if (conMapa() || mapa.hasLayer(calles) || mapa.hasLayer(propio)) ponerFondo(); luego(); }, 'Mapa')];
   /** Tamaño de letras, botones e iconos. Se suma al que ya tenga el celular. */
   const letra = luego => [opciones(Tamano.OPCIONES.map(([t, z]) => [z, t]), Tamano.elegido(), z => { Tamano.poner(z); luego(); el('ajustes').querySelector('[aria-label="Tamaño de letra"] [aria-pressed=true]').scrollIntoView({ block: 'center' }); }, 'Tamaño de letra')];
 
   return {
-    tarifa, recarga, apariencia, letra, tema, transbordos: () => ({ ventana: datos.tarifa.ventana, maximo: datos.tarifa.transbordos }), distancia, horas,
+    tarifa, recarga, apariencia, letra, fondo, tema, transbordos: () => ({ ventana: datos.tarifa.ventana, maximo: datos.tarifa.transbordos }), distancia, horas,
     /** Lo que se dibuja en el mapa para una clase de servicio. */
     puntos(k) {
       const lista = sitios(k).filter(x => x[0]).map(([p, detalle]) => ({ p, detalle: () => typeof detalle === 'function' ? detalle() : detalle }));
