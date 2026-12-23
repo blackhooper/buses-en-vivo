@@ -97,7 +97,7 @@ const Viaje = (() => {
     calcular(); if (gps) { abrirPunto(gps); if (conGps) ubicar(); }
   }
   function abrirHoja() { el('viaje').hidden = false; el('viaje').scrollTop = 0; document.body.classList.add('con-viaje'); }
-  function marca(p, k) { L.circleMarker([p.lat, p.lon], { radius: 9, weight: 4, color: k === 'desde' ? '#16803c' : '#1c2430', fillColor: '#fff', fillOpacity: 1 }).bindPopup(nodo('b', '', (k === 'desde' ? 'Origen: ' : 'Destino: ') + p.nombre)).addTo(capa); }
+  function marca(p, k) { L.circleMarker([p.lat, p.lon], { radius: 9, weight: 4, color: '#16803c', className: k === 'desde' ? '' : 'a-pie', fillColor: '#fff', fillOpacity: 1 }).bindPopup(nodo('b', '', (k === 'desde' ? 'Origen: ' : 'Destino: ') + p.nombre)).addTo(capa); }
   function placa(b) { const p = nodo('span', 'placa', letreroDe(b)); p.style.background = COLOR[rutaDe(b)[3]]; return p; }
 
   function opciones() {
@@ -132,7 +132,7 @@ const Viaje = (() => {
     cab.append(nodo('span', '', `Unos ${minutos(o.llega - o.sale)}, llegas ${reloj(o.llega)}`), volver); volver.onclick = opciones;
     const todo = [], S = i => [base.paradas[i][1], base.paradas[i][2]];
     const tramo = (hora, ...x) => { const d = nodo('div', 'tramo'), t = nodo('div', 'txt'); t.append(...x); d.append(nodo('time', '', hora), t); nodos.push(d); };
-    const caminar = (a, b, u, hora, texto) => { if (u >= 3) { tramo(hora, nodo('div', '', texto), nodo('small', '', `Camina unos ${minutos(u)}`)); L.polyline([a, b], { color: '#1c2430', weight: 4, dashArray: '2 8' }).addTo(capa); } todo.push(a, b); };
+    const caminar = (a, b, u, hora, texto) => { if (u >= 3) { tramo(hora, nodo('div', '', texto), nodo('small', '', `Camina unos ${minutos(u)}`)); L.polyline([a, b], { className: 'a-pie', weight: 4, dashArray: '2 8' }).addTo(capa); } todo.push(a, b); };
     caminar([puntos.desde.lat, puntos.desde.lon], S(o.buses[0].sube), o.aPie[0], reloj(o.sale), `Ve a ${nombreParada(o.buses[0].sube)}`);
     o.buses.forEach((b, k) => {
       const r = rutaDe(b), P = plan.P[b.p], d = P.donde || (P.donde = plan.crecientes(P[2])), linea = [S(b.sube), ...decodificar(r[4]).slice(d[b.i] + 1, d[b.j] + 1), S(b.baja)];
@@ -147,6 +147,7 @@ const Viaje = (() => {
     });
     const ult = o.buses[o.buses.length - 1];
     nodos.splice(1, 0, ...Avisos.nodos([...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))]));
+    nodos.splice(1, 0, nodo('p', 'aviso', Mas.pasaje(o.buses.length, ult.sale - o.buses[0].sale)));
     caminar(S(ult.baja), [puntos.hasta.lat, puntos.hasta.lon], o.aPie[o.aPie.length - 1], reloj(ult.llega), `Ve a ${puntos.hasta.nombre}`);
     nodos.push(nodo('p', 'aviso', 'La hora de cada bus es la programada. Los buses del mapa sí son en vivo, en ambos sentidos de la ruta.'));
     for (const k of ['desde', 'hasta']) marca(puntos[k], k);

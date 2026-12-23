@@ -25,10 +25,10 @@ function decodificar(s) {
 }
 const ubicado = b => b.lat > 3.7 && b.lat < 5.3 && b.lon > -74.9 && b.lon < -73.5;
 const reciente = b => ubicado(b) && b.hora && feed.hora - b.hora <= BUS_VIEJO;
-let modo = leer('modo', 'viaje'); if (modo === 'avisos') modo = 'viaje';
+let modo = leer('modo', 'viaje'); if (modo === 'avisos' || modo === 'mas') modo = 'viaje';
 const rutasVisibles = () => modo === 'mapa' || quietos() ? new Set() : modo === 'rutas' ? new Set(ruta ? [ruta[0]] : []) : Viaje.rutas();
 const CERCA = 15; // acercamiento desde el que el mapa muestra todos los buses
-const quietos = () => modo === 'avisos';
+const quietos = () => modo === 'avisos' || modo === 'mas';
 const enPantalla = b => mapa.getZoom() >= CERCA && mapa.getBounds().contains([b.lat, b.lon]);
 const deRuta = id => feed ? feed.buses.filter(b => b.ruta === id && reciente(b)) : [];
 const nombre = r => r[2].replace(/\s*\|\|\s*/g, ' ↔ ');
@@ -164,7 +164,7 @@ $('estado').onclick = () => { $('datos').hidden = false; detalle(); };
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
 $('actualizar').onclick = () => { consultar(); buscarVersion(); };
 // La tecla Atrás de Android llama a esto; devuelve true si cerró algo.
-window.atras = () => { if (modo === 'avisos' && $('datos').hidden) { cambiarModo('viaje'); return true; } if (Viaje.cerrarPaneles() || $('datos').hidden && $('lista').hidden && Mapa.atras()) return true; if (modo === 'viaje' && Viaje.atras()) return true; for (const id of ['datos', 'lista']) if (!$(id).hidden) { $(id).hidden = true; return true; } return false; };
+window.atras = () => { if (Viaje.cerrarPaneles()) return true; if (quietos() && $('datos').hidden) { cambiarModo('viaje'); return true; } if ( $('datos').hidden && $('lista').hidden && Mapa.atras()) return true; if (modo === 'viaje' && Viaje.atras()) return true; for (const id of ['datos', 'lista']) if (!$(id).hidden) { $(id).hidden = true; return true; } return false; };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { consultar(); if (ahora() - ultimaBusqueda > 60) buscarVersion(); } });
 setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else estado(); Avisos.cadaTanto(); if (!document.hidden && ultimaBusqueda && ahora() - ultimaBusqueda > 300) buscarVersion(); }, 1000);
 
@@ -172,8 +172,8 @@ function cambiarModo(m) {
   if (m !== modo) { capaBuses.clearLayers(); marcas.clear(); }
   Mapa.cerrar(); modo = m; guardar('modo', m); document.body.dataset.modo = m;
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.modo === m);
-  $('lista').hidden = true; $('avisos').hidden = m !== 'avisos';
-  if (m === 'avisos') Avisos.pantalla();
+  $('lista').hidden = true; $('avisos').hidden = m !== 'avisos'; $('mas').hidden = m !== 'mas';
+  if (m === 'avisos') Avisos.pantalla(); if (m === 'mas') Mas.pantalla();
   m === 'viaje' ? Viaje.mostrar() : Viaje.ocultar();
   m === 'mapa' ? Mapa.mostrar() : Mapa.ocultar();
   if (m === 'rutas') { capaRuta.addTo(mapa); ruta ? elegir(ruta[0]) : abrirLista(); } else capaRuta.remove();
@@ -181,13 +181,13 @@ function cambiarModo(m) {
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => base && cambiarModo(b.dataset.modo);
 
-Promise.all(['rutas.json', 'viajes.json'].map(u => fetch(u).then(r => r.json()))).then(([d, horarios]) => {
+Promise.all(['rutas.json', 'viajes.json', 'servicios.json'].map(u => fetch(u).then(r => r.json()))).then(([d, horarios, servicios]) => {
   base = d; for (const r of d.rutas) porId[r[0]] = r;
   ruta = porId[leer('ruta', null)] || null;
   const plan = crearPlaneador(base, horarios);
-  Avisos.iniciar(); Viaje.iniciar(plan); Mapa.iniciar(plan);
+  Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan); Mapa.iniciar(plan);
   cambiarModo(modo);
   consultar();
   fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; });
-  fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); $('cerca').hidden = nativo < 3; }).catch(() => {}).then(buscarVersion);
+  fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); Mas.conUbicacion(nativo >= 3); $('cerca').hidden = nativo < 3; }).catch(() => {}).then(buscarVersion);
 });

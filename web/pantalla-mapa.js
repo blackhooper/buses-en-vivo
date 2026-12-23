@@ -62,7 +62,7 @@ const Mapa = (() => {
     filas.sort((a, b) => a.orden - b.orden);
     const cod = esEst ? '' : Viaje.codigo(p), acc = nodo('div', 'acciones'), lugar = { nombre: limpia(p[0]), lat: p[1], lon: p[2], tipo: esEst ? 'Estación de TransMilenio' : cod ? `Parada ${cod}` : 'Parada', ...(esEst ? { estacion } : { parada }) };
     for (const [k, txt] of [['desde', 'Salir de aquí'], ['hasta', 'Ir hasta aquí']]) { const b = nodo('button', '', txt); b.onclick = () => { cambiarModo('viaje'); Viaje.poner(k, lugar); }; acc.append(b); }
-    const n = [cabecera(lugar.nombre, Favoritos.estrella('lugar', lugar)), nodo('small', 'aviso', `${lugar.tipo} · ${new Set(filas.map(f => f.ruta + f.letrero)).size} rutas`), acc, ...Avisos.deParada(esEst ? [base.estaciones[estacion][3], ...plan.estacion(estacion).map(i => base.paradas[i][5])] : [p[5]])];
+    const n = [cabecera(lugar.nombre, Favoritos.estrella('lugar', lugar)), nodo('small', 'aviso', `${lugar.tipo} · ${new Set(filas.map(f => f.ruta + f.letrero)).size} rutas`), acc, ...Mas.en(esEst ? [base.estaciones[estacion][3]] : [p[5]]), ...Avisos.deParada(esEst ? [base.estaciones[estacion][3], ...plan.estacion(estacion).map(i => base.paradas[i][5])] : [p[5]])];
     if (viejo) n.push(nodo('p', 'aviso', feed ? `TransMilenio no actualiza desde las ${hora(feed.hora)} Solo te muestro lo programado.` : 'Sin datos en vivo por ahora. Solo te muestro lo programado.'));
     else if (sinSentido) n.push(nodo('p', 'aviso', 'Algunos buses aparecen cuando se mueven y sé en qué sentido van. Tarda cerca de un minuto.'));
     for (const f of filas) {

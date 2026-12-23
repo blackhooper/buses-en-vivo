@@ -1,68 +1,75 @@
-:root{--tinta:#1c2430;--gris:#5b6675;--linea:#dfe4ea;--fondo:#fff}
+:root{--tinta:#1c2430;--gris:#5b6675;--linea:#dfe4ea;--fondo:#fff;--azul:#0b57b7;--borde:#8a94a3;--ambar:#fff1cc;--ambar-tinta:#6b4000;--ambar-suave:#fff8e6;--rojo:#fde2df;--verde:#16803c;--estrella:#b87400;--ojo:#8a5200;--velo:#fffd;--mapa:#e9edf0}
+:root[data-tema=oscuro]{color-scheme:dark;--tinta:#e8ecf1;--gris:#a9b3c0;--linea:#343d49;--fondo:#171c23;--azul:#8ab8ff;--borde:#76818f;--ambar:#4a3500;--ambar-tinta:#ffdf9e;--ambar-suave:#2e2510;--rojo:#5a1f1b;--verde:#6fd08c;--estrella:#ffc04d;--ojo:#ffc36b;--velo:#171c23dd;--mapa:#20262d}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;font:16px/1.35 system-ui,Roboto,sans-serif;color:var(--tinta)}
 button,input{font:inherit;color:inherit}
-#mapa{position:fixed;inset:0;background:#e9edf0}
+#mapa{position:fixed;inset:0;background:var(--mapa)}
 header{position:fixed;z-index:1000;top:10px;left:10px;right:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .ruta-actual{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px 8px 8px;background:var(--fondo);border:0;border-radius:12px;box-shadow:0 2px 10px #0003;text-align:left}
-#nombreRuta{flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere}.cambiar{color:#0b57b7;font-size:14px}
+#nombreRuta{flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere}.cambiar{color:var(--azul);font-size:14px}
 .placa{min-width:48px;padding:6px 8px;border-radius:8px;background:#5b6675;color:#fff;font-weight:700;text-align:center;white-space:nowrap}
 .estado{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;background:var(--fondo);border:0;border-radius:12px;box-shadow:0 2px 8px #0003;font-size:14px;text-align:left}
 .estado i{flex:none;width:10px;height:10px;border-radius:50%;background:#8a94a3}
-.estado.bien i{background:#16803c}.estado.viejo{background:#fff1cc}.estado.viejo i{background:#a86400}.estado.mal{background:#fde2df}.estado.mal i{background:#b3261e}
+.estado.bien i{background:#16803c}.estado.viejo{background:var(--ambar)}.estado.viejo i{background:#a86400}.estado.mal{background:var(--rojo)}.estado.mal i{background:#b3261e}
 .panel{position:fixed;z-index:1100;inset:0;background:var(--fondo);overflow:auto;padding:0 14px 24px}
 .cab{position:sticky;top:0;background:var(--fondo);display:flex;gap:8px;align-items:center;padding:12px 0}
-.cab h2{flex:1;margin:0;font-size:20px}.cab input{flex:1;min-width:0;height:48px;padding:0 12px;border:1px solid #8a94a3;border-radius:10px}
-.cab button{height:48px;padding:0 10px;background:none;border:0;color:#0b57b7}
+.cab h2{flex:1;margin:0;font-size:20px}.cab input{background:var(--fondo);flex:1;min-width:0;height:48px;padding:0 12px;border:1px solid var(--borde);border-radius:10px}
+.cab button{height:48px;padding:0 10px;background:none;border:0;color:var(--azul)}
 ul{list-style:none;margin:0;padding:0}li{display:flex;border-bottom:1px solid var(--linea)}
 li.vacio{padding:20px 0;color:var(--gris)}
 li .ir{flex:1;min-width:0;display:flex;gap:12px;align-items:center;padding:10px 0;background:none;border:0;text-align:left}
 li small{display:block;color:var(--gris);font-size:13px}li .txt{min-width:0;overflow-wrap:anywhere}
-li .fav{width:48px;background:none;border:0;font-size:24px;color:#8a94a3}li .fav[aria-pressed=true]{color:#b87400}
+li .fav{width:48px;background:none;border:0;font-size:24px;color:var(--borde)}li .fav[aria-pressed=true]{color:var(--estrella)}
 dl{margin:0}dl div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--linea)}dt{color:var(--gris)}dd{margin:0;text-align:right;font-weight:600}
 .principal{width:100%;height:50px;margin:18px 0 6px;border:0;border-radius:10px;background:#0b57b7;color:#fff;font-weight:600}
 .nota{color:var(--gris);font-size:14px}
 .bus{display:grid;place-items:center;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0008}
 .bus svg{width:18px;height:18px;fill:#fff}
-#filtros{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}#filtros button{flex:none;min-height:42px;padding:0 14px;border:1px solid #8a94a3;border-radius:21px;background:none}#filtros button[aria-pressed=true]{background:#0b57b7;border-color:#0b57b7;color:#fff}
+#filtros,.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}#filtros button,.chips button{flex:none;min-height:42px;padding:0 14px;border:1px solid var(--borde);border-radius:21px;background:none}#filtros button[aria-pressed=true],.chips button[aria-pressed=true]{background:#0b57b7;border-color:#0b57b7;color:#fff}
 .linea{display:flex;justify-content:space-between;margin:0;color:var(--gris);font-size:14px}.linea .version{font-weight:600;color:var(--tinta)}
 #versionMapa{position:fixed;z-index:1000;left:10px;bottom:10px;padding:6px 12px;border-radius:10px;background:var(--fondo);box-shadow:0 2px 8px #0003;font-size:14px;font-weight:600}#versionMapa:empty{display:none}.estado.nueva{background:#0b57b7;color:#fff;font-weight:600}
 
 nav{position:fixed;z-index:1050;left:0;right:0;bottom:0;height:60px;display:flex;background:var(--fondo);border-top:1px solid var(--linea)}
-nav button{flex:1;border:0;background:none;color:var(--gris);font-weight:600;border-top:3px solid transparent}nav button[aria-current=true]{color:#0b57b7;border-top-color:#0b57b7}
+nav button{flex:1;border:0;background:none;color:var(--gris);font-weight:600;border-top:3px solid transparent}nav button[aria-current=true]{color:var(--azul);border-top-color:var(--azul)}
 #versionMapa{bottom:70px}.leaflet-bottom{bottom:60px}
 body:not([data-modo=rutas]) #elegir,body:not([data-modo=rutas]) #verHorario,body:not([data-modo=viaje]) #planear,body:not([data-modo=viaje]) #viaje,body:not([data-modo=mapa]) #sobreMapa{display:none!important}
 .planear{width:100%;display:grid;grid-template-columns:1fr 48px;background:var(--fondo);border-radius:12px;box-shadow:0 2px 10px #0003;padding:4px 4px 8px 12px}
 .puntos{min-width:0}.puntos button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;text-align:left}.puntos button+button{border-top:1px solid var(--linea)}
 .puntos small{width:44px;flex:none;color:var(--gris);font-size:14px}.puntos span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--gris)}.puntos .puesto span{color:var(--tinta);font-weight:600}
-#invertir{border:0;background:none;font-size:24px;color:#0b57b7}
-.opciones{grid-column:1/3;display:flex;gap:8px;padding:4px 8px 0 0}.opciones>*{flex:1;min-width:0;min-height:42px;padding:0 10px;border:1px solid #8a94a3;border-radius:21px;background:none;text-align:center;font-size:14px}
+#invertir{border:0;background:none;font-size:24px;color:var(--azul)}
+.opciones{grid-column:1/3;display:flex;gap:8px;padding:4px 8px 0 0}.opciones>*{flex:1;min-width:0;min-height:42px;padding:0 10px;border:1px solid var(--borde);border-radius:21px;background:none;text-align:center;font-size:14px}
 #viaje,#ficha{position:fixed;z-index:1040;left:0;right:0;bottom:60px;max-height:46vh;overflow:auto;background:var(--fondo);border-radius:14px 14px 0 0;box-shadow:0 -2px 12px #0003;padding:4px 14px 12px}
 body.con-viaje #versionMapa{display:none}
 .opcion{display:block;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--linea);background:none;text-align:left}
 .opcion .arriba,.tramo .arriba{display:flex;justify-content:space-between;gap:12px;font-weight:700}.opcion small,.tramo small,.aviso{display:block;color:var(--gris);font-size:14px}
 .placas{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.placas .placa,.tramo .placa{padding:3px 8px;min-width:0;border-radius:6px;font-size:15px}
-.cabviaje{position:sticky;top:-4px;background:var(--fondo);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-weight:700}.cabviaje button{min-height:44px;border:0;background:none;color:#0b57b7;font-weight:400}
+.cabviaje{position:sticky;top:-4px;background:var(--fondo);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-weight:700}.cabviaje button{min-height:44px;border:0;background:none;color:var(--azul);font-weight:400}
 .tramo{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--linea)}.tramo .txt{min-width:0;overflow-wrap:anywhere}.tramo time{white-space:nowrap;font-weight:600;font-size:14px}
-.aviso{margin:8px 0}.fila{display:block;width:100%;min-height:52px;padding:10px 0;border:0;border-bottom:1px solid var(--linea);background:none;color:#0b57b7;font-weight:600;text-align:left}.fila small{display:block;color:var(--gris);font-weight:400}.fila:disabled{color:var(--gris)}
-.campo{display:block;padding:16px 0 4px;color:var(--gris)}.campo input{display:block;width:100%;height:50px;margin-top:6px;padding:0 12px;border:1px solid #8a94a3;border-radius:10px;color:var(--tinta);background:var(--fondo)}
-.principal.claro{margin-top:4px;background:var(--fondo);color:#0b57b7;border:1px solid #0b57b7}
-#mira{position:fixed;z-index:1200;left:0;right:0;bottom:0;padding:6px 14px 14px;background:var(--fondo);display:flex;flex-direction:column}#mira>button:last-child{min-height:44px;border:0;background:none;color:#0b57b7}
+.aviso{margin:8px 0}.fila{display:block;width:100%;min-height:52px;padding:10px 0;border:0;border-bottom:1px solid var(--linea);background:none;color:var(--azul);font-weight:600;text-align:left}.fila small{display:block;color:var(--gris);font-weight:400}.fila:disabled{color:var(--gris)}
+.campo{display:block;padding:16px 0 4px;color:var(--gris)}.campo input{display:block;width:100%;height:50px;margin-top:6px;padding:0 12px;border:1px solid var(--borde);border-radius:10px;color:var(--tinta);background:var(--fondo)}
+.principal.claro{margin-top:4px;background:var(--fondo);color:var(--azul);border:1px solid var(--azul)}
+#mira{position:fixed;z-index:1200;left:0;right:0;bottom:0;padding:6px 14px 14px;background:var(--fondo);display:flex;flex-direction:column}#mira>button:last-child{min-height:44px;border:0;background:none;color:var(--azul)}
 #mira i{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-32px 0 0 -13px;background:#0b57b7;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 1px 6px #0008;pointer-events:none}
 body.apuntando header,body.apuntando #viaje,body.apuntando #ficha,body.apuntando nav,body.apuntando #versionMapa{display:none}
-.sobremapa{display:flex;gap:8px;width:100%}.sobremapa button{min-height:52px;padding:0 16px;border:0;border-radius:12px;background:var(--fondo);box-shadow:0 2px 10px #0003;color:var(--gris);text-align:left}#buscarParada{flex:1}#cerca{color:#0b57b7;font-weight:600}
-.estado.azul{color:#0b57b7;font-weight:600}
+.sobremapa{display:flex;gap:8px;width:100%}.sobremapa button{min-height:52px;padding:0 16px;border:0;border-radius:12px;background:var(--fondo);box-shadow:0 2px 10px #0003;color:var(--gris);text-align:left}#buscarParada{flex:1}#cerca{color:var(--azul);font-weight:600}
+.estado.azul{color:var(--azul);font-weight:600}
 .paso{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--linea);background:none;text-align:left}.paso .txt{min-width:0;overflow-wrap:anywhere}.paso small{display:block;color:var(--gris);font-size:13px}
-.paso .cuando{text-align:right;font-weight:700;white-space:nowrap}.paso .cuando small{font-weight:400}.paso .vivo{color:#16803c}.paso .placa{padding:5px 8px}
-.acciones{display:flex;gap:8px;margin:4px 0 8px}.acciones button{flex:1;min-height:44px;border:1px solid #0b57b7;border-radius:22px;background:none;color:#0b57b7;font-weight:600}
-.nombre-estacion{background:#fffd;border:0;box-shadow:none;padding:0 4px;font-weight:600;color:var(--tinta)}.nombre-estacion:before{display:none}
-.ver-parada{display:block;min-height:40px;margin-top:4px;padding:0;border:0;background:none;color:#0b57b7;font-weight:600}
+.paso .cuando{text-align:right;font-weight:700;white-space:nowrap}.paso .cuando small{font-weight:400}.paso .vivo{color:var(--verde)}.paso .placa{padding:5px 8px}
+.acciones{display:flex;gap:8px;margin:4px 0 8px}.acciones button{flex:1;min-height:44px;border:1px solid var(--azul);border-radius:22px;background:none;color:var(--azul);font-weight:600}
+.nombre-estacion{background:var(--velo);border:0;box-shadow:none;padding:0 4px;font-weight:600;color:var(--tinta)}.nombre-estacion:before{display:none}
+.ver-parada{display:block;min-height:40px;margin-top:4px;padding:0;border:0;background:none;color:var(--azul);font-weight:600}
 .horario{width:100%;border-collapse:collapse;margin:4px 0 10px;font-size:15px}.horario th,.horario td{padding:7px 0;border-bottom:1px solid var(--linea);text-align:left;font-weight:400}.horario th{color:var(--gris)}.horario td:last-child{text-align:right}
-.conNav{bottom:60px}#cuentaAvisos{display:inline-block;min-width:20px;margin-left:5px;padding:0 5px;border-radius:10px;background:#a86400;color:#fff;font-size:12px;line-height:20px}#cuentaAvisos:empty{display:none}
+.conNav{bottom:60px}nav button{position:relative}#cuentaAvisos{position:absolute;top:2px;left:calc(50% + 16px);min-width:20px;padding:0 5px;border-radius:10px;background:#a86400;color:#fff;font-size:12px;line-height:20px}#cuentaAvisos:empty{display:none}
 body:not([data-modo=rutas]) #avisoRuta{display:none!important}#avisoRuta{font-weight:600}
-.alerta{padding:14px 0;border-bottom:1px solid var(--linea)}.alerta .tipo{display:inline-block;padding:2px 8px;border-radius:6px;background:#fff1cc;color:#6b4000;font-size:13px;font-weight:700}.alerta h3{margin:8px 0 4px;font-size:17px;overflow-wrap:anywhere}.alerta p{margin:0 0 8px;white-space:pre-line;overflow-wrap:anywhere}.alerta small{color:var(--gris)}
-.alerta .placas button{border:0;min-height:36px;color:#fff}.alerta .placas button.parada{background:none;border:1px solid #8a94a3;border-radius:8px;color:var(--tinta);font-size:14px;text-align:left}
-#ficha .alerta,#viaje .alerta{margin:0 -14px;padding:10px 14px;background:#fff8e6}
-.estrella{width:48px;min-height:44px;border:0;background:none;font-size:24px;color:#8a94a3}.estrella[aria-pressed=true]{color:#b87400}.cabviaje .estrella{color:#8a94a3;font-size:24px}.cabviaje .estrella[aria-pressed=true]{color:#b87400}.cabviaje span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.alerta{padding:14px 0;border-bottom:1px solid var(--linea)}.alerta .tipo{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--ambar);color:var(--ambar-tinta);font-size:13px;font-weight:700}.alerta h3{margin:8px 0 4px;font-size:17px;overflow-wrap:anywhere}.alerta p{margin:0 0 8px;white-space:pre-line;overflow-wrap:anywhere}.alerta small{color:var(--gris)}
+.alerta .placas button{border:0;min-height:36px;color:#fff}.alerta .placas button.parada{background:none;border:1px solid var(--borde);border-radius:8px;color:var(--tinta);font-size:14px;text-align:left}
+#ficha .alerta,#viaje .alerta{margin:0 -14px;padding:10px 14px;background:var(--ambar-suave)}
+.estrella{width:48px;min-height:44px;border:0;background:none;font-size:24px;color:var(--borde)}.estrella[aria-pressed=true]{color:var(--estrella)}.cabviaje .estrella{color:var(--borde);font-size:24px}.cabviaje .estrella[aria-pressed=true]{color:var(--estrella)}.cabviaje span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
 .grupo{margin:10px 0 2px;color:var(--gris);font-size:14px;font-weight:600}.dosc{display:flex;border-bottom:1px solid var(--linea)}.dosc .fila{flex:1;min-width:0;border:0;overflow-wrap:anywhere}
-.paso small.ojo,small.ojo{color:#8a5200;font-weight:600}
+.paso small.ojo,small.ojo{color:var(--ojo);font-weight:600}
+a.fila,a.principal{display:flex;align-items:center;text-decoration:none}a.principal{justify-content:center}
+#mas h3{margin:26px 0 6px;font-size:18px}#mas h3:first-child{margin-top:4px}#mas p{margin:8px 0}.precio{font-size:34px;font-weight:700;line-height:1.1}.aviso.ojo{color:var(--ojo);font-weight:600}.servicio{grid-template-columns:1fr auto}
+.a-pie{stroke:var(--tinta)}
+[data-tema=oscuro] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+[data-tema=oscuro] .leaflet-popup-content-wrapper,[data-tema=oscuro] .leaflet-popup-tip{background:var(--fondo);color:var(--tinta)}
+[data-tema=oscuro] .leaflet-control-attribution{background:var(--velo);color:var(--gris)}[data-tema=oscuro] .leaflet-control-attribution a{color:var(--azul)}
