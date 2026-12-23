@@ -122,3 +122,4 @@ li.grupo{padding-top:10px;border:0}
 .letrero-bus[hidden]{display:none}.titila-fijo .bus,.bus.titila-fijo,.titila-fijo .letrero-bus{outline:2px dashed var(--gris);outline-offset:1px}.semaforo .titila-fijo{outline:2px dashed var(--gris);outline-offset:3px}
 .acompanar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:8px 0}.acompanar[hidden]{display:none}.acompanar .principal{margin:0}.acompanar small{display:block;color:var(--gris)}.acompanar .todo{flex-basis:100%}
 .acompanar.va{padding:10px 14px;border-radius:14px;background:var(--exito)}.acompanar.va span{flex:1;min-width:0}.acompanar button:not(.principal){min-height:44px;padding:0;border:0;background:none;color:var(--azul);font-weight:600}
+.solo-horario .modelo,.solo-horario .bus{opacity:.45}.letrero-bus small{margin-right:-5px;padding:0 5px;border-radius:0 5px 5px 0;background:#fff;color:#1c2430;font-size:11px;font-weight:600}

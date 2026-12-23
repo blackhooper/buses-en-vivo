@@ -302,6 +302,25 @@ function crearPlaneador(base, datos) {
       return { s, ...(c ? { ultimo: c.ultimo } : antes.length ? { paso: antes[antes.length - 1] } : {}), sigue: h.find(x => x >= t && (!c || x > c.ultimo)) };
     });
   }
+  /** Jornadas de cada ruta que tocan la fecha armada: "ruta|día" → {fin, pocos}. fin: cuándo termina su último viaje. pocos: casi no tiene viajes ese día (refuerzos y viajes de cierre). */
+  const CIERRE = 360, NOCHE = 7200, TARDE = 8280, POCOS = 10, cuantos = new Map(); let jornadas = null, jornadasDe = '';
+  function jornada(r, dia) {
+    if (jornadasDe !== armado) {
+      jornadas = new Map(); jornadasDe = armado;
+      P.forEach(([ru], p) => { const v = V[p]; v.sale.forEach((x, n) => { const k = `${ru}|${v.dia[n]}`, q = v.perfil[n], fin = x + q[q.length - 1] * v.escala[n], j = jornadas.get(k); j ? j.fin = Math.max(j.fin, fin) : jornadas.set(k, { fin }); }); });
+    }
+    const j = jornadas.get(`${r}|${dia}`);
+    if (j.pocos === undefined) { // de ayer solo quedan armados los viajes que pasan de la medianoche: cuántos hubo sale del horario completo
+      if (!cuantos.has(r)) cuantos.set(r, horario(r).map(h => h ? h.buses : 0));
+      j.pocos = cuantos.get(r)[tipoDia(new Date(Date.parse(armado + 'T00:00:00Z') + dia / DIA * 864e5))] < POCOS;
+    }
+    return j;
+  }
+  /** Momento del servicio para un viaje: 'normal', 'cierre' (la última hora de la ruta, de noche, y todo desde las 11 p. m.) o '' (ni lo uno ni lo otro: no se dibuja). */
+  function momento(r, dia, t) {
+    const { fin, pocos } = jornada(r, dia), noche = t >= dia + NOCHE;
+    return pocos ? noche ? 'cierre' : '' : t < Math.min(fin - CIERRE, dia + TARDE) ? 'normal' : noche ? 'cierre' : '';
+  }
   /** Buses que, según el horario, están en la calle entre t y t + margen, de las rutas dadas (índices). */
   function enLaCalle(rutas, fecha, t, margen) {
     armar(new Date(fecha + 'T00:00:00Z'));
@@ -309,7 +328,7 @@ function crearPlaneador(base, datos) {
     P.forEach(([ru], p) => {
       if (!rutas.has(ru)) return;
       const v = V[p];
-      for (let n = 0; n < v.sale.length; n++) { const q = v.perfil[n]; if (v.sale[n] <= t + margen && v.sale[n] + q[q.length - 1] * v.escala[n] >= t) r.push({ id: `horario-${p}-${v.sale[n]}-${n}`, p, ruta: ru, sale: v.sale[n], perfil: q, escala: v.escala[n] }); }
+      for (let n = 0; n < v.sale.length; n++) { const q = v.perfil[n]; if (v.sale[n] <= t + margen && v.sale[n] + q[q.length - 1] * v.escala[n] >= t) r.push({ id: `horario-${p}-${v.sale[n]}-${n}`, p, ruta: ru, sale: v.sale[n], perfil: q, escala: v.escala[n], momento: momento(ru, v.dia[n], t) }); }
     });
     return r;
   }

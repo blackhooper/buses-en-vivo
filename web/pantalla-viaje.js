@@ -161,14 +161,16 @@ const Viaje = (() => {
   }
 
   const claveDe = o => o.buses.map(b => `${plan.P[b.p][0]}:${b.sube}`).join();
+  /** Los viajes que dependen de un bus de cierre sin confirmar van después de los demás. */
+  const seguras = l => { const d = new Map(l.map(o => [o, plan.limites(o, diaDe()).some(dudoso)])); return [...l.filter(o => !d.get(o)), ...l.filter(o => d.get(o))]; };
   /** Las cinco mejores. Saliendo ahora, con lo que falta de verdad para cada bus. */
   function actualizar() {
     const r = resultado; if (cuando) return;
     const v = Mapa.conEspera(r.todas, prefiere.value, puntos.desde.estacion >= 0);
-    if (!v || !v.length) { r.conVivo = false; r.opciones = r.todas.slice(0, 5); mostradas = null; return; }
-    let cinco = v.slice(0, 5);
+    if (!v || !v.length) { r.conVivo = false; r.opciones = seguras(r.todas).slice(0, 5); mostradas = null; return; }
+    const orden = seguras(v); let cinco = orden.slice(0, 5);
     // Mientras miras la lista, el orden solo cambia si otra opción pasa a ganar por más de 2 minutos.
-    if (mostradas) { const viejas = mostradas.map(k => v.find(o => claveDe(o) === k)); if (viejas.every(Boolean) && v[0].costo > viejas[0].costo - 12) cinco = viejas; }
+    if (mostradas) { const viejas = mostradas.map(k => v.find(o => claveDe(o) === k)); if (viejas.every(Boolean) && orden[0].costo > viejas[0].costo - 12) cinco = viejas; }
     r.conVivo = true; r.opciones = cinco; mostradas = cinco.map(claveDe);
   }
   /** Lo que falta para un bus en vivo, con su icono. null si solo se sabe la hora del horario. */
@@ -177,10 +179,13 @@ const Viaje = (() => {
     const [x, y] = Mapa.rango(b.falta), d = nodo('div', 'llega-bus vivo'); d.append(icono('vivo'), `${letreroDe(b)} ${y <= 2 ? 'está llegando' : `llega en ${x} a ${y} min`} · en vivo`); return d;
   }
 
+  /** Bus de la última hora de la ruta que ningún dato en vivo confirma, saliendo ahora. */
+  const dudoso = x => !cuando && x && x.ultimo - x.b.sale <= 360 && x.b.falta === undefined && !(alDia() && familia(rutaDe(x.b)[0]).some(id => deRuta(id).length));
   const PRONTO = 180; // 30 minutos
   const diaDe = () => (cuando ? cuando.fecha : bogota()).slice(0, 10), sinDoble = s => s.replace(/m\.\./g, 'm.');
   /** Aviso de último bus del viaje, o null. */
   function alertaViaje(o, lim) {
+    const duda = lim.find(dudoso); if (duda) return alerta(`Puede que el ${letreroDe(duda.b)} ya no pase.`, sinDoble(`El último está programado a las ${reloj(duda.ultimo)}.`));
     const es = lim.find(x => x && x.es), une = lim.find(x => x && x.conecta), pronto = lim.find(x => x && x.ultimo - x.b.sale <= PRONTO);
     if (!es && !une && !pronto) return null;
     const conecta = une && `Es el último ${letreroDe(une.b)} que alcanza a conectar.`;
@@ -279,7 +284,7 @@ const Viaje = (() => {
     if (u >= 3) { punto('pie', camina(u)); aPie(S(ult.baja), destino); }
     const pagos = 1 + o.buses.filter((b, k) => k && !mismaEstacion(o.buses[k - 1].baja, b.sube)).length;
     punto('meta', renglon(nodo('b', '', `Llegas a ${corto(puntos.hasta)}`), reloj(o.llega)), nodo('small', '', Mas.pasaje(o.buses.length, pagos, ult.sale - o.buses[0].sale)));
-    const nodos = [cab, clase(o), barra(o), ...acompanar(o), ...(fin ? [fin] : []), ...Avisos.nodos([...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))]), linea_];
+    const nodos = [cab, clase(o), barra(o), ...(fin ? [fin] : []), ...acompanar(o), ...Avisos.nodos([...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))]), linea_];
     for (const k of ['desde', 'hasta']) marca(puntos[k], k);
     h.replaceChildren(...nodos); abrirHoja(); mapa.fitBounds(todo, margen()); pintar();
   }

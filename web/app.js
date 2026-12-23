@@ -78,10 +78,11 @@ function titilar(e, si) {
   else if (e.titileo) { e.titileo.cancel(); e.titileo = null; }
 }
 mapa.createPane('simulados').style.zIndex = 590; // una sola capa que titila: cuesta lo mismo con un bus que con cien
+mapa.createPane('horario').style.zIndex = 580;
 let hayTitilando = false;
 function revisarTitileo() {
   const c = mapa.getBounds(); hayTitilando = false;
-  for (const m of marcas.values()) if (m.bus.viaje && c.contains(m.getLatLng())) { hayTitilando = true; break; }
+  for (const m of marcas.values()) if (m.bus.viaje && !soloHorario(m.bus) && c.contains(m.getLatLng())) { hayTitilando = true; break; }
   titilar(mapa.getPane('simulados'), hayTitilando); estado();
 }
 /** Hay posiciones en vivo de ahora. TransMilenio a veces publica un archivo recién hecho pero sin ningún bus: ese no cuenta. */
@@ -91,18 +92,22 @@ let ultimaPosicion = leer('ultimaPosicion', 0);
 function anotarPosicion() { const h = Math.max(0, ...feed.buses.filter(b => ubicado(b) && b.hora <= feed.hora + 60).map(b => b.hora)); if (h > ultimaPosicion) guardar('ultimaPosicion', ultimaPosicion = h); }
 const posicionReal = () => ahora() - ultimaPosicion < 12 * 3600 ? ultimaPosicion : 0;
 let deHorario = [], claveHorario = '';
-/** Buses del horario para las rutas a la vista que no tienen ninguno en vivo, ni con ese código ni con otro de la misma ruta. Se recalculan cada minuto o si cambia lo que se ve. */
+const SALTO = .5; // cada cuánto se mueve, en unidades de 10 s, un bus del que solo se sabe el horario
+/** Bus de la última hora de la ruta sin ninguno en vivo: transparente, con letrero y a saltos, porque nadie lo está rastreando. */
+const soloHorario = b => !!b.viaje && b.viaje.momento === 'cierre';
+/** Buses del horario para las rutas a la vista. En horas normales, solo si TransMilenio no manda posiciones: si manda las de otras rutas y no las de esta, lo más probable es que no haya. Al cierre, si la ruta no tiene ninguno en vivo. */
 function simulados() {
   if (!feed && !error || modo === 'mapa' && mapa.getZoom() < TODOS || quietos()) return [];
-  const conVivo = new Set(alDia() ? feed.buses.filter(b => porId[b.ruta] && reciente(b)).flatMap(b => familia(b.ruta)) : []);
+  const hay = alDia(), conVivo = new Set(hay ? feed.buses.filter(b => porId[b.ruta] && reciente(b)).flatMap(b => familia(b.ruta)) : []);
   const ver = [...(modo === 'mapa' ? Mapa.rutasALaVista() : rutasVisibles())].filter(id => porId[id] && porId[id][3] !== 7 && !conVivo.has(id));
   const { fecha, t } = Mapa.ahoraT(), k = `${ver.join()}|${fecha}|${Math.floor(t / 6)}`;
   if (k !== claveHorario) { claveHorario = k; deHorario = Mapa.enLaCalle(ver, fecha, t, 7); }
-  return deHorario;
+  return deHorario.filter(v => v.momento === 'cierre' || v.momento === 'normal' && !hay);
 }
 function globoBus(x) {
   const d = nodo('div'), r = porId[x.ruta];
-  if (x.viaje) d.append(nodo('b', '', `${letrero(r)} · simulado`), nodo('div', '', 'Va según el horario.'));
+  if (soloHorario(x)) d.append(nodo('b', '', `${letrero(r)} · solo horario`), nodo('div', '', 'No se está rastreando ningún bus de esta ruta.'));
+  else if (x.viaje) d.append(nodo('b', '', `${letrero(r)} · simulado`), nodo('div', '', 'Va según el horario.'));
   else { d.append(nodo('b', '', `${letrero(r)} · bus ${x.etiqueta || x.placa || x.id}`)); if (x.placa && x.placa !== x.etiqueta) d.append(nodo('div', '', `Placa ${x.placa}`)); d.append(nodo('div', '', `En vivo. Último reporte: ${hora(x.hora)} (${hace(ahora() - x.hora)}).`)); }
   return d;
 }
@@ -113,9 +118,9 @@ function pintar() {
     const vistos = new Set(), rs = rutasVisibles(), tam = modo === 'mapa' ? 28 : 36;
     const reales = alDia() && !quietos() ? feed.buses.filter(b => porId[b.ruta] && reciente(b) && (modo === 'mapa' ? enPantalla(b) : rs.has(b.ruta))) : [];
     for (const b of [...reales, ...simulados().map(v => ({ id: v.id, ruta: base.rutas[v.ruta][0], viaje: v }))]) {
-      let m = marcas.get(b.id); if (m && m.bus.ruta !== b.ruta) { capaBuses.removeLayer(m); marcas.delete(b.id); m = null; }
+      let m = marcas.get(b.id); if (m && (m.bus.ruta !== b.ruta || soloHorario(m.bus) !== soloHorario(b))) { capaBuses.removeLayer(m); marcas.delete(b.id); m = null; }
       if (!m) {
-        m = L.marker([0, 0], { pane: b.viaje ? 'simulados' : 'markerPane', zIndexOffset: b.viaje ? 500 : 1000, title: b.viaje ? 'Bus simulado' : 'Bus en vivo', icon: L.divIcon({ className: 'mueve', iconSize: [tam, tam], html: nodo('div', 'caja') }) });
+        m = L.marker([0, 0], { pane: soloHorario(b) ? 'horario' : b.viaje ? 'simulados' : 'markerPane', zIndexOffset: b.viaje ? 500 : 1000, title: soloHorario(b) ? 'Solo horario' : b.viaje ? 'Bus simulado' : 'Bus en vivo', icon: L.divIcon({ className: soloHorario(b) ? '' : 'mueve', iconSize: [tam, tam], html: nodo('div', soloHorario(b) ? 'caja solo-horario' : 'caja') }) });
         m.tam = tam; m.caja = m.options.icon.options.html; m.bus = b; if (!ponerBus(m) || fuera(m)) continue; m.bindPopup(() => globoBus(m.bus), { autoPanPaddingTopLeft: [10, 260], autoPanPaddingBottomRight: [10, 80] }); m.addTo(capaBuses); marcas.set(b.id, m);
       }
       m.bus = b; if (ponerBus(m) && !fuera(m)) vistos.add(b.id);
@@ -129,6 +134,7 @@ function pintar() {
 function ponerBus(m) {
   const b = m.bus, { s, r } = Mapa.metros(b);
   if (s === null) { if (b.viaje) return false; m.s = null; m.setLatLng([b.lat, b.lon]); vestir(m); return true; }
+  if (soloHorario(b)) { m.s = s; m.setLatLng(Mapa.punto(r, s)); vestir(m, r); return true; }
   const d = s - m.s; // se acerca de a poco a la posición nueva; si se había adelantado, espera
   m.s = m.s == null || Math.abs(d) > 800 ? s : d >= 0 ? m.s + Math.min(d, 20 + d * .3) : d < -150 ? m.s + d * .3 : m.s;
   m.setLatLng(Mapa.punto(r, m.s)); vestir(m, r); return true;
@@ -138,16 +144,24 @@ const LARGO = { biarticulado: 19.6, dualArticulado: 14.3, dual: 9.4, alimentador
 const TAMANO = { 15: 58, 16: 64, 17: 84, 18: 108 }; // lado del cuadro en pantalla según el acercamiento
 /** Modelo de una ruta. Los datos en vivo no dicen el tipo de bus: sale del servicio. En las troncales va el biarticulado, que es la mayoría de esa flota. */
 const modeloDe = r => r[3] === 6 ? r[6].some(l => /^[FZ]+63$/.test(l)) ? 'dualArticulado' : 'dual' : { 1: 'biarticulado', 2: 'alimentador', 3: 'urbano', 4: 'complementario', 5: 'especial' }[r[3]];
+/** Letrero de la ruta sobre el bus. El que no se está rastreando lo dice ahí mismo. */
+function ponerLetrero(m, ru, color) {
+  const solo = soloHorario(m.bus), l = m.letrero = nodo('span', 'letrero-bus', letrero(ru));
+  l.style.background = color; l.style.color = Colores.tinta(color); if (solo) l.append(nodo('small', '', 'Solo horario'));
+  m.ancho = letrero(ru).length * 7 + 14 + (solo ? 74 : 0); l.hidden = true; return l;
+}
 /** De cerca, el modelo 3D girado según el recorrido; de lejos o si no se sabe hacia dónde va, el ícono simple. Solo toca la página si cambió algo. */
 function vestir(m, r) {
   const b = m.bus, z = Math.min(18, Math.floor(mapa.getZoom())), lado = m.s == null || modo === 'mapa' && z < TODOS ? 0 : TAMANO[z], ru = porId[b.ruta], tipo = lado && modeloDe(ru), color = Colores.de(ru);
-  if (!tipo) { if (m.vista !== 'icono') { m.vista = 'icono'; m.letrero = null; m.caja.replaceChildren(dibujoBus(color, m.tam)); } return; }
+  if (!tipo) {
+    if (m.vista !== 'icono') { m.vista = 'icono'; m.lado = 0; m.letrero = null; m.caja.replaceChildren(dibujoBus(color, m.tam)); if (soloHorario(b)) { m.caja.append(ponerLetrero(m, ru, color)); m.sube = m.tam / 2 + 3; m.letrero.style.transform = `translate(-50%, -100%) translateY(${-m.sube}px)`; } }
+    return;
+  }
   // El rumbo es el de la calle bajo todo el largo del bus dibujado, así no brinca en cada quiebre de la línea.
   const media = LARGO[tipo] / 26 * lado / 2 * 156543 * Math.cos(4.65 * Math.PI / 180) / 2 ** mapa.getZoom(), p = Mapa.punto(r, m.s + media), q = Mapa.punto(r, m.s - media), n = p[0] - q[0], o = (p[1] - q[1]) * .9967;
   const g = n || o ? (Math.round(Math.atan2(o, n) * 12 / Math.PI) + 24) % 24 : m.giro || 0, vista = `${lado}|${g}`; if (m.vista === vista) return;
-  if (!m.letrero) {
-    const d = nodo('i', `modelo ${tipo}`), l = m.letrero = nodo('span', 'letrero-bus', letrero(ru));
-    l.style.background = color; l.style.color = Colores.tinta(color); m.ancho = letrero(ru).length * 7 + 14; l.hidden = true; m.caja.replaceChildren(d, l);
+  if (!m.letrero || m.vista === 'icono') {
+    m.caja.replaceChildren(nodo('i', `modelo ${tipo}`), ponerLetrero(m, ru, color));
   }
   const a = g * Math.PI / 12, u = lado / 26, carril = 1.95 * u, d = m.caja.firstChild; // cada sentido por su derecha, para que no se monten los que se cruzan
   if (m.lado !== lado) { m.lado = lado; d.style.width = d.style.height = lado + 'px'; d.style.margin = -lado / 2 + 'px'; d.style.backgroundSize = `${lado * 24}px ${lado * 2}px`; }
@@ -280,7 +294,7 @@ $('cerrarTarjeta').onclick = Tarjeta.cerrar;
 $('licencias').ontoggle = () => { const p = $('licencias').querySelector('pre'); if (!p.textContent) fetch('licencias.txt').then(r => r.text()).then(t => { p.textContent = t; }); };
 $('nueva').onclick = () => location.reload();
 addEventListener('pointerdown', () => { tocada = true; }, true);
-for (const id of ['muestraVivo', 'muestraSimulado']) $(id).append(dibujoBus('#e51a23', 32));
+for (const id of ['muestraVivo', 'muestraSimulado', 'muestraHorario']) $(id).append(dibujoBus('#e51a23', 32));
 
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
 $('actualizar').onclick = () => { consultar(); buscarVersion(); };

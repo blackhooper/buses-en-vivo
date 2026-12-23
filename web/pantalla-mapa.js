@@ -269,7 +269,7 @@ const Mapa = (() => {
     tienda(p) { cambiarModo('mapa'); marcar('recarga'); mapa.setView([p.lat, p.lon], 16, { animate: false }); fichaTienda(p); },
     rutasALaVista() { const b = mapa.getBounds().pad(.2), r = new Set(); base.rutas.forEach(x => { if (x[5].some(i => b.contains([base.paradas[i][1], base.paradas[i][2]]))) r.add(x[0]); }); return r; },
     enLaCalle: (ids, fecha, t, margen) => { const s = new Set(ids); return plan.enLaCalle(new Set(base.rutas.flatMap((r, i) => s.has(r[0]) ? [i] : [])), fecha, t, margen); },
-    metros(b) { const { fecha, t } = ahoraT(); return b.viaje ? { r: b.viaje.ruta, s: vivo.segunHorario(b.viaje, t) } : { r: base.rutas.indexOf(porId[b.ruta]), s: vivo.estimar(b, fecha, t, ahora()) }; },
+    metros(b) { const { fecha, t } = ahoraT(); return b.viaje ? { r: b.viaje.ruta, s: vivo.segunHorario(b.viaje, soloHorario(b) ? Math.floor(t / SALTO) * SALTO : t) } : { r: base.rutas.indexOf(porId[b.ruta]), s: vivo.estimar(b, fecha, t, ahora()) }; },
     punto: (r, s) => vivo.punto(r, s),
     globo(i) { const d = nodo('div'), b = nodo('button', 'ver-parada', 'Ver próximos buses'); d.append(nodo('b', '', Viaje.sitio(i).lugar), b); b.onclick = () => { mapa.closePopup(); abrir({ parada: i }); }; return d; },
     /** Opciones de viaje con las horas de ahora. null si no hay datos en vivo recientes. */
