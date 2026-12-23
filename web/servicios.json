@@ -2,7 +2,7 @@
  "revisado": "2026-12-22",
  "tarifa": { "pasaje": 3550, "desde": "2026-01-14", "ventana": 125, "pase": 160000, "viajesPase": 65, "maximoDia": 6,
   "fuente": "https://bogota.gov.co/mi-ciudad/movilidad/tarifa-transmilenio-transmicable-y-transmizonal-2026-bogota" },
- "recarga": { "url": "https://recargasweb.tullaveplus.gov.co/", "puntos": "https://www.tullaveplus.gov.co/planea-tu-viaje/puntos-de-recarga", "minimo": 9000, "cargo": 200, "espera": 30,
+ "recarga": { "url": "https://recargasweb.tullaveplus.gov.co/", "puntos": "https://redrecarga.tullaveplus.gov.co/recarga", "minimo": 9000, "cargo": 200, "espera": 30,
   "fuente": "https://bogota.gov.co/mi-ciudad/movilidad/2026-12/operan-nuevamente-recargas-tullave-transmilenio-bogota-18-de-diciembre" },
  "banos": { "fuente": "https://www.transmilenio.gov.co/comunicaciones/publicaciones/2024/banos-publicos", "fecha": "2026-11-12",
   "horarios": { "largo": "$1.000 · lun. a sáb. 6 a. m. a 10 p. m., dom. y festivos 7 a. m. a 9 p. m.", "corto": "$1.000 · todos los días 8 a. m. a 4 p. m.", "cable": "TransMiCable · TransMilenio no publica el horario ni el costo" },

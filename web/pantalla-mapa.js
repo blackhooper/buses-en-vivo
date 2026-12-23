@@ -1,7 +1,7 @@
 // Mapa completo del sistema, ficha de cada parada o estación, y horario de cada ruta.
 const Mapa = (() => {
   const el = id => document.getElementById(id);
-  let yo = null, porAbrir = [], plan, vivo, futuras, capa, puntual, nombres, abierta = null, foco = null;
+  let yo = null, porAbrir = [], plan, vivo, futuras, capa, puntual, nombres, abierta = null, foco = null, marcados, clase = '';
   const lienzo = L.canvas({ padding: .3, tolerance: 8 });
   const ahoraT = () => { const f = Viaje.bogota(); return { fecha: f.slice(0, 10), t: (+f.slice(11, 13) * 3600 + +f.slice(14, 16) * 60 + +f.slice(17, 19)) / 10 }; };
   const limpia = s => s.replace(/\.$/, '');
@@ -40,6 +40,7 @@ const Mapa = (() => {
     if (modo !== 'mapa' || !plan) return;
     puntual.clearLayers(); nombres.clearLayers();
     const z = mapa.getZoom(), b = mapa.getBounds();
+    document.body.classList.toggle('mapa-lejos', z < 14); // de lejos las taquillas se amontonan: van como puntos
     if (z >= 14) base.estaciones.forEach((e, i) => { if (plan.estacion(i).length && b.contains([e[1], e[2]])) L.marker([e[1], e[2]], { interactive: false, opacity: 0, icon: L.divIcon({ className: '', iconSize: [0, 0] }) }).bindTooltip(nodo('span', '', e[0].split(' - ')[0]), { permanent: true, direction: 'right', offset: [8, 0], className: 'nombre-estacion' }).addTo(nombres); });
     if (z >= 14) for (const e of futuras.estaciones) if (b.contains([e.lat, e.lon])) rotulo([e.lat, e.lon], `${e.nombre} · por abrir`, 'nombre-estacion futura');
     if (z >= 11 && z < 14) for (const t of [...troncales().filter(t => t.es.length > 1), ...cable()]) { const m = rotulo(t.centro, t.corto, 'nombre-troncal'), n = m.getTooltip().getElement(), c = t.color || Colores.deZona(t.z); n.style.background = c; n.style.color = Colores.tinta(c); }
@@ -89,6 +90,23 @@ const Mapa = (() => {
     for (const k in futuras.troncales) { const es = futuras.estaciones.filter(e => e.troncal === k); n.push(fila(futuras.troncales[k].zona, k, `Faltan ${es.length} estaciones${es.some(e => e.prevista) ? '. Previstas durante 2027' : ', sin fecha anunciada'}`, true, es.map(e => [e.lat, e.lon]))); }
     n.push(nodo('small', 'aviso', `Estaciones por abrir revisadas el ${fechaDe(futuras.revisado)}. Toca una en el mapa para ver su fecha y la fuente.`));
     hojaNueva(...n);
+  }
+
+  // Recarga, baños y cicloparqueaderos: se quedan marcados en el mapa hasta que se quiten.
+  const SERVICIOS = { recarga: ['Recarga', '$', 'Taquillas donde puedes recargar'], banos: ['Baños', 'WC', 'Baños públicos'], bicis: ['Bicis', 'P', 'Cicloparqueaderos'] };
+  function marcar(k) {
+    clase = k; marcados.clearLayers(); el('verServicios').textContent = k ? `Quitar ${SERVICIOS[k][0].toLowerCase()}` : 'Puntos de recarga';
+    if (!k) return;
+    for (const p of Mas.puntos(k).lista) L.marker([p.lat, p.lon], { title: p.nombre, icon: L.divIcon({ className: `servicio-mapa ${k}`, html: nodo('span', '', SERVICIOS[k][1]), iconSize: [28, 28] }) }).on('click', () => abrir(p.lugar)).addTo(marcados);
+  }
+  function servicios(k, desde) {
+    if (modo !== 'mapa') cambiarModo('mapa');
+    marcar(k); const { lista, nota, enlace: a } = Mas.puntos(k), c = desde || { lat: mapa.getCenter().lat, lon: mapa.getCenter().lng };
+    const s = lista.map(p => ({ p, m: mapa.distance([c.lat, c.lon], [p.lat, p.lon]) })).sort((a, b) => a.m - b.m).slice(0, 3);
+    const chips = Mas.opciones(Object.keys(SERVICIOS).map(x => [x, SERVICIOS[x][0]]), k, x => servicios(x, desde), 'Tipo de servicio');
+    const filas = s.map(({ p, m }) => { const b = nodo('button', 'paso servicio'), tx = nodo('span', 'txt', p.nombre); tx.append(nodo('small', '', p.detalle)); b.append(tx, nodo('span', 'cuando', Mas.distancia(m))); b.onclick = () => abrir(p.lugar); return b; });
+    hojaNueva(cabecera(SERVICIOS[k][2]), chips, nodo('small', 'aviso', `Los más cercanos ${desde ? `a ${desde.nombre}` : 'al centro del mapa'}, en línea recta. Toca cualquiera en el mapa.`), ...filas, nodo('p', 'aviso', nota), a);
+    mapa.fitBounds([[c.lat, c.lon], ...s.map(x => [x.p.lat, x.p.lon])], { paddingTopLeft: [40, document.querySelector('header').offsetHeight + 20], paddingBottomRight: [40, el('ficha').offsetHeight + 80], maxZoom: 16, animate: false });
   }
 
   function hoja(...n) { const h = el('ficha'), y = h.scrollTop; h.replaceChildren(...n); h.hidden = false; document.body.classList.add('con-viaje'); h.scrollTop = y; }
@@ -158,7 +176,7 @@ const Mapa = (() => {
   }
 
   return {
-    abrir, cerrar, fichaRuta, ahoraT,
+    abrir, cerrar, fichaRuta, ahoraT, servicios,
     rutasALaVista() { const b = mapa.getBounds().pad(.2), r = new Set(); base.rutas.forEach(x => { if (x[5].some(i => b.contains([base.paradas[i][1], base.paradas[i][2]]))) r.add(x[0]); }); return r; },
     enLaCalle: (ids, fecha, t, margen) => { const s = new Set(ids); return plan.enLaCalle(new Set(base.rutas.flatMap((r, i) => s.has(r[0]) ? [i] : [])), fecha, t, margen); },
     metros(b) { const { fecha, t } = ahoraT(); return b.viaje ? { r: b.viaje.ruta, s: vivo.segunHorario(b.viaje, t) } : { r: base.rutas.indexOf(porId[b.ruta]), s: vivo.estimar(b, fecha, t, ahora()) }; },
@@ -166,7 +184,8 @@ const Mapa = (() => {
     globo(i) { const d = nodo('div'), b = nodo('button', 'ver-parada', 'Ver próximos buses'); d.append(nodo('b', '', limpia(base.paradas[i][0])), b); b.onclick = () => { mapa.closePopup(); abrir({ parada: i }); }; return d; },
     lectura(f) { if (vivo) vivo.anotar(f); if (abierta && !abierta.ruta) ficha(); },
     iniciar(p, f) {
-      plan = p; futuras = f; el('verTroncales').onclick = fichaTroncales; vivo = crearLlegadas(base, plan, decodificar); capa = L.layerGroup(); puntual = L.layerGroup(); nombres = L.layerGroup(); dibujar();
+      plan = p; futuras = f; el('verTroncales').onclick = fichaTroncales; vivo = crearLlegadas(base, plan, decodificar); capa = L.layerGroup(); puntual = L.layerGroup(); nombres = L.layerGroup(); marcados = L.layerGroup(); dibujar();
+      el('verServicios').onclick = () => { if (clase) { marcar(''); cerrar(); } else servicios('recarga', yo && { nombre: 'tu ubicación', lat: yo.getLatLng().lat, lon: yo.getLatLng().lng }); };
       mapa.on('moveend', alMover);
       el('buscarParada').onclick = () => Viaje.buscar(abrir); el('verHorario').onclick = () => ruta && fichaRuta();
       el('cerca').onclick = () => {
@@ -175,8 +194,8 @@ const Mapa = (() => {
       };
       setInterval(() => { if (abierta && !abierta.ruta && !document.hidden) ficha(); }, 15000);
     },
-    mostrar() { capa.addTo(mapa); puntual.addTo(mapa); nombres.addTo(mapa); alMover(); },
-    ocultar() { capa.remove(); puntual.remove(); nombres.remove(); },
+    mostrar() { capa.addTo(mapa); puntual.addTo(mapa); nombres.addTo(mapa); marcados.addTo(mapa); alMover(); },
+    ocultar() { capa.remove(); puntual.remove(); nombres.remove(); marcados.remove(); },
     atras() { if (!abierta) return false; cerrar(); return true; }
   };
 })();
