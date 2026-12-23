@@ -1,5 +1,5 @@
-// Lector mínimo de GTFS Realtime (protobuf): solo las posiciones de vehículos.
-function leerFeed(buffer) {
+// Lector mínimo de GTFS Realtime (protobuf): posiciones de vehículos y avisos.
+function lectorPb(buffer) {
   const b = new Uint8Array(buffer), v = new DataView(buffer), txt = new TextDecoder();
   function campos(ini, fin, fn) {
     let p = ini;
@@ -14,8 +14,13 @@ function leerFeed(buffer) {
     }
   }
   const s = (a, z) => txt.decode(b.subarray(a, z));
+  return { campos, s, fin: b.length };
+}
+
+function leerFeed(buffer) {
+  const { campos, s, fin } = lectorPb(buffer);
   const feed = { hora: 0, buses: [] };
-  campos(0, b.length, (n, a, z) => {
+  campos(0, fin, (n, a, z) => {
     if (n === 1) campos(a, z, (n, x) => { if (n === 3) feed.hora = x; });
     if (n === 2) {
       const bus = { id: '', ruta: '', placa: '', lat: NaN, lon: NaN, hora: 0 }; let hay = false;
@@ -30,6 +35,32 @@ function leerFeed(buffer) {
       });
       if (hay) feed.buses.push(bus);
     }
+  });
+  if (!feed.hora) throw Error('los datos no traen hora');
+  return feed;
+}
+
+function leerAvisos(buffer) {
+  const { campos, s, fin } = lectorPb(buffer), feed = { hora: 0, avisos: [] };
+  const texto = (a, z) => { // prefiere español si hay varias traducciones
+    const t = []; campos(a, z, (n, a, z) => { if (n === 1) { const x = { texto: '', idioma: '' }; campos(a, z, (n, a, z) => { if (n === 1) x.texto = s(a, z); if (n === 2) x.idioma = s(a, z); }); t.push(x); } });
+    return (t.find(x => x.idioma.startsWith('es')) || t[0] || { texto: '' }).texto;
+  };
+  campos(0, fin, (n, a, z) => {
+    if (n === 1) campos(a, z, (n, x) => { if (n === 3) feed.hora = x; });
+    if (n === 2) campos(a, z, (n, a, z) => {
+      if (n !== 5) return;
+      const v = { causa: 1, efecto: 8, titulo: '', detalle: '', periodos: [], rutas: [], paradas: [] };
+      campos(a, z, (n, a, z) => {
+        if (n === 1) { const p = { desde: 0, hasta: 0 }; campos(a, z, (n, x) => { if (n === 1) p.desde = x; if (n === 2) p.hasta = x; }); v.periodos.push(p); }
+        if (n === 5) campos(a, z, (n, a, z) => { if (n === 2) v.rutas.push(s(a, z)); if (n === 5) v.paradas.push(s(a, z)); if (n === 4) campos(a, z, (n, a, z) => { if (n === 5) v.rutas.push(s(a, z)); }); });
+        if (n === 6) v.causa = a;
+        if (n === 7) v.efecto = a;
+        if (n === 10) v.titulo = texto(a, z);
+        if (n === 11) v.detalle = texto(a, z);
+      });
+      feed.avisos.push(v);
+    });
   });
   if (!feed.hora) throw Error('los datos no traen hora');
   return feed;

@@ -18,18 +18,28 @@
   <div id="sobreMapa" class="sobremapa"><button id="buscarParada">Buscar parada o estación</button><button id="cerca" hidden>Cerca de mí</button></div>
   <button id="elegir" class="ruta-actual"><span id="placaRuta" class="placa">?</span><span id="nombreRuta">Elige una ruta</span><span class="cambiar">Cambiar</span></button>
   <button id="verHorario" class="estado azul">Horario y paradas</button>
+  <button id="avisoRuta" class="estado viejo" hidden></button>
   <button id="estado" class="estado cargando" aria-live="polite"><i></i><span id="textoEstado">Cargando…</span></button>
   <button id="nueva" class="estado nueva" hidden></button>
 </header>
 <section id="viaje" hidden></section>
 <section id="ficha" hidden></section>
-<nav><button data-modo="viaje">Viaje</button><button data-modo="mapa">Mapa</button><button data-modo="rutas">Rutas</button></nav>
+<nav><button data-modo="viaje">Viaje</button><button data-modo="mapa">Mapa</button><button data-modo="rutas">Rutas</button><button data-modo="avisos">Avisos<b id="cuentaAvisos"></b></button></nav>
 <div id="mira" hidden><i></i><button id="usarPunto" class="principal">Usar este punto</button><button id="cancelarPunto">Cancelar</button></div>
 <section id="punto" class="panel" hidden>
   <div class="cab"><input id="buscarPunto" type="search" autocomplete="off" aria-label="Buscar estación o parada"><button id="cerrarPunto">Cerrar</button></div>
   <button id="miUbicacion" class="fila">Mi ubicación actual<small></small></button>
   <button id="enMapa" class="fila">Elegir un punto en el mapa</button>
   <ul id="lugares"></ul>
+</section>
+<section id="avisos" class="panel conNav" hidden>
+  <div class="cab"><h2>Desvíos y cierres</h2><button id="refrescarAvisos">Actualizar</button></div>
+  <div id="listaAvisos"></div>
+</section>
+<section id="guardar" class="panel" hidden>
+  <div class="cab"><h2>Guardar en favoritos</h2><button id="cerrarGuardar">Cerrar</button></div>
+  <label class="campo">Nombre<input id="nombreFavorito" type="text" maxlength="40" autocomplete="off"></label>
+  <button id="hacerFavorito" class="principal">Guardar</button>
 </section>
 <section id="hora" class="panel" hidden>
   <div class="cab"><h2>¿Cuándo viajas?</h2><button id="cerrarHora">Cerrar</button></div>
@@ -49,5 +59,5 @@
   <button id="actualizar" class="principal">Actualizar ahora</button>
   <p class="nota">Prototipo independiente, no es una app oficial. Posiciones, rutas y paradas: TRANSMILENIO S.A. Mapa: © OpenStreetMap. Con la app abierta se descargan datos cada 30 segundos, así que gasta datos móviles; si puedes, úsala con wifi.</p>
 </section>
-<script src="leaflet.js"></script><script src="feed.js"></script><script src="viajes.js"></script><script src="llegadas.js"></script><script src="pantalla-mapa.js"></script><script src="pantalla-viaje.js"></script><script src="app.js"></script>
+<script src="leaflet.js"></script><script src="feed.js"></script><script src="viajes.js"></script><script src="favoritos.js"></script><script src="pantalla-avisos.js"></script><script src="llegadas.js"></script><script src="pantalla-mapa.js"></script><script src="pantalla-viaje.js"></script><script src="app.js"></script>
 </body></html>

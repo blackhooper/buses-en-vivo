@@ -21,7 +21,7 @@ const Viaje = (() => {
   function poner(k, p) {
     if (k === 'ficha') { el('punto').hidden = true; alElegir(p); return; }
     puntos[k] = p; campo(k); el('punto').hidden = true;
-    if (p && p.tipo !== 'gps') guardar('recientes', [p, ...leer('recientes', []).filter(x => x.nombre !== p.nombre)].slice(0, 6));
+    if (p && p.tipo !== 'gps') Favoritos.usar(p);
     calcular();
   }
 
@@ -36,14 +36,14 @@ const Viaje = (() => {
   function listarLugares() {
     const q = plano(el('buscarPunto').value.trim()), palabras = q.split(/\s+/);
     let r;
-    if (!q) r = leer('recientes', []).filter(l => eligiendo !== 'ficha' || l.estacion >= 0 || l.parada >= 0);
+    if (!q) r = [...Favoritos.lista('lugar'), ...Favoritos.recientes().filter(l => !Favoritos.tiene('lugar', l))].filter(l => eligiendo !== "ficha" || l.estacion >= 0 || l.parada >= 0);
     else {
       const punt = l => (l.codigo && l.codigo.toLowerCase() === q ? 0 : 4) + (l.estacion >= 0 ? 0 : 2) + (l.busca.startsWith(q) ? 0 : 1);
       r = lugares.filter(l => palabras.every(p => l.busca.includes(p))).sort((a, b) => punt(a) - punt(b) || a.nombre.localeCompare(b.nombre, 'es', { numeric: true })).slice(0, 60);
     }
     el('lugares').replaceChildren(...r.map(l => {
       const li = nodo('li'), b = nodo('button', 'ir'), t = nodo('span', 'txt', l.nombre); t.append(nodo('small', '', l.tipo)); b.append(t);
-      b.onclick = () => { const { busca, ...p } = l; poner(eligiendo, p); }; li.append(b); return li;
+      b.onclick = () => { const { busca, ...p } = l; poner(eligiendo, p); }; li.append(b); if (eligiendo !== 'ficha') li.append(Favoritos.estrella('lugar', (({ busca, ...x }) => x)(l), listarLugares)); return li;
     }));
     if (q && !r.length) el('lugares').append(nodo('li', 'vacio', 'No encontré esa estación o parada. También puedes elegir el punto en el mapa.'));
   }
@@ -67,7 +67,7 @@ const Viaje = (() => {
   function calcular() {
     resultado = elegida = null; capa.clearLayers(); el('viaje').hidden = true; document.body.classList.remove('con-viaje');
     for (const k of ['desde', 'hasta']) if (puntos[k]) marca(puntos[k], k);
-    if (!puntos.desde || !puntos.hasta) { const p = puntos.desde || puntos.hasta; if (p) mapa.setView([p.lat, p.lon], 15); pintar(); return; }
+    if (!puntos.desde || !puntos.hasta) { const p = puntos.desde || puntos.hasta; if (p) mapa.setView([p.lat, p.lon], 15); inicio(); pintar(); return; }
     abrirHoja(); el('viaje').replaceChildren(nodo('p', 'aviso', 'Calculando…'));
     const mio = ++turno;
     setTimeout(() => {
@@ -76,6 +76,25 @@ const Viaje = (() => {
       resultado = plan.planear(puntos.desde, puntos.hasta, f.slice(0, 10), min, { llegar: !!cuando && cuando.llegar, prefiere: el('prefiere').value });
       resultado.pedido = min; opciones();
     }, 40);
+  }
+  const idsDe = i => { const s = base.paradas[i]; return s[4] >= 0 ? [s[5], base.estaciones[s[4]][3]] : [s[5]]; };
+  const corto = p => p.nombre.split(' - ')[0].replace(/^Punto cerca de /, '');
+  // Lo que se ve antes de planear: los favoritos.
+  function inicio() {
+    if (modo !== 'viaje' || resultado) return;
+    const n = [], grupo = (t, v, abrir) => { if (v.length) n.push(nodo('p', 'grupo', t)); return v.map(abrir); };
+    const fila = (tipo, x, txt, sub, al) => { const d = nodo('div', 'dosc'), b = nodo('button', 'fila', txt); if (sub) b.append(nodo('small', '', sub)); b.onclick = al; d.append(b, Favoritos.estrella(tipo, x, inicio)); n.push(d); };
+    grupo('Tus viajes', Favoritos.lista('viaje'), v => fila('viaje', v, v.nombre, `${corto(v.desde)} a ${corto(v.hasta)}`, () => cargar(v)));
+    grupo('Tus lugares y paradas', Favoritos.lista('lugar'), l => fila('lugar', l, l.nombre, l.tipo, () => l.estacion >= 0 || l.parada >= 0 ? Mapa.abrir(l) : poner('hasta', l)));
+    const rs = [...favs].map(id => porId[id]).filter(Boolean);
+    if (rs.length) { n.push(nodo('p', 'grupo', 'Tus rutas')); const d = nodo('div', 'placas'); for (const r of rs) { const b = nodo('button', 'placa', letrero(r)); b.style.cssText = `background:${COLOR[r[3]]};border:0;min-height:40px`; b.setAttribute('aria-label', `Ruta ${letrero(r)} ${nombre(r)}`); b.onclick = () => { ruta = r; cambiarModo('rutas'); }; d.append(b); } n.push(d); }
+    if (!n.length) { el('viaje').hidden = true; document.body.classList.remove('con-viaje'); return; }
+    el('viaje').replaceChildren(...n); abrirHoja();
+  }
+  function cargar(v) {
+    puntos.desde = v.desde.tipo === 'gps' ? null : v.desde; puntos.hasta = v.hasta.tipo === 'gps' ? null : v.hasta; campo('desde'); campo('hasta');
+    const gps = ['desde', 'hasta'].find(k => v[k].tipo === 'gps');
+    calcular(); if (gps) { abrirPunto(gps); if (conGps) ubicar(); }
   }
   function abrirHoja() { el('viaje').hidden = false; el('viaje').scrollTop = 0; document.body.classList.add('con-viaje'); }
   function marca(p, k) { L.circleMarker([p.lat, p.lon], { radius: 9, weight: 4, color: k === 'desde' ? '#16803c' : '#1c2430', fillColor: '#fff', fillOpacity: 1 }).bindPopup(nodo('b', '', (k === 'desde' ? 'Origen: ' : 'Destino: ') + p.nombre)).addTo(capa); }
@@ -88,6 +107,7 @@ const Viaje = (() => {
       const espera = Math.min(...r.opciones.map(o => o.sale)) / 6 - r.t0 / 6;
       if (espera > 45 && !(cuando && cuando.llegar)) nodos.push(nodo('p', 'aviso', `No hay buses a esa hora. Esto es lo primero que sale.`));
     }
+    const cab = nodo('div', 'cabviaje'); cab.append(nodo('span', '', 'Opciones de viaje'), Favoritos.estrella('viaje', { nombre: `${corto(puntos.desde)} a ${corto(puntos.hasta)}`, desde: puntos.desde, hasta: puntos.hasta })); nodos.unshift(cab);
     if (r.pie) nodos.push(nodo('p', 'aviso', `A pie son unos ${minutos(r.pie)} (${(r.metrosPie / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} km).`));
     if (!r.opciones.length && !r.pie) nodos.push(nodo('p', 'aviso', 'No encontré cómo llegar en bus entre esos puntos a esa hora. Prueba otra hora o un punto más cercano a una parada.'));
     for (const o of r.opciones) {
@@ -96,6 +116,8 @@ const Viaje = (() => {
       o.buses.forEach((x, k) => { if (k) ps.append(nodo('span', '', '›')); ps.append(placa(x)); });
       const t = o.buses.length - 1;
       b.append(a, ps, nodo('small', '', `${t ? t === 1 ? '1 transbordo' : `${t} transbordos` : 'Directo'} · ${o.pieTotal < 6 ? 'casi sin caminar' : `caminas ${minutos(o.pieTotal)}`}`));
+      const con = o.buses.filter(x => Avisos.deRuta(rutaDe(x)[0]).length).map(letreroDe);
+      if (con.length) b.append(nodo('small', 'ojo', `Hay avisos en ${con.join(' y ')}. Toca para verlos`));
       b.onclick = () => detalleViaje(o); nodos.push(b);
     }
     nodos.push(nodo('p', 'aviso', `Horarios programados del ${base.fecha}. Con trancón o desvíos puede tardar más.`));
@@ -124,6 +146,7 @@ const Viaje = (() => {
       if (sig) caminar(S(b.baja), S(sig.sube), o.aPie[k + 1], reloj(b.llega), `Transbordo: ve a ${nombreParada(sig.sube)}`);
     });
     const ult = o.buses[o.buses.length - 1];
+    nodos.splice(1, 0, ...Avisos.nodos([...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))]));
     caminar(S(ult.baja), [puntos.hasta.lat, puntos.hasta.lon], o.aPie[o.aPie.length - 1], reloj(ult.llega), `Ve a ${puntos.hasta.nombre}`);
     nodos.push(nodo('p', 'aviso', 'La hora de cada bus es la programada. Los buses del mapa sí son en vivo, en ambos sentidos de la ruta.'));
     for (const k of ['desde', 'hasta']) marca(puntos[k], k);
@@ -156,9 +179,10 @@ const Viaje = (() => {
       el('llegarA').onclick = () => el('fechaHora').value && ponerHora({ fecha: el('fechaHora').value.slice(0, 16), llegar: true });
     },
     conUbicacion(si) { conGps = si; },
-    cerrarPaneles() { for (const id of ['punto', 'hora']) if (!el(id).hidden) { el(id).hidden = true; return true; } return false; },
+    cerrarPaneles() { for (const id of ['guardar', 'punto', 'hora']) if (!el(id).hidden) { el(id).hidden = true; return true; } return false; },
     rutas: () => new Set(elegida ? elegida.buses.map(b => rutaDe(b)[0]) : []),
-    mostrar() { capa.addTo(mapa); if (resultado) { document.body.classList.add('con-viaje'); el('viaje').hidden = false; } },
+    inicio,
+    mostrar() { capa.addTo(mapa); if (resultado) { document.body.classList.add('con-viaje'); el('viaje').hidden = false; } else inicio(); },
     ocultar() { capa.remove(); document.body.classList.remove('con-viaje'); },
     atras() {
       if (!el('mira').hidden) { apuntar(false); return true; }

@@ -58,7 +58,7 @@ db.execute(f"""create table st as select trip_id, stop_id, stop_sequence::int se
   split_part(departure_time,':',1)::int*3600+split_part(departure_time,':',2)::int*60+split_part(departure_time,':',3)::int t
   from read_csv('{src}/stop_times.txt',header=true,all_varchar=true)""")
 viajes = db.execute("""select route_id, any_value(shape_id), service_id, st.trip_id, list(stop_id order by seq), list(t order by seq), list(letrero order by seq)
-  from st join trips using(trip_id) group by route_id, service_id, st.trip_id""").fetchall()
+  from st join trips using(trip_id) group by route_id, service_id, st.trip_id order by route_id, st.trip_id""").fetchall()
 
 rutas = {r["route_id"]: r for r in leer("routes.txt")}
 paradas = {s["stop_id"]: s for s in leer("stops.txt")}
@@ -81,10 +81,10 @@ def parada(sid):
     if sid not in ids:
         s = paradas[sid]; e = -1; p = s["parent_station"]
         if p:
-            if p not in eids: eids[p] = len(estaciones); q = paradas[p]; estaciones.append([limpio(q["stop_name"]), round(float(q["stop_lat"]), 5), round(float(q["stop_lon"]), 5)])
+            if p not in eids: eids[p] = len(estaciones); q = paradas[p]; estaciones.append([limpio(q["stop_name"]), round(float(q["stop_lat"]), 5), round(float(q["stop_lon"]), 5), p])
             e = eids[p]
         cod = "" if p else (s["stop_code"] or "").removesuffix("_TM")
-        ids[sid] = len(lista); lista.append([limpio(s["stop_name"]), round(float(s["stop_lat"]), 5), round(float(s["stop_lon"]), 5), cod, e])
+        ids[sid] = len(lista); lista.append([limpio(s["stop_name"]), round(float(s["stop_lat"]), 5), round(float(s["stop_lon"]), 5), cod, e, sid])
     return ids[sid]
 
 R, idx, lineas = [], {}, {}

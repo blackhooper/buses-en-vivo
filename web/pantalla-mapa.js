@@ -31,7 +31,7 @@ const Mapa = (() => {
     abierta = null; el('ficha').hidden = true; if (foco) { foco.remove(); foco = null; }
     if (modo !== 'viaje') document.body.classList.remove('con-viaje');
   }
-  function cabecera(titulo) { const c = nodo('div', 'cabviaje'), x = nodo('button', '', 'Cerrar'); x.onclick = cerrar; c.append(nodo('span', '', titulo), x); return c; }
+  function cabecera(titulo, estrella) { const c = nodo('div', 'cabviaje'), x = nodo('button', '', 'Cerrar'); x.onclick = cerrar; c.append(nodo('span', '', titulo)); if (estrella) c.append(estrella); c.append(x); return c; }
   function placa(r, letra) { const p = nodo('span', 'placa', letra); p.style.background = COLOR[r[3]]; return p; }
   function destino(r, letra) { const partes = r[2].split('||').map(s => s.trim()), m = partes.find(s => s.startsWith(letra + ' ')); return m ? m.slice(letra.length + 1) : partes.join(' ↔ '); }
 
@@ -62,12 +62,13 @@ const Mapa = (() => {
     filas.sort((a, b) => a.orden - b.orden);
     const cod = esEst ? '' : Viaje.codigo(p), acc = nodo('div', 'acciones'), lugar = { nombre: limpia(p[0]), lat: p[1], lon: p[2], tipo: esEst ? 'Estación de TransMilenio' : cod ? `Parada ${cod}` : 'Parada', ...(esEst ? { estacion } : { parada }) };
     for (const [k, txt] of [['desde', 'Salir de aquí'], ['hasta', 'Ir hasta aquí']]) { const b = nodo('button', '', txt); b.onclick = () => { cambiarModo('viaje'); Viaje.poner(k, lugar); }; acc.append(b); }
-    const n = [cabecera(lugar.nombre), nodo('small', 'aviso', `${lugar.tipo} · ${new Set(filas.map(f => f.ruta + f.letrero)).size} rutas`), acc];
+    const n = [cabecera(lugar.nombre, Favoritos.estrella('lugar', lugar)), nodo('small', 'aviso', `${lugar.tipo} · ${new Set(filas.map(f => f.ruta + f.letrero)).size} rutas`), acc, ...Avisos.deParada(esEst ? [base.estaciones[estacion][3], ...plan.estacion(estacion).map(i => base.paradas[i][5])] : [p[5]])];
     if (viejo) n.push(nodo('p', 'aviso', feed ? `TransMilenio no actualiza desde las ${hora(feed.hora)} Solo te muestro lo programado.` : 'Sin datos en vivo por ahora. Solo te muestro lo programado.'));
     else if (sinSentido) n.push(nodo('p', 'aviso', 'Algunos buses aparecen cuando se mueven y sé en qué sentido van. Tarda cerca de un minuto.'));
     for (const f of filas) {
       const b = nodo('button', 'paso'), tx = nodo('span', 'txt', destino(f.r, f.letrero)), c = nodo('span', 'cuando');
       const hoy = f.primero === undefined ? 'Hoy no pasa' : `${Viaje.reloj(f.primero)} a ${Viaje.reloj(f.ultimo)}${f.cada ? ` · cada ${f.cada} min aprox.` : ''}`;
+      if (Avisos.deRuta(f.r[0]).length) tx.append(nodo('small', 'ojo', 'Tiene un aviso'));
       tx.append(nodo('small', '', (esEst ? `${limpia(base.paradas[f.parada][0])} · ` : '') + hoy));
       if (f.vivos.length) {
         const g = u => { const [x, y] = vivo.rango(u); return y <= 2 ? 'Llegando' : `${x} a ${y} min`; };
@@ -82,7 +83,7 @@ const Mapa = (() => {
 
   function fichaRuta() {
     cerrar(); abierta = { ruta: true }; el('ficha').scrollTop = 0;
-    const r = ruta, h = plan.horario(base.rutas.indexOf(r)), tb = nodo('table', 'horario'), n = [cabecera(`${letrero(r)} ${nombre(r)}`)];
+    const r = ruta, h = plan.horario(base.rutas.indexOf(r)), tb = nodo('table', 'horario'), n = [cabecera(`${letrero(r)} ${nombre(r)}`), ...Avisos.nodosDeRuta(r[0])];
     ['Lunes a viernes', 'Sábado', 'Domingo y festivo'].forEach((d, i) => {
       const tr = nodo('tr'); tr.append(nodo('th', '', d), nodo('td', '', h[i] ? `${Viaje.reloj(h[i].primero)} a ${Viaje.reloj(h[i].ultimo)}` : 'No opera'), nodo('td', '', h[i] && h[i].cada ? `cada ${h[i].cada} min` : '')); tb.append(tr);
     });
@@ -92,7 +93,7 @@ const Mapa = (() => {
   }
 
   return {
-    abrir, cerrar,
+    abrir, cerrar, fichaRuta,
     globo(i) { const d = nodo('div'), b = nodo('button', 'ver-parada', 'Ver próximos buses'); d.append(nodo('b', '', limpia(base.paradas[i][0])), b); b.onclick = () => { mapa.closePopup(); abrir({ parada: i }); }; return d; },
     lectura(f) { if (vivo) vivo.anotar(f); if (abierta && !abierta.ruta) ficha(); },
     iniciar(p) {

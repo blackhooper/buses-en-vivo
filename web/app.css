@@ -58,3 +58,11 @@ body.apuntando header,body.apuntando #viaje,body.apuntando #ficha,body.apuntando
 .nombre-estacion{background:#fffd;border:0;box-shadow:none;padding:0 4px;font-weight:600;color:var(--tinta)}.nombre-estacion:before{display:none}
 .ver-parada{display:block;min-height:40px;margin-top:4px;padding:0;border:0;background:none;color:#0b57b7;font-weight:600}
 .horario{width:100%;border-collapse:collapse;margin:4px 0 10px;font-size:15px}.horario th,.horario td{padding:7px 0;border-bottom:1px solid var(--linea);text-align:left;font-weight:400}.horario th{color:var(--gris)}.horario td:last-child{text-align:right}
+.conNav{bottom:60px}#cuentaAvisos{display:inline-block;min-width:20px;margin-left:5px;padding:0 5px;border-radius:10px;background:#a86400;color:#fff;font-size:12px;line-height:20px}#cuentaAvisos:empty{display:none}
+body:not([data-modo=rutas]) #avisoRuta{display:none!important}#avisoRuta{font-weight:600}
+.alerta{padding:14px 0;border-bottom:1px solid var(--linea)}.alerta .tipo{display:inline-block;padding:2px 8px;border-radius:6px;background:#fff1cc;color:#6b4000;font-size:13px;font-weight:700}.alerta h3{margin:8px 0 4px;font-size:17px;overflow-wrap:anywhere}.alerta p{margin:0 0 8px;white-space:pre-line;overflow-wrap:anywhere}.alerta small{color:var(--gris)}
+.alerta .placas button{border:0;min-height:36px;color:#fff}.alerta .placas button.parada{background:none;border:1px solid #8a94a3;border-radius:8px;color:var(--tinta);font-size:14px;text-align:left}
+#ficha .alerta,#viaje .alerta{margin:0 -14px;padding:10px 14px;background:#fff8e6}
+.estrella{width:48px;min-height:44px;border:0;background:none;font-size:24px;color:#8a94a3}.estrella[aria-pressed=true]{color:#b87400}.cabviaje .estrella{color:#8a94a3;font-size:24px}.cabviaje .estrella[aria-pressed=true]{color:#b87400}.cabviaje span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.grupo{margin:10px 0 2px;color:var(--gris);font-size:14px;font-weight:600}.dosc{display:flex;border-bottom:1px solid var(--linea)}.dosc .fila{flex:1;min-width:0;border:0;overflow-wrap:anywhere}
+.paso small.ojo,small.ojo{color:#8a5200;font-weight:600}

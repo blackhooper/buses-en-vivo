@@ -1,0 +1,86 @@
+// Desvíos, cierres y otros avisos que publica TransMilenio.
+const Avisos = (() => {
+  const el = id => document.getElementById(id);
+  const EFECTO = { 1: 'Sin servicio', 2: 'Servicio reducido', 3: 'Demoras', 4: 'Desvío', 5: 'Servicio adicional', 6: 'Servicio modificado', 9: 'Parada trasladada', 11: 'Accesibilidad' };
+  const CAUSA = { 3: 'falla técnica', 4: 'paro', 5: 'manifestación', 6: 'accidente', 7: 'festivo', 8: 'clima', 9: 'mantenimiento', 10: 'obras', 11: 'operativo de policía', 12: 'emergencia médica' };
+  const CADA_AVISOS = 300;
+  let lista = [], horaDatos = 0, falla = '', ultimo = 0, pidiendo = false, sitio = null, ids = [0, 0];
+  const limpio = s => (new DOMParser().parseFromString(s.replace(/<(br|\/p|\/li)[^>]*>/gi, '\n'), 'text/html').body.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+  const vigente = v => !v.periodos.length || v.periodos.some(p => (!p.desde || p.desde <= ahora()) && (!p.hasta || p.hasta > ahora()));
+  const futuro = v => !vigente(v) && v.periodos.some(p => p.desde > ahora());
+
+  function juntar(avisos) { // TransMilenio repite un mismo aviso por cada ruta
+    const m = new Map();
+    for (const a of avisos) {
+      const v = { ...a, titulo: limpio(a.titulo), detalle: limpio(a.detalle) };
+      if (!v.titulo) { v.titulo = v.detalle.split('\n')[0].slice(0, 120) || 'Aviso sin texto'; if (v.titulo === v.detalle) v.detalle = ''; }
+      if (v.detalle === v.titulo) v.detalle = '';
+      const k = [v.titulo, v.detalle, v.efecto, JSON.stringify(v.periodos)].join('|'), y = m.get(k);
+      if (y) { y.rutas.push(...v.rutas); y.paradas.push(...v.paradas); } else m.set(k, v);
+    }
+    const todas = [...m.values()].filter(v => vigente(v) || futuro(v));
+    for (const v of todas) { v.rutas = [...new Set(v.rutas)]; v.paradas = [...new Set(v.paradas)]; }
+    return todas;
+  }
+  async function consultar() {
+    if (pidiendo || document.hidden) return;
+    pidiendo = true; ultimo = ahora();
+    try {
+      const r = await fetch('vivo/alerts.pb', { cache: 'no-store' });
+      if (!r.ok) throw Error(r.status === 599 ? 'no hay internet o TransMilenio no responde' : `TransMilenio respondió error ${r.status}`);
+      const f = leerAvisos(await r.arrayBuffer()); lista = juntar(f.avisos); horaDatos = f.hora; falla = '';
+      const rs = new Set(lista.flatMap(v => v.rutas)); ids = [[...rs].filter(x => porId[x]).length, rs.size];
+    } catch (e) { falla = e.message; }
+    pidiendo = false;
+    el('cuentaAvisos').textContent = lista.filter(vigente).length || '';
+    if (modo === 'avisos') pantalla(); if (modo === 'rutas' && ruta) enRuta(ruta[0]);
+  }
+  const dia = s => new Date(s * 1000).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  function fecha(v) {
+    const p = v.periodos.find(p => !p.hasta || p.hasta > ahora()); if (!p) return '';
+    const h = p.hasta && p.hasta < ahora() + 3e8 ? ` hasta el ${dia(p.hasta)}` : '';
+    return p.desde > ahora() ? `Empieza el ${dia(p.desde)}${h && ' y va' + h}` : p.desde ? `Desde el ${dia(p.desde)}${h}` : h ? `Hasta el ${dia(p.hasta)}` : '';
+  }
+  function paradaDe(x) {
+    if (!sitio) { sitio = new Map(); base.estaciones.forEach((e, i) => sitio.set(e[3], [e[0], { estacion: i }])); base.paradas.forEach((s, i) => sitio.set(s[5], [s[0].replace(/\.$/, ''), { parada: i }])); }
+    return sitio.get(x);
+  }
+  function tarjeta(v, completa) {
+    const d = nodo('div', 'alerta'), causa = CAUSA[v.causa], f = fecha(v);
+    d.append(nodo('span', 'tipo', (EFECTO[v.efecto] || 'Aviso') + (causa ? ` por ${causa}` : '')), nodo('h3', '', v.titulo));
+    if (v.detalle) d.append(nodo('p', '', v.detalle));
+    if (f) d.append(nodo('small', '', f));
+    if (completa) {
+      const ps = nodo('div', 'placas'), rs = v.rutas.map(x => porId[x]).filter((r, i, t) => r && t.findIndex(o => o && o[3] === r[3] && letrero(o) === letrero(r)) === i), ss = v.paradas.map(paradaDe).filter(Boolean), resto = Math.max(0, rs.length - 24) + Math.max(0, ss.length - 12);
+      for (const r of rs.slice(0, 24)) { const b = nodo('button', 'placa', letrero(r)); b.style.background = COLOR[r[3]]; b.setAttribute('aria-label', `Ver ruta ${letrero(r)}`); b.onclick = () => { ruta = r; cambiarModo('rutas'); }; ps.append(b); }
+      for (const [n, l] of ss.slice(0, 12)) { const b = nodo('button', 'parada', n); b.onclick = () => Mapa.abrir(l); ps.append(b); }
+      if (resto) ps.append(nodo('small', '', `y ${resto} más`));
+      if (ps.childNodes.length) d.append(ps);
+    }
+    return d;
+  }
+  const mia = v => v.rutas.some(r => favs.has(r)) || Favoritos.lista('lugar').some(l => l.oficial && v.paradas.includes(l.oficial));
+  function pantalla() {
+    const n = [], grupo = (t, v) => { if (v.length) n.push(nodo('p', 'grupo', t), ...v.map(x => tarjeta(x, true))); };
+    if (falla) n.push(nodo('p', 'aviso', `No pude consultar los avisos: ${falla}.${horaDatos ? ` Estos son de las ${hora(horaDatos)}` : ''}`));
+    else if (!horaDatos) n.push(nodo('p', 'aviso', 'Consultando a TransMilenio…'));
+    else n.push(nodo('p', 'aviso', `Publicados por TransMilenio. Datos de las ${hora(horaDatos)}${ahora() - horaDatos > 3600 ? ` (${hace(ahora() - horaDatos)})` : ''}`));
+    const hoy = lista.filter(vigente), otras = hoy.filter(v => !mia(v));
+    grupo('En tus favoritos', hoy.filter(mia)); grupo(hoy.length > otras.length ? 'Los demás' : 'Ahora', otras); grupo('Próximos', lista.filter(futuro));
+    if (horaDatos && !lista.length) n.push(nodo('p', 'aviso', 'TransMilenio no tiene avisos publicados en este momento.'));
+    el('listaAvisos').replaceChildren(...n);
+  }
+  const activos = () => lista.filter(vigente);
+  const deRuta = r => activos().filter(v => v.rutas.includes(r));
+  const deParadas = p => activos().filter(v => v.paradas.some(x => p.includes(x)));
+  const nodos = v => v.slice(0, 3).map(x => tarjeta(x, false));
+  function enRuta(r) { const n = deRuta(r).length, b = el('avisoRuta'); b.hidden = !n; b.textContent = n === 1 ? '1 aviso en esta ruta' : `${n} avisos en esta ruta`; b.onclick = () => Mapa.fichaRuta(); }
+  return {
+    pantalla, deRuta, deParadas, nodos,
+    nodosDeRuta: r => nodos(deRuta(r)), deParada: p => nodos(deParadas(p)),
+    enRuta,
+    cadaTanto() { if (!ultimo || ahora() - ultimo > (falla ? 60 : CADA_AVISOS)) consultar(); },
+    resumen: () => [['Avisos de TransMilenio', falla || (horaDatos ? `${lista.length} (${hora(horaDatos)})` : '…')], ...(ids[1] ? [['Rutas de los avisos reconocidas', `${ids[0]} de ${ids[1]}`]] : [])],
+    iniciar() { el('refrescarAvisos').onclick = consultar; consultar(); }
+  };
+})();
