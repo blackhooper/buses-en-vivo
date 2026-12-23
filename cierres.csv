@@ -1,0 +1,747 @@
+leido,fuente,evento,hora_dato,lugares,estaciones,temas,rutas,enlace,clave
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T13:01,,Br. La Gaitana | Portal Suba,efecto 4 causa 1,CC146,alerts.pb,c9060bebda90
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T07:09,,Br. Ciudadela Colsubsidio | Villas de Granada,efecto 4 causa 1,15-3,alerts.pb,ddc8691f9421
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T11:57,,CAD | Zona Industrial,efecto 4 causa 1,D10,alerts.pb,2d5cce2757b5
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-12T20:58,,KR 78 | Av. Corpas,efecto 4 causa 1,T08,alerts.pb,c638f604adde
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T19:09,,Br. La Gaitana | Portal Suba,efecto 4 causa 1,CC146,alerts.pb,f66920d9faa5
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T06:28,,IED San Pedro Claver | Banderas,efecto 4 causa 1,CA117,alerts.pb,030c8333bc87
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T07:43,,Pq. Central Bonavista | Estación Madelena,efecto 4 causa 1,DA215,alerts.pb,23cd823e7013
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T07:43,,Br. Vitelma | Hsp. San Cristóbal,efecto 4 causa 1,59B,alerts.pb,08872369d258
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-11-07T20:59,,Br. El Minuto de María | Br. México,efecto 4 causa 1,19-8,alerts.pb,2ada6c9a96d0
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T10:05,,Pl. de Mercado Bosa Centro | Br. Piamonte Etapa I,efecto 4 causa 1,L328,alerts.pb,643183406456
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T05:11,,Br. Arborizadora Baja | Br. Rafael Escamilla,efecto 4 causa 1,HH710,alerts.pb,a16dec5909f7
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-19T21:24,,Br. Nuevo Kennedy | Br. Provivienda Occidental,efecto 4 causa 1,H317,alerts.pb,2b891fa2f713
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T07:13,,Avenida Calle 26 | Estación El Tiempo - Maloka,efecto 4 causa 1,4-1,alerts.pb,9f72b3f20964
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T07:37,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,33935df5a617
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T19:38,,Portal Usme | IED Miguel de Cervantes,efecto 4 causa 1,TC10,alerts.pb,0bae2cb3268e
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T05:14,,Cl 44 Sur | Canadá La Guirá II Sector,efecto 4 causa 1,13-4,alerts.pb,f421b71261ec
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-11-07T21:01,,Br. Lucero del Sur | Br. San Joaquín del Vaticano,efecto 4 causa 1,19-8,alerts.pb,5e6d075667c2
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T18:09,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,DA215,alerts.pb,e18ed77da76b
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-11-24T13:13,,Br. Quintas del Sur | Portal Tunal Alim Plat1,efecto 4 causa 1,10-12,alerts.pb,9b70c1392cdb
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T20:47,,La Cabaña | Br. Villa Carmenza,efecto 4 causa 1,4-1,alerts.pb,8b9990870b47
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T10:09,,Br. Lusitania | Br. Marsella,efecto 4 causa 1,CB138,alerts.pb,1e13b14d7839
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-21T18:27,,Br. Gran Yomasa II Sector | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,7caf0715be19
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-11-04T19:20,,Br. Muzú | Br. El Carmen,efecto 4 causa 1,C154,alerts.pb,d9a800465439
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-12T20:57,,Av. Corpas | Suba Salitre,efecto 4 causa 1,T08,alerts.pb,5fbca7fc114f
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T09:32,,Br. San Antonio Engativá | Br. Granjas del Dorado,efecto 4 causa 1,19-1,alerts.pb,82d97a212190
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-09-22T16:03,,Corabastos | Estación Banderas,efecto 4 causa 1,CA117,alerts.pb,1c4fb35e3cd8
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-09-22T16:04,,Corabastos | Estación Banderas,efecto 4 causa 1,CA117,alerts.pb,48ec99fb1ab2
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T18:41,,Br. Villa Carmenza | Br. San Pablo,efecto 4 causa 1,4-1,alerts.pb,fe2816acfe11
+2026-12-23T01:01:59,transmilenio,ya estaba,2026-12-22T19:38,,Portal Usme | IED Miguel de Cervantes,efecto 4 causa 1,TC10,alerts.pb,ff7959f45c2d
+2026-12-23T11:03:18,alcaldia,nuevo,2026-12-23T19:47,av. boyaca con diagonal 68 sur | av. caracas,Boyacá,cierre | protesta | desvio | siniestro,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-en-bogota-y-transmilenio-hoy-23-de-diciembre-de-2026,fd58adeeed40
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T07:06,,Br. Las Margaritas | Br. Santa Fe Bosa,efecto 4 causa 1,H317,alerts.pb,a29ff3851ab9
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T08:27,,Br. San Pablo Jericó | Br. San Pablo,efecto 4 causa 1,4-1,alerts.pb,874c8e4bce02
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T10:28,,Parque El Porvenir | AV. Tintal,efecto 4 causa 1,H317,alerts.pb,a455a9a02fd7
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T10:28,,Br. Las Margaritas | Br. Santa Fe Bosa,efecto 4 causa 1,H317,alerts.pb,c5665f1ba493
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T08:22,,Br. San Pablo,efecto 4 causa 1,4-1,alerts.pb,5541894c4a38
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T04:13,,Br. Tocarema | Br. Provivienda Occidental,efecto 4 causa 1,GK542,alerts.pb,bd9f6d431e92
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T04:36,,INEM Tunal | Policía Nacional,efecto 4 causa 1,H707,alerts.pb,565aa4b5a9c4
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T03:46,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,c0fab11a63f2
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T08:24,,La Cabaña | Br. San Pablo,efecto 4 causa 1,4-1,alerts.pb,700da22ec659
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-21T18:27,,Br. Gran Yomasa II Sector | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,0f4339143f34
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-19T21:24,,Br. Nuevo Kennedy | Br. Provivienda Occidental,efecto 4 causa 1,H317,alerts.pb,159f3639d4fc
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T09:51,,Ciudadela El Recreo | Br. San Bernardino XIX,efecto 4 causa 1,GK542,alerts.pb,5827ea98b3a0
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T04:43,,Club Los Lagartos | Br. Potosí,efecto 4 causa 1,13-5,alerts.pb,9a4c8b06c7e9
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T06:00,,IED San Pedro Claver | Banderas,efecto 4 causa 1,CA117,alerts.pb,eafa8d903b25
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T04:03,,Conjunto Res Los Robles I | Br. El Ensueño,efecto 4 causa 1,DA215,alerts.pb,5ad4a2e0ab63
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T07:00,,Parque El Porvenir | AV. Tintal,efecto 4 causa 1,H317,alerts.pb,a25408a05da7
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T07:19,,Br. El Satélite | Br. Santa Librada,efecto 4 causa 1,HH710,alerts.pb,3499b4477f39
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T05:51,,Br. Ciudad Kennedy Oriental | Br. Ciudad Techo II,efecto 4 causa 1,GF511,alerts.pb,dd545777dcc8
+2026-12-23T11:03:18,transmilenio,nuevo,2026-12-23T04:54,,Br. Arborizadora Baja | Pq. La Coruña,efecto 4 causa 1,C154,alerts.pb,dc5541ec8837
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,c9060bebda90
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,ddc8691f9421
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,2d5cce2757b5
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,c638f604adde
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,f66920d9faa5
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,030c8333bc87
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,23cd823e7013
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,08872369d258
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,2ada6c9a96d0
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,643183406456
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,a16dec5909f7
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,2b891fa2f713
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,9f72b3f20964
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,33935df5a617
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,0bae2cb3268e
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,f421b71261ec
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,5e6d075667c2
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,e18ed77da76b
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,9b70c1392cdb
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,8b9990870b47
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,1e13b14d7839
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,7caf0715be19
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,d9a800465439
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,5fbca7fc114f
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,82d97a212190
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,1c4fb35e3cd8
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,48ec99fb1ab2
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,fe2816acfe11
+2026-12-23T11:03:18,transmilenio,retirado,,,,,,alerts.pb,ff7959f45c2d
+2026-12-23T11:33:24,transmilenio,nuevo,2026-09-22T16:03,,Corabastos | Estación Banderas,efecto 4 causa 1,CA117,alerts.pb,f1e885734ceb
+2026-12-23T11:33:24,transmilenio,nuevo,2026-09-22T16:04,,Corabastos | Estación Banderas,efecto 4 causa 1,CA117,alerts.pb,7263571ca982
+2026-12-23T12:53:41,transmilenio,nuevo,2026-12-12T17:35,,C.R. Malpelo | Bosa San José,efecto 4 causa 1,HA600,alerts.pb,ade1a434d2d0
+2026-12-23T12:53:41,transmilenio,nuevo,2026-12-12T17:56,,Bosa San José | Br. Grancolombiano I,efecto 4 causa 1,HA600,alerts.pb,f07c3f03f0d4
+2026-12-23T12:53:41,transmilenio,nuevo,2026-12-23T12:42,,Br. Cedritos del Sur II | Br. El Tesoro,efecto 4 causa 1,10-12,alerts.pb,c0d4f947729b
+2026-12-23T13:13:45,transmilenio,nuevo,2026-12-23T13:10,,C. C. Santafé | Br. San José de Bavaria,efecto 4 causa 1,T55,alerts.pb,f13147fb2676
+2026-12-23T13:13:45,transmilenio,nuevo,2026-12-23T13:11,,Barrio Iragua | Estación Calle 187,efecto 4 causa 1,T55,alerts.pb,b9cdd35a3d5f
+2026-12-23T13:23:47,transmilenio,nuevo,2026-12-23T13:09,,Pq. Central Bonavista | Estación Madelena,efecto 4 causa 1,DA215,alerts.pb,1918ba56ed9f
+2026-12-23T13:33:49,transmilenio,nuevo,2026-12-23T13:32,,Bosa Brasilia | Br. Las Margaritas,efecto 4 causa 1,GK542,alerts.pb,1f349b30b136
+2026-12-23T16:18:58,alcaldia,nuevo,2026-12-23T12:13,av. boyaca con diagonal 68 sur,,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-en-bogota-y-transmilenio-hoy-23-de-diciembre-de-2026,97c7b6a1e1be
+2026-12-23T16:18:58,transmilenio,nuevo,2026-12-21T18:27,,Br. Gran Yomasa II Sector | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,318361c18c3f
+2026-12-23T16:18:58,transmilenio,nuevo,2026-12-23T14:34,,Br. El Progreso II Sector | El Bosque,efecto 4 causa 1,HH710,alerts.pb,a5176348df5f
+2026-12-23T16:18:58,transmilenio,nuevo,2026-12-23T14:36,,Br. El Bosque | Br. Alfonso López,efecto 4 causa 1,HH710,alerts.pb,f203cd867a73
+2026-12-23T16:18:58,transmilenio,nuevo,2026-12-23T03:46,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,49d8bc8232b0
+2026-12-23T16:18:58,transmilenio,nuevo,2026-12-23T14:32,,Br. El Progreso II Sector | El Bosque,efecto 4 causa 1,HH710,alerts.pb,8cb657187bd4
+2026-12-23T16:18:58,transmilenio,nuevo,2026-12-23T15:06,,CAD | Zona Industrial,efecto 4 causa 1,D10,alerts.pb,5f2121571d4e
+2026-12-23T16:18:58,transmilenio,retirado,,,,,,alerts.pb,c0fab11a63f2
+2026-12-23T16:18:58,transmilenio,retirado,,,,,,alerts.pb,0f4339143f34
+2026-12-23T16:29:00,transmilenio,nuevo,2026-12-16T16:39,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,F424,alerts.pb,d3331b708acb
+2026-12-23T16:49:04,transmilenio,nuevo,2026-02-21T15:19,,Br. Muzú | Br. El Carmen,efecto 4 causa 1,C154,alerts.pb,3157bc6b0473
+2026-12-23T16:49:04,transmilenio,nuevo,2026-12-23T16:41,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,DA215,alerts.pb,b84a93affcc8
+2026-12-23T17:29:10,transmilenio,nuevo,2026-11-21T11:48,,Centro Empresarial Calle 100 | Colsanitas CL 100,efecto 4 causa 1,K305,alerts.pb,e1760b70432d
+2026-12-23T21:35:29,transmilenio,nuevo,2026-12-23T20:11,,Urb. El Jardín | Urb. Industrial San Pedro,efecto 4 causa 1,GF511,alerts.pb,778d40b36af7
+2026-12-23T21:35:29,transmilenio,nuevo,2026-12-23T19:25,,Br. Villa Carmenza | Br. San Pablo,efecto 4 causa 1,4-1,alerts.pb,72114adc1603
+2026-12-23T21:35:29,transmilenio,nuevo,2026-12-23T19:54,,Pl de Mercado San Pablo I Sector | Br. José Antonio Galán,efecto 4 causa 1,L328,alerts.pb,25287f956bd4
+2026-12-23T21:35:29,transmilenio,nuevo,2026-12-23T19:54,,Pl. de Mercado Bosa Centro | Pq. Paso Ancho,efecto 4 causa 1,L328,alerts.pb,87ea67935ae1
+2026-12-23T21:35:29,transmilenio,nuevo,2026-12-23T19:55,,Br. San Eusebio | Br. Provivienda Oriental,efecto 4 causa 1,H317,alerts.pb,6d15a54deb3a
+2026-12-23T21:35:29,transmilenio,nuevo,2026-12-23T19:30,,Urb. El Jardín | Br. Villa Carmenza,efecto 4 causa 1,4-1,alerts.pb,c6127d2cdb82
+2026-12-24T11:27:55,alcaldia,nuevo,2026-12-24T10:02,avenida caracas con calle 11 | avenida caracas | avenida caracas con calle 1 | av. jimenez | calle 19 y calle 22,Avenida Jiménez | Calle 22,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-24-de-diciembre-2026,88e6b1e16db2
+2026-12-24T11:27:55,alcaldia,nuevo,2026-12-24T09:45,avenida caracas con calle 11 | avenida caracas | calle sexta | carrera decima | calle 26 | av jimenez,Avenida Jiménez | Calle 22,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-24-de-diciembre-2026,96c36202abc4
+2026-12-24T11:27:55,alcaldia,nuevo,2026-12-24T09:26,avenida caracas con calle 11 | avenida caracas | calle sexta | carrera decima | calle 26,,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-24-de-diciembre-2026,aa5c2a11676d
+2026-12-24T11:27:55,transmilenio,nuevo,2026-12-19T21:24,,Br. Nuevo Kennedy | Br. Provivienda Occidental,efecto 4 causa 1,H317,alerts.pb,1adea95e32ac
+2026-12-24T11:27:55,transmilenio,nuevo,2026-12-24T09:13,,Br. Aures II | Br. Suba Urbano,efecto 4 causa 1,T55,alerts.pb,d56e55aa2e11
+2026-12-24T11:27:55,transmilenio,nuevo,2026-12-24T09:33,,Av. 39 | Hortúa,efecto 4 causa 1,C25,alerts.pb,cccaea526cf8
+2026-12-24T11:27:55,transmilenio,nuevo,2026-12-24T09:30,,Hortúa | Av. 39,efecto 4 causa 1,C25,alerts.pb,9508b1721fdf
+2026-12-24T11:27:55,transmilenio,nuevo,2026-12-24T06:08,,Estación Biblioteca Tintal | Br Cdad Kennedy Norte Smz 9B,efecto 4 causa 1,GF511,alerts.pb,c8ca01ab3428
+2026-12-24T11:27:55,transmilenio,nuevo,2026-12-24T06:10,,Br. Ciudad Kennedy Oriental | Br. Ciudad Techo II,efecto 4 causa 1,GF511,alerts.pb,318c7fcf3c30
+2026-12-24T11:27:55,transmilenio,nuevo,2026-12-24T08:12,,Br. Estrella del Sur | Provisional,efecto 4 causa 1,19-8,alerts.pb,7429e157cc09
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,a29ff3851ab9
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,874c8e4bce02
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,5541894c4a38
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,f1e885734ceb
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,7263571ca982
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,778d40b36af7
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,f13147fb2676
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,b9cdd35a3d5f
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,bd9f6d431e92
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,a455a9a02fd7
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,565aa4b5a9c4
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,ade1a434d2d0
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,a5176348df5f
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,f203cd867a73
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,700da22ec659
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,159f3639d4fc
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,c5665f1ba493
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,c0d4f947729b
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,8cb657187bd4
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,e1760b70432d
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,9a4c8b06c7e9
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,d3331b708acb
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,5827ea98b3a0
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,eafa8d903b25
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,f07c3f03f0d4
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,5ad4a2e0ab63
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,a25408a05da7
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,dd545777dcc8
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,49d8bc8232b0
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,3499b4477f39
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,87ea67935ae1
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,318361c18c3f
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,1f349b30b136
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,5f2121571d4e
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,1918ba56ed9f
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,6d15a54deb3a
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,3157bc6b0473
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,25287f956bd4
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,c6127d2cdb82
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,dc5541ec8837
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,b84a93affcc8
+2026-12-24T11:27:55,transmilenio,retirado,,,,,,alerts.pb,72114adc1603
+2026-12-24T12:18:03,transmilenio,nuevo,2026-12-24T12:13,,Parques del Campo | C.C Centro Suba,efecto 4 causa 1,F23,alerts.pb,507157258c53
+2026-12-24T12:18:03,transmilenio,nuevo,2026-12-24T12:13,,Nariño | Av. 39,efecto 4 causa 1,C25,alerts.pb,9d10432a37c5
+2026-12-24T12:28:05,transmilenio,nuevo,2026-12-24T12:22,,Av. 39 | Hortúa,efecto 4 causa 1,C25,alerts.pb,3e62e1f5a3a7
+2026-12-24T13:18:13,alcaldia,nuevo,2026-12-24T13:05,avenida caracas con calle 11 | avenida caracas | avenida caracas con avenida jimenez | calle 13 | calle 22 | avenida caracas con calle 13,Ricaurte | De La Sabana | Calle 22 | Calle 13,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-24-de-diciembre-2026,04fc9af4c9a7
+2026-12-24T16:37:46,transmilenio,nuevo,2026-12-16T16:39,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,F424,alerts.pb,b27e34251e41
+2026-12-24T16:37:46,transmilenio,nuevo,2026-12-24T15:55,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,DA215,alerts.pb,3341b26e6fb7
+2026-12-24T16:37:46,transmilenio,nuevo,2026-12-24T14:43,,Br. Lucero Medio,efecto 4 causa 1,H707,alerts.pb,fd493c04ff5b
+2026-12-24T16:37:46,transmilenio,nuevo,2026-12-23T19:55,,Br. San Eusebio | Br. Provivienda Oriental,efecto 4 causa 1,H317,alerts.pb,65b45892e88b
+2026-12-24T16:37:46,transmilenio,nuevo,2026-12-24T14:44,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,f7af1c513355
+2026-12-24T16:37:46,transmilenio,nuevo,2026-12-24T14:49,,Br. Los Andes Sector V Nutibara | IED Brisas Del Volador,efecto 4 causa 1,H707,alerts.pb,a33ea7c2c9f7
+2026-12-24T16:57:50,transmilenio,nuevo,2026-12-24T16:46,,Br. Lucero Alto | Br. San Joaquín del Vaticano,efecto 4 causa 1,19-8,alerts.pb,a81d99fc72fc
+2026-12-24T16:57:50,transmilenio,nuevo,2026-12-24T16:43,,Br. El Minuto de María | Br. México,efecto 4 causa 1,19-8,alerts.pb,66e060110b3c
+2026-12-24T17:58:01,transmilenio,nuevo,2026-12-24T17:55,,Br. La Andrea | Br. Santa Librada,efecto 4 causa 1,HH710,alerts.pb,e3e11564ccf3
+2026-12-24T18:08:03,transmilenio,nuevo,2026-12-24T17:59,,Br. Santa Librada | Br. Gran Yomasa I,efecto 4 causa 1,HH710,alerts.pb,4c0b11a68e51
+2026-12-24T18:28:07,transmilenio,nuevo,2026-12-12T18:06,,Carrera 80 J Calle 75 Sur | Bosa San José,efecto 4 causa 1,L328,alerts.pb,300413c70bb6
+2026-12-24T18:28:07,transmilenio,nuevo,2026-12-24T18:26,,Br. El Jardín | Camino de la Esperanza,efecto 4 causa 1,L328,alerts.pb,e65977831027
+2026-12-24T18:38:09,transmilenio,nuevo,2026-12-24T18:33,,Br. La Andrea | Br. Santa Librada,efecto 4 causa 1,HH710,alerts.pb,cbdb7e33e72c
+2026-12-24T18:48:11,transmilenio,nuevo,2026-12-02T15:51,,Br. Los Laureles | Bosa San José,efecto 4 causa 1,F424,alerts.pb,173ef66dd758
+2026-12-24T18:58:13,transmilenio,nuevo,2026-12-24T18:48,,Br. La Andrea | Br. Santa Librada,efecto 4 causa 1,HH710,alerts.pb,4fbcee2f6129
+2026-12-24T20:54:58,transmilenio,nuevo,2026-12-24T20:28,,Br. Santa Librada | Br. Gran Yomasa I,efecto 4 causa 1,HH710,alerts.pb,51d051882549
+2026-12-24T20:54:58,transmilenio,nuevo,2026-12-24T19:49,,Br. La Cabaña | Br. Santa Librada,efecto 4 causa 1,HH710,alerts.pb,033f81367693
+2026-12-24T20:54:58,transmilenio,nuevo,2026-12-24T19:56,,C.R. Malpelo | Bosa San José,efecto 4 causa 1,HA600,alerts.pb,8cb8b69ef133
+2026-12-24T21:15:02,transmilenio,nuevo,2026-12-24T21:07,,Br. La Fontana | ETB Tibabuyes,efecto 4 causa 1,19-2,alerts.pb,2bd1aa1f29d2
+2026-12-25T03:55:08,transmilenio,nuevo,2026-09-16T03:56,,IED Arborizadora Alta | Br. Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,b914f3154926
+2026-12-25T03:55:08,transmilenio,nuevo,2026-09-16T03:53,,Br. Arborizadora Alta | Pq Deportivo Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,a43849b93566
+2026-12-25T03:55:08,transmilenio,nuevo,2026-11-16T08:07,,Br. Andes Norte | Pq. Andes Norte,efecto 4 causa 1,C154,alerts.pb,538efa5fae05
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,c8ca01ab3428
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,3e62e1f5a3a7
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,507157258c53
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,9d10432a37c5
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,1adea95e32ac
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,d56e55aa2e11
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,4fbcee2f6129
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,cccaea526cf8
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,7429e157cc09
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,9508b1721fdf
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,cbdb7e33e72c
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,2bd1aa1f29d2
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,fd493c04ff5b
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,8cb8b69ef133
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,e65977831027
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,b27e34251e41
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,033f81367693
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,a81d99fc72fc
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,f7af1c513355
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,e3e11564ccf3
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,300413c70bb6
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,4c0b11a68e51
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,65b45892e88b
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,a33ea7c2c9f7
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,173ef66dd758
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,318c7fcf3c30
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,51d051882549
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,66e060110b3c
+2026-12-25T03:55:08,transmilenio,retirado,,,,,,alerts.pb,3341b26e6fb7
+2026-12-25T11:29:25,transmilenio,nuevo,2026-12-19T21:24,,Br. Nuevo Kennedy | Br. Provivienda Occidental,efecto 4 causa 1,H317,alerts.pb,1b16e4bb9b5c
+2026-12-25T11:29:25,transmilenio,nuevo,2026-12-25T06:34,,Pq Santa Rosa | Br. Niza (Humedal Córdoba),efecto 4 causa 1,13-5,alerts.pb,0b6121b6a894
+2026-12-25T11:29:25,transmilenio,nuevo,2026-12-25T06:36,,Pq Santa Rosa | Br. Niza (Humedal Córdoba),efecto 4 causa 1,13-5,alerts.pb,0fde208fcba7
+2026-12-25T11:29:25,transmilenio,nuevo,2026-12-25T06:31,,Br. El Retiro | Br. Santa Bibiana,efecto 4 causa 1,K305,alerts.pb,e534f5c28504
+2026-12-25T11:29:25,transmilenio,nuevo,2026-12-25T04:51,,Br. Torre de las Américas | Br. La Alameda,efecto 4 causa 1,F23,alerts.pb,3593838c4d5f
+2026-12-25T11:29:25,transmilenio,nuevo,2026-12-25T06:14,,Br. Concepción Norte | Estación Virrey,efecto 4 causa 1,193B,alerts.pb,12890a17b31d
+2026-12-25T12:29:41,transmilenio,nuevo,2026-11-16T06:08,,Br. Quinta Camacho | Colegio San Pedro Nolasco,efecto 4 causa 1,193B,alerts.pb,542d65a1ee5b
+2026-12-25T12:29:41,transmilenio,nuevo,2026-12-25T06:14,,Br. Concepción Norte | Estación Virrey,efecto 4 causa 1,193B,alerts.pb,f520c4d3fdb7
+2026-12-25T12:29:41,transmilenio,retirado,,,,,,alerts.pb,12890a17b31d
+2026-12-25T16:39:14,transmilenio,nuevo,2026-11-04T19:20,,Br. Muzú | Br. El Carmen,efecto 4 causa 1,C154,alerts.pb,0258dacb56c1
+2026-12-25T16:39:14,transmilenio,nuevo,2026-12-25T16:25,,Cl 75B S,efecto 4 causa 1,13-2,alerts.pb,07ac8bc4c5e6
+2026-12-25T16:39:14,transmilenio,nuevo,2026-12-25T16:26,,CED Gimnasio Sabio Caldas | Br. Potosí,efecto 4 causa 1,F423,alerts.pb,2b9f24c5c19f
+2026-12-25T16:39:14,transmilenio,nuevo,2026-12-25T16:27,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,DA215,alerts.pb,a18910fc31a4
+2026-12-25T17:59:28,transmilenio,nuevo,2026-12-25T17:49,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,F424,alerts.pb,3a53f59ace37
+2026-12-25T18:09:30,transmilenio,nuevo,2026-12-25T18:05,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,F424,alerts.pb,4869d7aaeace
+2026-12-26T03:33:13,transmilenio,nuevo,2026-09-16T03:56,,IED Arborizadora Alta | Br. Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,df3b5db065eb
+2026-12-26T03:33:13,transmilenio,nuevo,2026-09-16T03:53,,Br. Arborizadora Alta | Pq Deportivo Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,aca80633f88e
+2026-12-26T03:33:13,transmilenio,nuevo,2026-11-16T08:07,,Br. Andes Norte | Pq. Andes Norte,efecto 4 causa 1,C154,alerts.pb,82909d3158dd
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,a43849b93566
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,0b6121b6a894
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,0258dacb56c1
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,1b16e4bb9b5c
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,3a53f59ace37
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,07ac8bc4c5e6
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,3593838c4d5f
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,2b9f24c5c19f
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,f520c4d3fdb7
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,a18910fc31a4
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,4869d7aaeace
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,b914f3154926
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,e534f5c28504
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,542d65a1ee5b
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,538efa5fae05
+2026-12-26T03:33:13,transmilenio,retirado,,,,,,alerts.pb,0fde208fcba7
+2026-12-26T10:39:26,transmilenio,nuevo,2026-12-26T04:54,,Br. Naciones Unidas | Br. Quintas del Sur,efecto 4 causa 1,10-12,alerts.pb,5689db973798
+2026-12-26T10:39:26,transmilenio,nuevo,2026-11-03T03:34,,Br. Naciones Unidas | Br. Quintas del Sur,efecto 4 causa 1,10-12,alerts.pb,643dd1d45d48
+2026-12-26T10:39:26,transmilenio,nuevo,2026-12-26T04:52,,Portal Tunal Alim Plat1 | Br. Cedritos del Sur II,efecto 4 causa 1,10-12,alerts.pb,ad381c441fef
+2026-12-26T10:39:26,transmilenio,nuevo,2026-12-26T03:42,,Portal Tunal Alim Plat1 | Br. Cedritos del Sur II,efecto 4 causa 1,10-12,alerts.pb,148e262a4df7
+2026-12-26T10:39:26,transmilenio,nuevo,2026-12-26T07:07,,Br. Quintas del Sur | Portal Tunal Alim Plat1,efecto 4 causa 1,10-12,alerts.pb,3b97b0fe5361
+2026-12-26T13:09:48,transmilenio,nuevo,2026-12-26T13:07,,IED Próspero Pinzón | Br. Ciudad Kennedy Occidental,efecto 4 causa 1,CA117,alerts.pb,9c262a44b95c
+2026-12-26T13:19:50,transmilenio,nuevo,2026-12-26T13:14,,Br. Kennedy Supermanzana 7 | Br. Mandalay,efecto 4 causa 1,CB138,alerts.pb,b49ac8cdd9e4
+2026-12-26T13:19:50,transmilenio,nuevo,2026-12-26T13:19,,IED Pablo VI | CADE Kennedy,efecto 4 causa 1,GF511,alerts.pb,1261c456cf4d
+2026-12-26T13:29:51,transmilenio,nuevo,2026-12-26T13:19,,CADE Kennedy | Br. Ciudad Kennedy Occidental,efecto 4 causa 1,GF511,alerts.pb,abb12f438b38
+2026-12-26T13:29:51,transmilenio,nuevo,2026-12-26T13:27,,CADE Kennedy | Calle 47F Sur,efecto 4 causa 1,CB138,alerts.pb,74bb1e014676
+2026-12-26T13:29:51,transmilenio,nuevo,2026-12-26T13:27,,CADE Kennedy | Calle 47F Sur,efecto 4 causa 1,CB138,alerts.pb,503fb5162079
+2026-12-26T14:45:08,transmilenio,nuevo,2026-12-26T13:29,,CADE Kennedy | Br. Ciudad Kennedy Occidental,efecto 4 causa 1,L328,alerts.pb,d76d16302634
+2026-12-26T14:45:08,transmilenio,nuevo,2026-12-26T13:36,,CADE Kennedy | Calle 47F Sur,efecto 4 causa 1,CB138,alerts.pb,f0ec6a0db3a9
+2026-12-26T14:55:11,transmilenio,nuevo,2026-12-26T14:49,,Br. Provivienda Oriental | Br. Alquería La Fragua,efecto 4 causa 1,DA215,alerts.pb,ec0bba766364
+2026-12-26T16:15:26,transmilenio,nuevo,2026-12-25T18:05,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,F424,alerts.pb,27c2ec9cc4e6
+2026-12-26T16:15:26,transmilenio,nuevo,2026-12-26T16:12,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,DA215,alerts.pb,0caaff764246
+2026-12-26T16:15:26,transmilenio,nuevo,2026-12-26T16:13,,Br. Venecia | Urb. El Claret,efecto 4 causa 1,H707,alerts.pb,c4d5d1e55130
+2026-12-26T16:25:28,transmilenio,nuevo,2026-12-26T16:14,,Br. Venecia | Urb. El Claret,efecto 4 causa 1,19-8,alerts.pb,facb7ce71d31
+2026-12-26T16:40:01,transmilenio,nuevo,2026-07-03T20:49,,Br. Venecia | Br. Muzú,efecto 4 causa 1,C154,alerts.pb,9432e46e7145
+2026-12-26T16:50:03,transmilenio,nuevo,2026-11-04T19:20,,Br. Muzú | Br. El Carmen,efecto 4 causa 1,C154,alerts.pb,b6bdb5642cd1
+2026-12-27T02:01:54,transmilenio,nuevo,2026-12-26T22:27,,Br. Ciudad Kennedy Oriental | Br. Ciudad Kennedy Central,efecto 4 causa 1,H317,alerts.pb,64527981fd20
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T03:48,,Br. José María Carbonell | Br. Nueva Granada Bosa,efecto 4 causa 1,LD800,alerts.pb,6d115f5c495f
+2026-12-27T11:00:31,transmilenio,nuevo,2026-11-29T06:01,,Br. Concepción Norte | Br. El Chicó,efecto 4 causa 1,193B,alerts.pb,4eb3e30957b2
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-20T10:24,,Club Los Lagartos | Br. Santa Rosa,efecto 4 causa 1,13-5,alerts.pb,816e12bdc201
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T08:16,,Pq la Floresta | Avenida Calle 80,efecto 4 causa 1,13-5,alerts.pb,592af6bdae6b
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T06:52,,Br. La Magdalena | Universidad La Gran Colombia,efecto 4 causa 1,CB138,alerts.pb,5b670385bdc7
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T07:05,,Lagos de Timiza II | Urb. Lago de Timiza,efecto 4 causa 1,C509,alerts.pb,acb5ce1ddc45
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T08:01,,Br. Mónaco | Makro Calle 80,efecto 4 causa 1,K305,alerts.pb,40e1f4123d3f
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T07:56,,Br. El Retiro | Br. Santa Bibiana,efecto 4 causa 1,K305,alerts.pb,92a97c00b650
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T07:01,,Br. Catalina II | Br Roma-Bertha Hernádez de Osp,efecto 4 causa 1,CB138,alerts.pb,d673a4ce4a01
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T05:28,,CED Gimnasio Sabio Caldas | Br. Potosí,efecto 4 causa 1,F423,alerts.pb,a4e1b76683c6
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T01:45,,Universidad Pedagógica Nacional | Br. San Felipe,efecto 4 causa 1,4-1,alerts.pb,e313d4bbf4d0
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T01:46,,Br. Rafael Uribe | Br. Quinta Camacho,efecto 4 causa 1,4-1,alerts.pb,20454cd56046
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T06:51,,Br. La Magdalena | Universidad La Gran Colombia,efecto 4 causa 1,CB138,alerts.pb,c8334a28eeab
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T07:03,,Lagos de Timiza II | Urb. Lago de Timiza,efecto 4 causa 1,C509,alerts.pb,7ea41b4e04d1
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T05:59,,Br. El Nogal | Br. Santa Bibiana,efecto 4 causa 1,K305,alerts.pb,9e264015a2de
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T05:58,,Club Los Lagartos | Br. Santa Rosa,efecto 4 causa 1,13-5,alerts.pb,3dc35d1ffebe
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T06:49,,Br. La Magdalena | Universidad La Gran Colombia,efecto 4 causa 1,CB138,alerts.pb,0a9de3fc7488
+2026-12-27T11:00:31,transmilenio,nuevo,2026-09-16T03:56,,IED Arborizadora Alta | Br. Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,d8978ebd3184
+2026-12-27T11:00:31,transmilenio,nuevo,2026-09-16T03:53,,Br. Arborizadora Alta | Pq Deportivo Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,2173c5115bbb
+2026-12-27T11:00:31,transmilenio,nuevo,2026-10-18T07:18,,Estación Suba-AV. Boyacá | Pq. San José de Bavaria,efecto 4 causa 1,GK542,alerts.pb,a0354b7af01d
+2026-12-27T11:00:31,transmilenio,nuevo,2026-10-20T02:13,,Estación Suba-AV. Boyacá | Pq. San José de Bavaria,efecto 4 causa 1,GK542,alerts.pb,9088180ec7a8
+2026-12-27T11:00:31,transmilenio,nuevo,2026-10-18T07:31,,Br. Iberia | Br. Iragua,efecto 4 causa 1,GK542,alerts.pb,39b8beda8bfd
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T07:00,,Pq Santa Rosa | Br. Niza (Humedal Córdoba),efecto 4 causa 1,13-5,alerts.pb,ad5aa2759eb6
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T06:54,,Br. La Magdalena | Universidad La Gran Colombia,efecto 4 causa 1,CB138,alerts.pb,232336ca9465
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T07:01,,Carrera 79 Calle 54 D Sur | Br. Catalina II,efecto 4 causa 1,CB138,alerts.pb,3d414ecdcd64
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T07:04,,Br. Bella Vista Occidental | Entreríos,efecto 4 causa 1,13-5,alerts.pb,2685b34726fe
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T07:06,,Br. San Benito | Br. Ronda,efecto 4 causa 1,HH710,alerts.pb,bf00a25c24f9
+2026-12-27T11:00:31,transmilenio,nuevo,2026-11-16T08:07,,Br. Andes Norte | Pq. Andes Norte,efecto 4 causa 1,C154,alerts.pb,fe45cb4cb72c
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-08T06:34,,Br. Concepción Norte | CADE Chicó,efecto 4 causa 1,193B,alerts.pb,cd49f5ec342f
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T05:59,,Pq Santa Rosa | Br. Niza (Humedal Córdoba),efecto 4 causa 1,13-5,alerts.pb,f127e0fb4e85
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T05:28,,Br. Potosí | Br. Arborizadora Alta,efecto 4 causa 1,F423,alerts.pb,905969b8dcdf
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T06:55,,Estación Quinta Paredes | Universidad La Gran Colombia,efecto 4 causa 1,CB138,alerts.pb,acd49cbec8d0
+2026-12-27T11:00:31,transmilenio,nuevo,2026-12-27T06:52,,Br. Torre de las Américas | Br. La Alameda,efecto 4 causa 1,F23,alerts.pb,04e3d76e538f
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,f0ec6a0db3a9
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,74bb1e014676
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,3b97b0fe5361
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,d76d16302634
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,b49ac8cdd9e4
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,1261c456cf4d
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,82909d3158dd
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,b6bdb5642cd1
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,abb12f438b38
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,0caaff764246
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,503fb5162079
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,9432e46e7145
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,643dd1d45d48
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,148e262a4df7
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,c4d5d1e55130
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,9c262a44b95c
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,facb7ce71d31
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,ec0bba766364
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,aca80633f88e
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,df3b5db065eb
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,27c2ec9cc4e6
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,ad381c441fef
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,5689db973798
+2026-12-27T11:00:31,transmilenio,retirado,,,,,,alerts.pb,64527981fd20
+2026-12-27T11:30:40,alcaldia,nuevo,2026-12-27T11:11,calle 80 | autopista norte | autopista sur | calle 13 | avenida centenario | carrera septima,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/movilidad-bogota-avanza-plan-retorno-hoy-domingo-27-de-diciembre-2026,a4c457402495
+2026-12-27T12:00:46,transmilenio,nuevo,2026-12-27T11:56,,Santa Inés Sur | Br. Sociego,efecto 4 causa 1,13-2,alerts.pb,dd29b798db27
+2026-12-27T12:00:46,transmilenio,nuevo,2026-12-27T11:54,,Br. San Blas | Br. Sociego,efecto 4 causa 1,13-2,alerts.pb,74d3f09e384e
+2026-12-27T12:20:49,transmilenio,nuevo,2026-12-27T12:18,,Avenida 1 de Mayo | Br. Sociego,efecto 4 causa 1,59B,alerts.pb,1247bd597cf3
+2026-12-27T12:40:52,transmilenio,nuevo,2026-12-27T12:39,,Br. Puerto Rico | Br. Bochica Sur,efecto 4 causa 1,H317,alerts.pb,b03b903dca54
+2026-12-27T12:50:54,transmilenio,nuevo,2026-12-27T12:43,,Br. Callejón Santa Bárbara | Br. Los Molinos I Sector,efecto 4 causa 1,13-4,alerts.pb,2d1b0dd64d11
+2026-12-27T13:10:58,transmilenio,nuevo,2026-12-27T13:04,,Br. Eduardo Frei,efecto 4 causa 1,13-2,alerts.pb,b261eb5b640a
+2026-12-27T13:41:03,transmilenio,nuevo,2026-12-27T13:37,,Escuela de Infantería | Estación La Castellana,efecto 4 causa 1,DA215,alerts.pb,45036ab2a20a
+2026-12-27T15:33:36,alcaldia,nuevo,2026-12-27T14:50,calle 13,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/movilidad-bogota-avanza-plan-retorno-hoy-domingo-27-de-diciembre-2026,f2e35074442b
+2026-12-27T15:33:36,alcaldia,nuevo,2026-12-27T14:36,calle 80,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/movilidad-bogota-avanza-plan-retorno-hoy-domingo-27-de-diciembre-2026,050c3b8684c0
+2026-12-27T15:33:36,alcaldia,nuevo,2026-12-27T14:21,autopista norte,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/movilidad-bogota-avanza-plan-retorno-hoy-domingo-27-de-diciembre-2026,de6ae73da325
+2026-12-27T15:33:36,transmilenio,nuevo,2026-12-27T15:11,,Br. Restrepo,efecto 4 causa 1,59B,alerts.pb,5904288bf4fc
+2026-12-27T16:03:41,transmilenio,nuevo,2026-12-27T15:55,,Br. Las Acacias | Br. El Chircal Sur,efecto 4 causa 1,C154,alerts.pb,6fa3d36faf5f
+2026-12-27T16:13:43,transmilenio,nuevo,2026-12-27T16:05,,Primavera | Br. Tierra Buena,efecto 4 causa 1,193B,alerts.pb,a6a1d0739f55
+2026-12-27T16:23:45,transmilenio,nuevo,2026-12-27T16:21,,Col Confraternidad San Fernando | Br. Juan José Rondón,efecto 4 causa 1,C154,alerts.pb,5a05785fae3e
+2026-12-27T16:23:45,transmilenio,nuevo,2026-12-27T15:55,,Br. Las Acacias | Br. El Chircal Sur,efecto 4 causa 1,C154,alerts.pb,568143e279df
+2026-12-27T16:23:45,transmilenio,retirado,,,,,,alerts.pb,6fa3d36faf5f
+2026-12-27T16:43:48,alcaldia,nuevo,2026-12-27T16:35,autopista sur,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/movilidad-bogota-avanza-plan-retorno-hoy-domingo-27-de-diciembre-2026,ccf36e8a1712
+2026-12-27T16:43:48,alcaldia,nuevo,2026-12-27T16:20,carrera septima | calle 245 | calle 183,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/movilidad-bogota-avanza-plan-retorno-hoy-domingo-27-de-diciembre-2026,71d137c545ce
+2026-12-27T16:43:48,alcaldia,nuevo,2026-12-27T16:05,,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/movilidad-bogota-avanza-plan-retorno-hoy-domingo-27-de-diciembre-2026,45bdf866ae61
+2026-12-27T16:43:48,alcaldia,nuevo,2026-12-27T14:21,autopista norte,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/movilidad-bogota-avanza-plan-retorno-hoy-domingo-27-de-diciembre-2026,39c46a12d625
+2026-12-27T16:43:48,alcaldia,nuevo,2026-12-27T11:11,calle 80 | autopista norte | autopista sur | calle 13 | avenida centenario | carrera septima,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/movilidad-bogota-avanza-plan-retorno-hoy-domingo-27-de-diciembre-2026,35d88ecedefb
+2026-12-27T18:24:06,alcaldia,nuevo,2026-12-27T17:06,autopista sur,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/movilidad-bogota-avanza-plan-retorno-hoy-domingo-27-de-diciembre-2026,62ff66bcf4e5
+2026-12-27T20:38:57,alcaldia,nuevo,2026-12-27T19:17,autopista sur | calle 80 | calle 13,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/movilidad-bogota-avanza-plan-retorno-hoy-domingo-27-de-diciembre-2026,183a06b6b579
+2026-12-28T14:57:22,alcaldia,nuevo,2026-12-28T08:57,avenida caracas con calle 47 sur | avenida caracas,Santa Lucía,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-28-de-diciembre-2026,5dad2216779d
+2026-12-28T14:57:22,alcaldia,nuevo,2026-12-28T04:57,avenida caracas con calle 47 sur | avenida boyaca | avenida villavicencio | carrera 24,Santa Lucía,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-28-de-diciembre-2026,c24fe863665b
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-28T05:50,,Portal Tunal Alim Plat1 | Br. Naciones Unidas,efecto 4 causa 1,10-12,alerts.pb,eb78e3a6e51b
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-24T16:43,,Br. El Minuto de María | Br. México,efecto 4 causa 1,19-8,alerts.pb,86c59470a03a
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-28T06:19,,Br. San Pablo Jericó | Br. San Pablo,efecto 4 causa 1,4-1,alerts.pb,12e5e7186b8f
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-24T16:46,,Br. Lucero Alto | Br. San Joaquín del Vaticano,efecto 4 causa 1,19-8,alerts.pb,fb6cf87715dc
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-28T06:19,,Br. San Pablo,efecto 4 causa 1,4-1,alerts.pb,d41b21160763
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-28T07:51,,Br. Sabana del Dorado | Br. Los Laureles,efecto 4 causa 1,59B,alerts.pb,4a2c863276a3
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-28T12:44,,C.C Centro Suba | Br. Villa Elisa,efecto 4 causa 1,T55,alerts.pb,4e4e1b8618b4
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-28T03:51,,Br. Naciones Unidas | Br. Quintas del Sur,efecto 4 causa 1,10-12,alerts.pb,092bc045bac7
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-28T06:08,,Br. El Tesoro | Br. Quintas del Sur,efecto 4 causa 1,10-12,alerts.pb,9c042b4bb96e
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-28T03:53,,Portal Tunal Alim Plat1 | Br. Cedritos del Sur II,efecto 4 causa 1,10-12,alerts.pb,e13e53de83a4
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-28T05:52,,Portal Tunal Alim Plat1 | Br. Naciones Unidas,efecto 4 causa 1,10-12,alerts.pb,5f4a804566ad
+2026-12-28T14:57:22,transmilenio,nuevo,2026-09-16T03:53,,Br. Arborizadora Alta | Pq Deportivo Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,5871e2d4c608
+2026-12-28T14:57:22,transmilenio,nuevo,2026-09-16T03:56,,IED Arborizadora Alta | Br. Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,0a3999eae6ed
+2026-12-28T14:57:22,transmilenio,nuevo,2026-11-16T08:07,,Br. Andes Norte | Pq. Andes Norte,efecto 4 causa 1,C154,alerts.pb,11163fbefea9
+2026-12-28T14:57:22,transmilenio,nuevo,2026-12-28T07:55,,Liceo Salomón Sabio | Br. Marandú,efecto 4 causa 1,19-1,alerts.pb,15f0283106c8
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,6d115f5c495f
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,4eb3e30957b2
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,816e12bdc201
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,b03b903dca54
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,f127e0fb4e85
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,acb5ce1ddc45
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,5b670385bdc7
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,74d3f09e384e
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,40e1f4123d3f
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,5a05785fae3e
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,c8334a28eeab
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,7ea41b4e04d1
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,9e264015a2de
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,2d1b0dd64d11
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,a0354b7af01d
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,9088180ec7a8
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,39b8beda8bfd
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,0a9de3fc7488
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,5904288bf4fc
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,568143e279df
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,a6a1d0739f55
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,acd49cbec8d0
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,fe45cb4cb72c
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,45036ab2a20a
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,592af6bdae6b
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,905969b8dcdf
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,20454cd56046
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,232336ca9465
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,3d414ecdcd64
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,ad5aa2759eb6
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,2685b34726fe
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,b261eb5b640a
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,cd49f5ec342f
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,04e3d76e538f
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,d673a4ce4a01
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,dd29b798db27
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,a4e1b76683c6
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,3dc35d1ffebe
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,1247bd597cf3
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,d8978ebd3184
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,2173c5115bbb
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,92a97c00b650
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,e313d4bbf4d0
+2026-12-28T14:57:22,transmilenio,retirado,,,,,,alerts.pb,bf00a25c24f9
+2026-12-28T15:17:25,transmilenio,nuevo,2026-12-28T15:08,,Estación Gobernación | Estación Centro Memoria,efecto 4 causa 1,CB138,alerts.pb,4c672e4a75e5
+2026-12-28T15:27:27,transmilenio,nuevo,2026-12-27T01:45,,Universidad Pedagógica Nacional | Br. San Felipe,efecto 4 causa 1,4-1,alerts.pb,83fd3965f43b
+2026-12-28T15:27:27,transmilenio,nuevo,2026-12-27T01:46,,Br. Rafael Uribe | Br. Quinta Camacho,efecto 4 causa 1,4-1,alerts.pb,f413985c44e2
+2026-12-28T16:37:40,alcaldia,nuevo,2026-12-28T14:32,calle 13 | carrera 123 | calle 80,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-28-de-diciembre-2026,fd733473f4c2
+2026-12-28T16:57:43,transmilenio,nuevo,2026-11-04T19:20,,Br. Muzú | Br. El Carmen,efecto 4 causa 1,C154,alerts.pb,bbf0f351e045
+2026-12-28T17:37:50,transmilenio,nuevo,2026-12-28T17:32,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,DA215,alerts.pb,d042b9cde12b
+2026-12-28T21:54:14,transmilenio,nuevo,2026-12-28T19:14,,Br. Florencia | Br. Granjas del Dorado,efecto 4 causa 1,59B,alerts.pb,173bc7724f1e
+2026-12-28T21:54:14,transmilenio,nuevo,2026-12-28T18:06,,Br. Los Cerezos | Estación Av. Cali,efecto 4 causa 1,10-11,alerts.pb,6adfad2a63ec
+2026-12-28T21:54:14,transmilenio,nuevo,2026-12-28T18:05,,Estación Av. Cali | Br. La Española,efecto 4 causa 1,10-11,alerts.pb,23dbe52968f1
+2026-12-28T21:54:14,transmilenio,nuevo,2026-12-28T19:20,,Barrio Iragua | Estación Calle 187,efecto 4 causa 1,T55,alerts.pb,15de3120994d
+2026-12-28T21:54:14,transmilenio,nuevo,2026-12-25T18:05,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,F424,alerts.pb,60b67179571b
+2026-12-28T22:04:15,transmilenio,nuevo,2026-12-28T21:53,,Br. Arborizadora Baja | Pq. La Coruña,efecto 4 causa 1,C154,alerts.pb,5bd75a0b2877
+2026-12-29T12:06:56,alcaldia,nuevo,2026-12-29T11:34,,Portal Suba,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-en-bogota-y-transmilenio-hoy-29-de-diciembre-de-2026,378a621132f0
+2026-12-29T12:06:56,alcaldia,nuevo,2026-12-29T11:08,,21 Ángeles | Portal Suba,cierre,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-en-bogota-y-transmilenio-hoy-29-de-diciembre-de-2026,b9f1315314d3
+2026-12-29T12:06:56,alcaldia,nuevo,2026-12-29T10:48,av. boyaca | av. caracas,,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-en-bogota-y-transmilenio-hoy-29-de-diciembre-de-2026,5fd90229ccca
+2026-12-29T12:06:56,alcaldia,nuevo,2026-12-29T08:48,autopista sur con avenida bosa | avenida bosa,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-en-bogota-y-transmilenio-hoy-29-de-diciembre-de-2026,a233a65d0ccc
+2026-12-29T12:06:56,alcaldia,nuevo,2026-12-29T07:24,autopista sur con avenida bosa | av. bosa,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-en-bogota-y-transmilenio-hoy-29-de-diciembre-de-2026,a7e2b19ea11d
+2026-12-29T12:06:56,alcaldia,nuevo,2026-12-29T05:33,calle 13,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-en-bogota-y-transmilenio-hoy-29-de-diciembre-de-2026,890d6305eb60
+2026-12-29T12:06:56,alcaldia,nuevo,2026-12-29T05:20,calle 80,,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-en-bogota-y-transmilenio-hoy-29-de-diciembre-de-2026,4bcc11f4c71c
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-24T06:08,,Estación Biblioteca Tintal | Br Cdad Kennedy Norte Smz 9B,efecto 4 causa 1,GF511,alerts.pb,8702b833badf
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T11:52,,Pq la Aurora | Br. Ronda,efecto 4 causa 1,HH710,alerts.pb,8ca7e8373253
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T11:19,,Pq la Aurora | Br. Ronda,efecto 4 causa 1,HH710,alerts.pb,290e211d317b
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T05:30,,Br. El Tesoro | Br. Quintas del Sur,efecto 4 causa 1,10-12,alerts.pb,e395cabf922a
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T08:34,,Br. Ciudad Kennedy Oriental | Br. Ciudad Techo II,efecto 4 causa 1,GF511,alerts.pb,edc9387bf305
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T04:21,,Conjunto Res Los Robles I | Br. El Ensueño,efecto 4 causa 1,DA215,alerts.pb,c406eee78044
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T08:49,,Estación Biblioteca Tintal | Br Cdad Kennedy Norte Smz 9B,efecto 4 causa 1,GF511,alerts.pb,29b052094340
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T08:29,,Br. Alfonso López Michelsen | Br. Martinica,efecto 4 causa 1,H317,alerts.pb,00945ced15bc
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T10:51,,Br. Naciones Unidas | Portal Tunal Alim Plat1,efecto 4 causa 1,10-12,alerts.pb,911cd69255a1
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T08:51,,IED Nuevo Kennedy Sede C | Br. Martinica,efecto 4 causa 1,H317,alerts.pb,910b90bebcfc
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T06:20,,IED Francisco de Paula Santander | Banderas,efecto 4 causa 1,CA117,alerts.pb,b8b6ddaa32a2
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T09:30,,Br. Los Laureles | Br. El Jardín,efecto 4 causa 1,HA600,alerts.pb,e648896649dc
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T10:46,,Br. La Aurora | Br. Ronda,efecto 4 causa 1,HH710,alerts.pb,fd6c12be7f4e
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T10:24,,Br. Naciones Unidas | Portal Tunal Alim Plat1,efecto 4 causa 1,10-12,alerts.pb,3fb36047f633
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T08:23,,Hsp. del Sur Britalia | Pq. Villa Anita,efecto 4 causa 1,GK542,alerts.pb,ca85e847eb57
+2026-12-29T12:06:56,transmilenio,nuevo,2026-09-16T03:56,,IED Arborizadora Alta | Br. Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,f347f305aea8
+2026-12-29T12:06:56,transmilenio,nuevo,2026-09-16T03:53,,Br. Arborizadora Alta | Pq Deportivo Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,be39544b1820
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T04:29,,Br. El Ensueño,efecto 4 causa 1,F424,alerts.pb,dda05023e8c1
+2026-12-29T12:06:56,transmilenio,nuevo,2026-09-22T16:03,,Corabastos | Estación Banderas,efecto 4 causa 1,CA117,alerts.pb,c44b47d841cf
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-28T21:53,,Br. Arborizadora Baja | Pq. La Coruña,efecto 4 causa 1,C154,alerts.pb,0879967cd637
+2026-12-29T12:06:56,transmilenio,nuevo,2026-09-22T16:04,,Corabastos | Estación Banderas,efecto 4 causa 1,CA117,alerts.pb,961b15cfe3d9
+2026-12-29T12:06:56,transmilenio,nuevo,2026-11-16T08:07,,Br. Andes Norte | Pq. Andes Norte,efecto 4 causa 1,C154,alerts.pb,75e032509e33
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T04:22,,Conjunto Res Los Robles I | Br. El Ensueño,efecto 4 causa 1,DA215,alerts.pb,36205b57eebf
+2026-12-29T12:06:56,transmilenio,nuevo,2026-12-29T09:59,,Br Granada Norte | Portal del Norte,efecto 4 causa 1,T55,alerts.pb,72ed36f2562f
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,eb78e3a6e51b
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,12e5e7186b8f
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,d41b21160763
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,4c672e4a75e5
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,5f4a804566ad
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,5bd75a0b2877
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,4a2c863276a3
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,4e4e1b8618b4
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,092bc045bac7
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,83fd3965f43b
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,173bc7724f1e
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,6adfad2a63ec
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,5871e2d4c608
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,23dbe52968f1
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,9c042b4bb96e
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,d042b9cde12b
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,86c59470a03a
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,fb6cf87715dc
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,f413985c44e2
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,e13e53de83a4
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,bbf0f351e045
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,11163fbefea9
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,15de3120994d
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,60b67179571b
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,0a3999eae6ed
+2026-12-29T12:06:56,transmilenio,retirado,,,,,,alerts.pb,15f0283106c8
+2026-12-29T14:07:19,transmilenio,nuevo,2026-12-28T03:50,,Br. Naciones Unidas | Br. Quintas del Sur,efecto 4 causa 1,10-12,alerts.pb,afb9c35d8d5b
+2026-12-29T14:37:25,transmilenio,nuevo,2026-12-29T14:36,,Hsp. del Sur Britalia | Pq. Villa Anita,efecto 4 causa 1,GK542,alerts.pb,e8867bdc67c2
+2026-12-29T17:41:11,transmilenio,nuevo,2026-11-04T19:20,,Br. Muzú | Br. El Carmen,efecto 4 causa 1,C154,alerts.pb,03821b3236ee
+2026-12-29T17:41:11,transmilenio,nuevo,2026-12-25T18:05,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,F424,alerts.pb,d7fd13aeaac3
+2026-12-29T17:41:11,transmilenio,nuevo,2026-12-29T16:14,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,DA215,alerts.pb,4e9398120784
+2026-12-29T18:51:24,transmilenio,nuevo,2026-12-29T18:48,,Hsp. Occidente de Kennedy | Br. Provivienda Occidental,efecto 4 causa 1,GK542,alerts.pb,b8acd6b8d2d0
+2026-12-29T19:31:32,transmilenio,nuevo,2026-12-29T19:24,,Bosa San José | Br. Grancolombiano I,efecto 4 causa 1,HA600,alerts.pb,9f53710fb119
+2026-12-29T19:31:32,transmilenio,nuevo,2026-12-29T19:24,,C.R. Malpelo | Bosa San José,efecto 4 causa 1,HA600,alerts.pb,5f6de80cbc3d
+2026-12-29T19:41:34,transmilenio,nuevo,2026-12-12T18:06,,Carrera 80 J Calle 75 Sur | Bosa San José,efecto 4 causa 1,L328,alerts.pb,10be44336a6d
+2026-12-29T19:41:34,transmilenio,nuevo,2026-12-29T19:32,,Br. El Jardín | Camino de la Esperanza,efecto 4 causa 1,L328,alerts.pb,51cd3a34647a
+2026-12-29T19:51:36,transmilenio,nuevo,2026-12-29T19:48,,Ciudad Techo II | Br. El Descanso Nuevo Kennedy,efecto 4 causa 1,GF511,alerts.pb,763eea2b391b
+2026-12-29T22:01:41,transmilenio,nuevo,2026-12-29T21:15,,Hsp. Occidente de Kennedy | Br. Provivienda Occidental,efecto 4 causa 1,GK542,alerts.pb,ceea5af4a290
+2026-12-30T11:56:32,alcaldia,nuevo,2026-12-30T11:10,calle 80 | calle 13,,cierre,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-30-de-diciembre-2026,5329f3ddc921
+2026-12-30T11:56:32,alcaldia,nuevo,2026-12-30T08:55,calle 80 | calle 13,,siniestro,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-30-de-diciembre-2026,ff22b84ffb10
+2026-12-30T11:56:32,alcaldia,nuevo,2026-12-30T07:20,avenida cali con avenida villavicencio | avenida cali,,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-30-de-diciembre-2026,52b9824a1781
+2026-12-30T11:56:32,alcaldia,nuevo,2026-12-30T07:07,avenida cali con avenida villavicencio | avenida ciudad,Portal Américas,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-30-de-diciembre-2026,10dd51700744
+2026-12-30T11:56:32,alcaldia,nuevo,2026-12-30T07:02,avenida cali con avenida villavicencio | avenida cali con avenida ciudad | calle 42f sur,,protesta,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-30-de-diciembre-2026,192fa1a42902
+2026-12-30T11:56:32,alcaldia,nuevo,2026-12-30T06:55,avenida cali con avenida villavicencio | avenida ciudad,Portal Américas | Tibanica | Laureles | Islandia,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-30-de-diciembre-2026,f8aa3bd98ee0
+2026-12-30T11:56:32,alcaldia,nuevo,2026-12-30T06:45,avenida cali con avenida villavicencio | avenida ciudad,Portal Américas | Tibanica | Laureles | Islandia,protesta,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-30-de-diciembre-2026,2dbd8a3428e4
+2026-12-30T11:56:32,alcaldia,nuevo,2026-12-30T06:36,avenida cali con avenida villavicencio | avenida ciudad | av. americas | av. cali | av. cali con calle 42 sur,Portal Américas,sin definir,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-30-de-diciembre-2026,67ae47ae58e5
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-23T19:55,,Br. San Eusebio | Br. Provivienda Oriental,efecto 4 causa 1,H317,alerts.pb,e6bf78cb02fe
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T07:32,,Br. Gran Yomasa I | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,350d07331f7b
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-29T19:24,,Bosa San José | Br. Grancolombiano I,efecto 4 causa 1,HA600,alerts.pb,7e7f6b29da2a
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T04:29,,Hsp. del Sur Britalia | Pq. Villa Anita,efecto 4 causa 1,GK542,alerts.pb,1f06cfa062d6
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-29T14:36,,Hsp. del Sur Britalia | Pq. Villa Anita,efecto 4 causa 1,GK542,alerts.pb,6e4b5977e1e9
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T06:18,,Br. Las Brisas | Br. El Porvenir Parcela 33,efecto 4 causa 1,HA600,alerts.pb,0fc3ca1c36f8
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T07:09,,Br. Puerta al Llano | Br. Villa Hermosa,efecto 4 causa 1,HH710,alerts.pb,2956e9452f79
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T09:11,,C.C. Plaza Imperial | CAI Fontanar,efecto 4 causa 1,CB100,alerts.pb,aac817928266
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-21T23:11,,Br. Tocarema | Br. Provivienda Occidental,efecto 4 causa 1,GK542,alerts.pb,112726d87a38
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-24T00:15,,CAI Oneida | Colegio Giraldilla,efecto 4 causa 1,GK542,alerts.pb,f64330df9bc5
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-22T00:52,,Br. Tocarema | Br. Provivienda Occidental,efecto 4 causa 1,GK542,alerts.pb,764890c8f292
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-21T23:09,,Br. Ciudad Kennedy Central | Colegio Giraldilla,efecto 4 causa 1,GK542,alerts.pb,fbb4c54bc0e0
+2026-12-30T11:56:32,transmilenio,nuevo,2026-11-16T08:07,,Br. Andes Norte | Pq. Andes Norte,efecto 4 causa 1,C154,alerts.pb,4e73b5e68ed1
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-02T15:51,,Br. Los Laureles | Bosa San José,efecto 4 causa 1,F424,alerts.pb,c05d95a31a59
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-23T04:13,,Br. Tocarema | Br. Provivienda Occidental,efecto 4 causa 1,GK542,alerts.pb,593747db1f35
+2026-12-30T11:56:32,transmilenio,nuevo,2026-09-16T03:56,,IED Arborizadora Alta | Br. Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,ca6b37dbf61a
+2026-12-30T11:56:32,transmilenio,nuevo,2026-09-16T03:53,,Br. Arborizadora Alta | Pq Deportivo Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,d284f3aa86fb
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T08:48,,Br. Rafael Escamilla | Br. San Pablo Bosa,efecto 4 causa 1,F424,alerts.pb,7ae9d68fce64
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-29T19:24,,C.R. Malpelo | Bosa San José,efecto 4 causa 1,HA600,alerts.pb,db45b2d20c17
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T09:29,,Br. Gran Yomasa I | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,fae3b447ecc9
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T06:18,,Br. Casablanca Sur | Br. Betania,efecto 4 causa 1,H317,alerts.pb,b7200ee34550
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-29T05:30,,Br. El Tesoro | Br. Quintas del Sur,efecto 4 causa 1,10-12,alerts.pb,e9c8ae14d88a
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T07:04,,Br. El Jardín | Camino de la Esperanza,efecto 4 causa 1,L328,alerts.pb,12483e02695d
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T07:04,,Carrera 80 J Calle 75 Sur | Bosa San José,efecto 4 causa 1,L328,alerts.pb,a5efadd23d0a
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T04:32,,Hsp. del Sur Britalia | Pq. Villa Anita,efecto 4 causa 1,GK542,alerts.pb,76780a61371d
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T07:32,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,dc9de88b4475
+2026-12-30T11:56:32,transmilenio,nuevo,2026-12-30T10:49,,Polo - FINCOMERCIO,efecto 4 causa 1,L25,alerts.pb,18a3a2a7ffff
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,10be44336a6d
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,8702b833badf
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,290e211d317b
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,e395cabf922a
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,9f53710fb119
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,5f6de80cbc3d
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,ceea5af4a290
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,edc9387bf305
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,75e032509e33
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,c406eee78044
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,29b052094340
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,00945ced15bc
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,8ca7e8373253
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,51cd3a34647a
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,afb9c35d8d5b
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,b8b6ddaa32a2
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,e648896649dc
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,911cd69255a1
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,763eea2b391b
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,f347f305aea8
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,fd6c12be7f4e
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,4e9398120784
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,be39544b1820
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,c44b47d841cf
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,961b15cfe3d9
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,03821b3236ee
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,3fb36047f633
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,dda05023e8c1
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,0879967cd637
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,910b90bebcfc
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,b8acd6b8d2d0
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,36205b57eebf
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,72ed36f2562f
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,d7fd13aeaac3
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,e8867bdc67c2
+2026-12-30T11:56:32,transmilenio,retirado,,,,,,alerts.pb,ca85e847eb57
+2026-12-30T14:36:56,transmilenio,nuevo,2026-12-30T14:34,,Br. Provivienda Occidental | Br. Las Brisas,efecto 4 causa 1,P24,alerts.pb,a1e73e5d1700
+2026-12-30T17:44:29,alcaldia,nuevo,2026-12-30T15:10,calle 80 | calle 13,,,,https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-bogota-y-rutas-transmilenio-hoy-30-de-diciembre-2026,2b862a36e607
+2026-12-30T17:44:29,transmilenio,nuevo,2026-10-26T03:02,,Br. Betania | Br. Las Margaritas Occidental,efecto 4 causa 1,H317,alerts.pb,e6df738becd4
+2026-12-30T17:44:29,transmilenio,nuevo,2026-12-30T16:00,,Br. La Gaitana,efecto 4 causa 1,T55,alerts.pb,699703cbbcb6
+2026-12-30T17:44:29,transmilenio,nuevo,2026-12-30T15:55,,Br. Tibabuyes | CED La Toscana,efecto 4 causa 1,T55,alerts.pb,f3cfca061b69
+2026-12-30T17:44:29,transmilenio,nuevo,2026-12-30T14:57,,Urb. Ciudad Kennedy | Br. Casablanca,efecto 4 causa 1,H317,alerts.pb,4642f38fdb75
+2026-12-30T17:44:29,transmilenio,nuevo,2026-12-25T18:05,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,F424,alerts.pb,636a5ccb8cd0
+2026-12-30T17:44:29,transmilenio,nuevo,2026-11-04T19:20,,Br. Muzú | Br. El Carmen,efecto 4 causa 1,C154,alerts.pb,c0f996cbb2a6
+2026-12-30T17:44:29,transmilenio,nuevo,2026-12-30T15:49,,Hsp. del Sur Britalia | Pq. Villa Anita,efecto 4 causa 1,GK542,alerts.pb,fa1adf263d16
+2026-12-30T17:44:29,transmilenio,nuevo,2026-12-30T04:32,,Hsp. del Sur Britalia | Pq. Villa Anita,efecto 4 causa 1,GK542,alerts.pb,db7f5e1ff988
+2026-12-30T17:44:29,transmilenio,nuevo,2026-12-30T15:51,,Hsp. del Sur Britalia | Pq. Villa Anita,efecto 4 causa 1,GK542,alerts.pb,10fbc9e7c897
+2026-12-30T17:44:29,transmilenio,nuevo,2026-12-30T15:15,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,3a3f54f4087f
+2026-12-30T17:44:29,transmilenio,nuevo,2026-12-30T15:52,,Hsp. del Sur Britalia | Pq. Villa Anita,efecto 4 causa 1,GK542,alerts.pb,de28f21a2091
+2026-12-30T17:44:29,transmilenio,nuevo,2026-12-30T16:04,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,DA215,alerts.pb,0a908e7b9eee
+2026-12-30T17:44:29,transmilenio,nuevo,2026-12-30T15:15,,Br. Gran Yomasa I | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,ef5bd9d79135
+2026-12-30T17:44:29,transmilenio,retirado,,,,,,alerts.pb,76780a61371d
+2026-12-30T18:04:33,transmilenio,nuevo,2026-12-30T15:15,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,b758346644d3
+2026-12-30T18:04:33,transmilenio,retirado,,,,,,alerts.pb,3a3f54f4087f
+2026-12-30T18:24:37,transmilenio,nuevo,2026-12-30T18:19,,Cementerio Jardines del Apogeo | Br. La Estancia,efecto 4 causa 1,HH710,alerts.pb,3db26e52b3c3
+2026-12-30T18:54:42,transmilenio,nuevo,2026-11-12T06:05,,Hsp. Pablo VI Bosa | Centro Comunitario Bosa,efecto 4 causa 1,HH710,alerts.pb,562924349355
+2026-12-30T19:34:49,transmilenio,nuevo,2026-12-30T19:29,,Br. Ciudad Salitre Suroriental | Parque Nacional,efecto 4 causa 1,CB138,alerts.pb,82943a558a63
+2026-12-30T19:34:49,transmilenio,nuevo,2026-12-30T19:30,,CONACED | Estación Gobernación,efecto 4 causa 1,CB138,alerts.pb,4fab2335d253
+2026-12-30T19:54:53,transmilenio,nuevo,2026-12-30T19:49,,Gimnasio Iragua | C.C Centro Suba,efecto 4 causa 1,T55,alerts.pb,d4f8b08532d3
+2026-12-30T20:14:56,transmilenio,nuevo,2026-12-30T19:49,,Gimnasio Iragua | C.C Centro Suba,efecto 4 causa 1,T55,alerts.pb,1cf850c84546
+2026-12-30T20:14:56,transmilenio,retirado,,,,,,alerts.pb,d4f8b08532d3
+2026-12-30T20:24:58,transmilenio,nuevo,2026-12-30T20:23,,Colegio Hijas de Cristo Rey | Tuna Baja III y IIIA,efecto 4 causa 1,T08,alerts.pb,7e1ccb847af2
+2026-12-30T20:24:58,transmilenio,nuevo,2026-12-30T15:15,,Br. Gran Yomasa I | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,1519626abaaf
+2026-12-30T20:24:58,transmilenio,nuevo,2026-12-30T15:15,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,221247cc4e79
+2026-12-30T20:24:58,transmilenio,retirado,,,,,,alerts.pb,b758346644d3
+2026-12-30T20:24:58,transmilenio,retirado,,,,,,alerts.pb,ef5bd9d79135
+2026-12-30T20:35:00,transmilenio,nuevo,2026-12-30T15:15,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,b39fe5a3fbed
+2026-12-30T20:35:00,transmilenio,retirado,,,,,,alerts.pb,221247cc4e79
+2026-12-30T22:08:17,transmilenio,nuevo,2026-12-30T15:15,,Br. Gran Yomasa I | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,513192a1e858
+2026-12-30T22:08:17,transmilenio,nuevo,2026-12-30T20:23,,Colegio Hijas de Cristo Rey | Tuna Baja III y IIIA,efecto 4 causa 1,T08,alerts.pb,cf934fa84417
+2026-12-30T22:08:17,transmilenio,nuevo,2026-12-30T20:39,,Br. Galicia | Br La Estancia Ciprés Llanada,efecto 4 causa 1,DA215,alerts.pb,9b05b2c5cddf
+2026-12-30T22:08:17,transmilenio,retirado,,,,,,alerts.pb,7e1ccb847af2
+2026-12-30T22:08:17,transmilenio,retirado,,,,,,alerts.pb,1519626abaaf
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-31T03:36,,Br. Pastrana | Br. Provivienda Occidental,efecto 4 causa 1,H317,alerts.pb,bb731b5894eb
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-31T10:15,,Br. Los Andes Sector V Nutibara | Br. México,efecto 4 causa 1,H707,alerts.pb,d45b7b561e95
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-28T03:50,,Br. Naciones Unidas | Br. Quintas del Sur,efecto 4 causa 1,10-12,alerts.pb,7f413f4382f0
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-29T05:30,,Br. El Tesoro | Br. Quintas del Sur,efecto 4 causa 1,10-12,alerts.pb,ee2902d4fd95
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-31T10:16,,Br. Lucero Alto | Br. Villa Gloria,efecto 4 causa 1,H707,alerts.pb,80da8e80dfc4
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-31T06:20,,Br. Puerta al Llano | Br. Villa Hermosa,efecto 4 causa 1,HH710,alerts.pb,58b3d3df6dcf
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-31T08:26,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,bfa687b6d069
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-31T08:25,,Br. Gran Yomasa I | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,b04939345499
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-30T14:57,,Urb. Ciudad Kennedy | Br. Casablanca,efecto 4 causa 1,H317,alerts.pb,26d17f716c38
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-31T07:08,,Br. San Eusebio | Br. Alfonso López Michelsen,efecto 4 causa 1,H317,alerts.pb,c4be9a7e5eb8
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-31T07:35,,Br. Casablanca Sur | Br. Betania,efecto 4 causa 1,H317,alerts.pb,93f15088a0e0
+2026-12-31T12:06:25,transmilenio,nuevo,2026-12-31T01:58,,Hsp. del Sur Britalia | Pq. Villa Anita,efecto 4 causa 1,GK542,alerts.pb,5b82050396f4
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,e6df738becd4
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,350d07331f7b
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,a1e73e5d1700
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,f3cfca061b69
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,4642f38fdb75
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,1f06cfa062d6
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,6e4b5977e1e9
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,c0f996cbb2a6
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,0fc3ca1c36f8
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,fa1adf263d16
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,7e7f6b29da2a
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,2956e9452f79
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,82943a558a63
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,12483e02695d
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,a5efadd23d0a
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,636a5ccb8cd0
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,aac817928266
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,513192a1e858
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,112726d87a38
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,f64330df9bc5
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,764890c8f292
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,10fbc9e7c897
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,fbb4c54bc0e0
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,de28f21a2091
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,4fab2335d253
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,b39fe5a3fbed
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,593747db1f35
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,dc9de88b4475
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,fae3b447ecc9
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,7ae9d68fce64
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,e9c8ae14d88a
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,699703cbbcb6
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,cf934fa84417
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,db7f5e1ff988
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,3db26e52b3c3
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,18a3a2a7ffff
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,e6bf78cb02fe
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,b7200ee34550
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,ca6b37dbf61a
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,d284f3aa86fb
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,1cf850c84546
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,0a908e7b9eee
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,562924349355
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,4e73b5e68ed1
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,db45b2d20c17
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,c05d95a31a59
+2026-12-31T12:06:25,transmilenio,retirado,,,,,,alerts.pb,9b05b2c5cddf
+2026-12-31T13:26:38,transmilenio,nuevo,2026-12-31T13:25,,Banderas | IED Próspero Pinzón,efecto 4 causa 1,CA117,alerts.pb,0a23f3e32c3b
+2026-12-31T13:36:40,transmilenio,nuevo,2026-12-31T13:33,,Banderas | Br Ciudad Kennedy Smz 7,efecto 4 causa 1,CA117,alerts.pb,7cd80dec8d66
+2026-12-31T14:16:46,transmilenio,nuevo,2026-12-31T14:12,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,24005bd6a5fc
+2026-12-31T14:16:46,transmilenio,nuevo,2026-12-31T14:12,,Br. Gran Yomasa I | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,e91c61cff0c9
+2026-12-31T14:36:49,transmilenio,nuevo,2026-12-31T07:08,,Br. San Eusebio | Br. Alfonso López Michelsen,efecto 4 causa 1,H317,alerts.pb,dabee5a86221
+2026-12-31T14:36:49,transmilenio,nuevo,2026-12-31T14:35,,Br. Casablanca Sur | Br. Las Margaritas Occidental,efecto 4 causa 1,H317,alerts.pb,773f2aa043ab
+2026-12-31T14:36:49,transmilenio,retirado,,,,,,alerts.pb,c4be9a7e5eb8
+2026-12-31T14:56:51,transmilenio,nuevo,2026-12-31T14:55,,Br. Gran Yomasa I | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,69a18e89c33d
+2026-12-31T14:56:51,transmilenio,nuevo,2026-12-31T14:55,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,454998335710
+2026-12-31T17:38:09,transmilenio,nuevo,2026-12-31T15:31,,IED Arborizadora Alta | Pq Deportivo Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,541530c0971f
+2026-12-31T17:38:09,transmilenio,nuevo,2026-12-25T18:05,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,F424,alerts.pb,0165286adbf8
+2026-12-31T17:38:09,transmilenio,nuevo,2026-09-16T03:56,,IED Arborizadora Alta | Br. Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,acf7046a1c2f
+2026-12-31T17:38:09,transmilenio,nuevo,2026-09-16T03:53,,Br. Arborizadora Alta | Pq Deportivo Arborizadora Alta,efecto 4 causa 1,C154,alerts.pb,6892eca5be55
+2026-12-31T17:38:09,transmilenio,nuevo,2026-12-31T15:38,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,DA215,alerts.pb,3d1706bbd946
+2026-12-31T17:38:09,transmilenio,nuevo,2026-11-04T19:20,,Br. Muzú | Br. El Carmen,efecto 4 causa 1,C154,alerts.pb,5859ed78bd64
+2026-12-31T17:38:09,transmilenio,nuevo,2026-12-31T16:40,,Br. El Jardín | Camino de la Esperanza,efecto 4 causa 1,L328,alerts.pb,05e8a7d9f0ac
+2026-12-31T17:38:09,transmilenio,nuevo,2026-12-31T15:07,,Br. Gran Yomasa I | Br. San Felipe de Usme,efecto 4 causa 1,HH710,alerts.pb,f066fb545f16
+2026-12-31T17:38:09,transmilenio,nuevo,2026-12-31T15:07,,Desarrollo San Felipe | Br. La Cabaña,efecto 4 causa 1,HH710,alerts.pb,1850751336fc
+2026-12-31T17:38:09,transmilenio,nuevo,2026-12-02T15:51,,Br. Los Laureles | Bosa San José,efecto 4 causa 1,F424,alerts.pb,021da1138214
+2026-12-31T17:38:09,transmilenio,nuevo,2026-12-29T19:24,,Bosa San José | Br. Grancolombiano I,efecto 4 causa 1,HA600,alerts.pb,08869046142a
+2026-12-31T17:38:09,transmilenio,nuevo,2026-12-29T19:24,,C.R. Malpelo | Bosa San José,efecto 4 causa 1,HA600,alerts.pb,df461569b3a1
+2026-12-31T17:38:09,transmilenio,nuevo,2026-12-30T07:04,,Carrera 80 J Calle 75 Sur | Bosa San José,efecto 4 causa 1,L328,alerts.pb,3f5f24da7ac6
+2026-12-31T19:08:23,transmilenio,nuevo,2026-12-31T19:02,,Br. El Jardín | Br. Grancolombiano I,efecto 4 causa 1,F424,alerts.pb,66b8963db012
+2026-12-31T19:48:29,transmilenio,nuevo,2026-12-31T19:43,,Br. Casablanca Sur | Br. Las Margaritas Occidental,efecto 4 causa 1,H317,alerts.pb,7b56fa02744f
+2026-12-31T20:28:35,transmilenio,nuevo,2026-12-31T20:18,,Escuela de Caballería | Escuela Superior de Guerra,efecto 4 causa 1,T08,alerts.pb,2439740aa5c8
+2026-12-31T20:28:35,transmilenio,nuevo,2026-12-31T20:23,,Br. Chicó Norte III Sector | Br. Ginebra II,efecto 4 causa 1,DA215,alerts.pb,240fb86b02cf
+2026-12-31T20:28:35,transmilenio,nuevo,2026-12-31T20:21,,Pq. Ginebra | Br. La Castellana,efecto 4 causa 1,DA215,alerts.pb,4276804c67f7
+2026-12-31T20:28:35,transmilenio,nuevo,2026-12-31T20:22,,Br. Chicó Norte III Sector | Br. Ginebra II,efecto 4 causa 1,DA215,alerts.pb,9a4e1b19420f
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T05:08,,CED Gimnasio Sabio Caldas | Br. Potosí,efecto 4 causa 1,F423,alerts.pb,961972c182c0
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T05:08,,Br. Potosí | Br. Arborizadora Alta,efecto 4 causa 1,F423,alerts.pb,67a2e9e84428
+2027-01-01T12:16:19,transmilenio,nuevo,2026-12-31T07:08,,Br. San Eusebio | Br. Alfonso López Michelsen,efecto 4 causa 1,H317,alerts.pb,0878c403e8f9
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T05:39,,Pq Santa Rosa | Br. Niza (Humedal Córdoba),efecto 4 causa 1,13-5,alerts.pb,66859572a4a4
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T05:38,,Club Los Lagartos | Br. Potosí,efecto 4 causa 1,13-5,alerts.pb,348a66613ed4
+2027-01-01T12:16:19,transmilenio,nuevo,2026-11-16T08:07,,Br. Andes Norte | Pq. Andes Norte,efecto 4 causa 1,C154,alerts.pb,f10f752ff52e
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T02:42,,Br. Casablanca Sur | Br. Las Margaritas Occidental,efecto 4 causa 1,H317,alerts.pb,4c130e110041
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T09:13,,Pq la Floresta | Avenida Calle 80,efecto 4 causa 1,13-5,alerts.pb,6afa184b30ba
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T04:17,,Portal Suba | Br. Tibabuyes Universal,efecto 4 causa 1,CC146,alerts.pb,34768d642f4d
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T05:37,,Br. El Retiro | Br. Santa Bibiana,efecto 4 causa 1,K305,alerts.pb,eda90be2122a
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T04:37,,Br. Torre de las Américas | Br. La Alameda,efecto 4 causa 1,F23,alerts.pb,2bdc98513502
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T06:05,,Br. Concepción Norte | Estación Virrey,efecto 4 causa 1,193B,alerts.pb,2ef0f5d12e28
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T07:20,,Albear de Suba | ETB Tibabuyes,efecto 4 causa 1,19-2,alerts.pb,7b0133fa7cc7
+2027-01-01T12:16:19,transmilenio,nuevo,2027-01-01T04:25,,Br. La Gaitana | Portal Suba,efecto 4 causa 1,CC146,alerts.pb,62c175845252
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,6892eca5be55
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,df461569b3a1
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,7cd80dec8d66
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,bb731b5894eb
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,0a23f3e32c3b
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,24005bd6a5fc
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,dabee5a86221
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,69a18e89c33d
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,08869046142a
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,454998335710
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,ee2902d4fd95
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,93f15088a0e0
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,2439740aa5c8
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,541530c0971f
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,3f5f24da7ac6
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,240fb86b02cf
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,7b56fa02744f
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,0165286adbf8
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,58b3d3df6dcf
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,bfa687b6d069
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,acf7046a1c2f
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,773f2aa043ab
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,7f413f4382f0
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,e91c61cff0c9
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,5859ed78bd64
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,f066fb545f16
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,1850751336fc
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,66b8963db012
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,4276804c67f7
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,3d1706bbd946
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,d45b7b561e95
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,26d17f716c38
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,80da8e80dfc4
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,021da1138214
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,5b82050396f4
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,b04939345499
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,05e8a7d9f0ac
+2027-01-01T12:16:19,transmilenio,retirado,,,,,,alerts.pb,9a4e1b19420f
+2027-01-01T13:48:55,transmilenio,nuevo,2027-01-01T02:42,,Br. Casablanca Sur | Br. Las Margaritas Occidental,efecto 4 causa 1,H317,alerts.pb,a856b4a18648
+2027-01-01T13:48:55,transmilenio,retirado,,,,,,alerts.pb,4c130e110041
+2027-01-01T17:49:41,transmilenio,nuevo,2027-01-01T17:17,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,DA215,alerts.pb,7d285b55a442
+2027-01-01T18:09:44,transmilenio,nuevo,2026-12-25T18:05,,Hogar Luis Amigó | Br. El Carmen,efecto 4 causa 1,F424,alerts.pb,9ffd1e3e2354
+2027-01-01T18:59:51,transmilenio,nuevo,2026-11-04T19:20,,Br. Muzú | Br. El Carmen,efecto 4 causa 1,C154,alerts.pb,fa80caf38cb2
+2027-01-01T19:09:53,transmilenio,nuevo,2026-12-30T15:51,,Hsp. del Sur Britalia | Pq. Villa Anita,efecto 4 causa 1,GK542,alerts.pb,0fd9bb19051b
+2027-01-01T19:09:53,transmilenio,nuevo,2027-01-01T19:00,,IED Britalia | Br. Catalina,efecto 4 causa 1,GK542,alerts.pb,409537c05823
+2027-01-01T19:29:56,transmilenio,nuevo,2027-01-01T19:22,,Br. Bilbao II Sector,efecto 4 causa 1,CB100,alerts.pb,a9e78b31657c
