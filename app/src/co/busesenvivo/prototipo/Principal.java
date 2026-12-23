@@ -32,6 +32,7 @@ import org.json.JSONObject;
 public class Principal extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     static final String VIVO = "https://gtfs.transmilenio.gov.co/";
+    static final String RECARGA = "https://redrecarga.tullaveplus.gov.co/puntos/";
     private static final String MAPA = "https://tile.openstreetmap.org/";
     private static final String INTERFAZ = "https://raw.githubusercontent.com/blackhooper/buses-en-vivo/main/web/";
     static final String AGENTE = "BusesEnVivoPrototipo/1.0 (Android)";
@@ -153,6 +154,8 @@ public class Principal extends Activity {
         if (!HOST.equals(u.getHost())) return error(403, "Bloqueado");
         String ruta = u.getPath().substring(1);
         if (ruta.matches("vivo/(positions|alerts|tripupdates)\\.pb")) return traer(VIVO + ruta.substring(5), "application/x-protobuf", false);
+        // Página pública de TuLlave. Va como texto para que nunca se abra como página dentro de la app.
+        if (ruta.equals("vivo/recarga.html")) return traer(RECARGA, "text/plain", false);
         if (ruta.matches("tiles/\\d+/\\d+/\\d+\\.png")) return traer(MAPA + ruta.substring(6), "image/png", true);
         try {
             if (ruta.equals("app/buscar")) return json(interfaz.buscar());

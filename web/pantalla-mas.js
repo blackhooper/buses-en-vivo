@@ -2,7 +2,9 @@
 const Mas = (() => {
   const el = id => document.getElementById(id);
   const TEMAS = { claro: 'Claro', oscuro: 'Oscuro', noche: 'Oscuro de noche', celular: 'Como el celular' };
-  const TIENDAS = 'Aquí solo salen las taquillas de las estaciones. También recargan muchas tiendas, papelerías y droguerías, pero todavía no están en este mapa.';
+  const notaTiendas = () => { const r = Tiendas.resumen(); return r ? `${r.ubicadas.toLocaleString('es-CO')} tiendas y cajeros de los ${r.total.toLocaleString('es-CO')} que publica TuLlave. Los demás tienen direcciones que no pude ubicar. Lista leída el ${new Date(r.leida).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'También recargan miles de tiendas, papelerías y droguerías.'; };
+  /** "09:24-18:02" → "9:24 a. m. a 6:02 p. m." */
+  const horas = h => h ? h.split('-').map(x => { const [a, b] = x.split(':'); return Viaje.reloj((+a * 60 + +b) * 6); }).join(' a ') : 'Sin servicio';
   let datos, clase = 'recarga', cerca = null, cuantos = 6, conGps = false, mensaje = '';
   const pesos = n => '$' + n.toLocaleString('es-CO');
   const dia = s => new Date(s + 'T12:00:00Z').toLocaleDateString('es-CO', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
@@ -19,12 +21,14 @@ const Mas = (() => {
     const e = base.estaciones.findIndex(x => x[3] === id), p = e < 0 ? base.paradas.findIndex(x => x[5] === id) : -1, s = e < 0 ? base.paradas[p] : base.estaciones[e];
     return s && { nombre: s[0] === 'Cable portal tunal' ? 'Portal Tunal (TransMiCable)' : s[0], lat: s[1], lon: s[2], lugar: e < 0 ? { parada: p } : { estacion: e } };
   }
+  const tipoHoy = () => Mapa.tipoDia(Viaje.bogota().slice(0, 10));
   const cupos = b => `${b[1].toLocaleString('es-CO')} cupos${b[2] ? ` (${b[2]})` : ''}`;
   function sitios() {
     if (clase === 'banos') return datos.banos.lista.map(b => [sitioDe(b[0]), datos.banos.horarios[b[1]]]);
     if (clase === 'bicis') return datos.bicis.lista.map(b => [sitioDe(b[0]), cupos(b)]);
     const usadas = new Set(base.paradas.map(s => s[4]));
-    return base.estaciones.map((e, i) => [usadas.has(i) && sitioDe(e[3]), 'Taquilla de la estación']);
+    const i = tipoHoy();
+    return [...base.estaciones.map((e, i) => [usadas.has(i) && sitioDe(e[3]), 'Taquilla de la estación']), ...Tiendas.puntos().map(p => [p, `${p.direccion} · Hoy: ${p.horas[i] ? horas(p.horas[i]) : 'sin servicio'}`])];
   }
   const metros = (a, b) => mapa.distance([a.lat, a.lon], [b.lat, b.lon]);
   const distancia = m => m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} km`;
@@ -62,10 +66,10 @@ const Mas = (() => {
     n.push(aviso(cerca ? `Los más cercanos a ${cerca.nombre}, en línea recta.` : 'En orden alfabético. Elige desde dónde buscar para ver los más cercanos.'));
     for (const { p, d, m } of s.slice(0, cuantos)) {
       const b = nodo('button', 'paso servicio'), tx = nodo('span', 'txt', p.nombre); tx.append(nodo('small', '', d));
-      b.append(tx, nodo('span', 'cuando', cerca ? distancia(m) : '')); b.onclick = () => Mapa.abrir(p.lugar); n.push(b);
+      b.append(tx, nodo('span', 'cuando', cerca ? distancia(m) : '')); b.onclick = () => p.tienda ? Mapa.tienda(p) : Mapa.abrir(p.lugar); n.push(b);
     }
     if (s.length > cuantos) { const b = nodo('button', 'fila', `Ver más (${s.length - cuantos})`); b.onclick = () => { cuantos += 20; pantalla(); }; n.push(b); }
-    if (clase === 'recarga') n.push(aviso(TIENDAS), enlace('Ver las tiendas en la página de TuLlave', r.puntos));
+    if (clase === 'recarga') n.push(aviso(notaTiendas()), enlace('Ver las tiendas en la página de TuLlave', r.puntos));
     else {
       const f = datos[clase];
       if (clase === 'bicis') n.push(aviso('Gratis, en el horario de la estación. Lleva tu cédula y la tarjeta de propiedad de la bici. Los cupos son el total, no los que hay libres ahora, y son de octubre de 2024.'));
@@ -78,13 +82,13 @@ const Mas = (() => {
   }
 
   return {
-    pantalla, tema, opciones, distancia,
+    pantalla, tema, opciones, distancia, horas,
     /** Lo que se dibuja en el mapa para una clase de servicio. */
     puntos(k) {
       const antes = clase; clase = k; const lista = sitios().filter(x => x[0]).map(([p, detalle]) => ({ ...p, detalle })); clase = antes;
-      return { lista, nota: k === 'recarga' ? TIENDAS : `TransMilenio actualizó esta lista el ${dia(datos[k].fecha)}.`, enlace: k === 'recarga' ? enlace('Ver las tiendas en la página de TuLlave', datos.recarga.puntos) : enlace('Ver la lista oficial', datos[k].fuente) };
+      return { lista, nota: k === 'recarga' ? notaTiendas() : `TransMilenio actualizó esta lista el ${dia(datos[k].fecha)}.`, enlace: k === 'recarga' ? enlace('Ver las tiendas en la página de TuLlave', datos.recarga.puntos) : enlace('Ver la lista oficial', datos[k].fuente) };
     }, valorPasaje: () => ({ valor: datos.tarifa.pasaje, vieja: vieja(), ano: datos.tarifa.desde.slice(0, 4) }),
-    iniciar(d) { datos = d; tema(); setInterval(tema, 60000); },
+    iniciar(d) { datos = d; if (leer('tiendas', null)) Tiendas.cargar().catch(() => {}); tema(); setInterval(tema, 60000); },
     conUbicacion(si) { conGps = si; if (modo === 'mas') pantalla(); },
     /** Servicios de una estación o parada, por sus códigos oficiales. */
     en(ids) {

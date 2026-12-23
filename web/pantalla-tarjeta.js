@@ -85,7 +85,7 @@ const Tarjeta = (() => {
       n.push(boton('Leer otra tarjeta', empezar, 'principal claro'));
     } else {
       if (falla) n.push(nodo('p', 'aviso ojo', falla.texto));
-      if (!e) n.push(nodo('p', '', 'Para leer el saldo necesitas el instalador 1.0.'));
+      if (!e) n.push(nodo('p', '', 'Para leer el saldo necesitas el instalador 1.2.'));
       else if (e.nfc === 'no') n.push(nodo('p', '', 'Este celular no tiene NFC, así que no puede leer la tarjeta. Puedes guardar el número para recargarla.'));
       else if (e.nfc === 'apagado') n.push(nodo('p', '', 'El NFC está apagado. Enciéndelo y vuelve aquí.'), boton('Abrir los ajustes de NFC', () => Nativo.pedir('abrir', { q: 'nfc' })), boton('Ya lo encendí', empezar, 'principal claro'));
       else n.push(nodo('p', '', 'Sirve para la TuLlave verde y la roja. La app solo lee: no puede cobrar ni cambiar nada en la tarjeta.'), boton('Leer mi tarjeta', empezar));
