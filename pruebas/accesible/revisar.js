@@ -15,6 +15,7 @@ const PRUEBAS = [
   ['Viaje por voz, de principio a fin', 'por-voz.js', web],
   ['Pasos del viaje: nada repetido y ruta sin tapar', 'detalle.js', web, fotos + '/detalle'],
   ['Mi ubicación en los mapas y aviso del transbordo', 'mi-lugar.js', web, fotos + '/lugar'],
+  ['Volver al viaje en curso, aunque la app se haya cerrado', 'viaje-en-curso.js', web, fotos + '/curso'],
   ['Tiquete de viaje: preguntar, medir, imagen y compartir', 'tiquete.js', web, fotos + '/tiquete']
 ];
 const correr = ([nombre, guion, ...args]) => new Promise(listo => {

@@ -231,7 +231,7 @@ const Viaje = (() => {
   /** Bus de la última hora de la ruta que ningún dato en vivo confirma, saliendo ahora. */
   const dudoso = x => !cuando && x && x.ultimo - x.b.sale <= 360 && x.b.falta === undefined && !(alDia() && familia(rutaDe(x.b)[0]).some(id => deRuta(id).length));
   const PRONTO = 180; // 30 minutos
-  const diaDe = () => (cuando ? cuando.fecha : bogota()).slice(0, 10), sinDoble = s => s.replace(/m\.\./g, 'm.');
+  const diaDe = () => (cuando ? cuando.fecha : enCurso && elegida === enCurso.o ? enCurso.fecha : bogota()).slice(0, 10), sinDoble = s => s.replace(/m\.\./g, 'm.');
   /** Aviso de último bus del viaje, o null. */
   function alertaViaje(o, lim) {
     const duda = lim.find(dudoso); if (duda) return alerta(`Puede que el ${letreroDe(duda.b)} ya no pase.`, sinDoble(`El último está programado a las ${reloj(duda.ultimo)}.`));
@@ -252,7 +252,7 @@ const Viaje = (() => {
     for (const [k, t] of FILTROS) { const b = nodo('button', '', t); b.setAttribute('aria-pressed', k === servicio); b.onclick = () => k !== servicio && ponerServicio(k); d.append(b); }
     return d;
   }
-  const duraDe = o => resultado.conVivo && o.total !== undefined ? o.total : o.llega - o.sale;
+  const duraDe = o => (!resultado || resultado.conVivo) && o.total !== undefined ? o.total : o.llega - o.sale;
   /** Con un filtro puesto, mira si combinando se llega bastante antes. */
   function comparar(pedir, mio) {
     if (servicio === 'todos' || !resultado.opciones.length) return;
@@ -307,15 +307,35 @@ const Viaje = (() => {
   }
   const margen = () => ({ paddingTopLeft: [30, document.querySelector('header').offsetHeight + 30], paddingBottomRight: [66, el('viaje').offsetHeight + 30], maxZoom: 16 });
 
+  // El viaje que el celular está acompañando: se guarda para volver a sus mismos buses y horas, aunque la app se haya cerrado. Se borra al terminar.
+  let enCurso = null; const nombreDe = (o, hasta) => claveDe(o) + '|' + corto(hasta);
+  function recordar(clave, v) {
+    v = v || elegida && { o: elegida, desde: puntos.desde, hasta: puntos.hasta, fecha: diaDe() }; if (!v || !v.desde || nombreDe(v.o, v.hasta) !== clave) return;
+    enCurso = { clave, o: v.o, desde: v.desde, hasta: v.hasta, fecha: v.fecha, datos: base.fecha, hora: Date.now() }; guardar('viajeEnCurso', enCurso);
+  }
+  function activo() {
+    const g = enCurso || leer('viajeEnCurso', null), a = Acompanar.actual(); if (!g) return null;
+    if (a && a.clave === g.clave && g.datos === base.fecha) return enCurso = g;
+    if (Nativo.estado && Date.now() - g.hora > 60000) { enCurso = null; guardar('viajeEnCurso', null); } return null; // recién activado, el celular todavía no lo cuenta
+  }
+  /** Vuelve al viaje en curso. false si no hay. */
+  function abrirActivo() {
+    const g = activo(); if (!g) return false; guardar('ubicado', true); // para avisar ya dio el permiso: se ve en el mapa
+    if (elegida !== g.o) { buscandome = 0; cuando = null; puntos = { desde: g.desde, hasta: g.hasta }; resultado = mostradas = null; elegida = g.o; campo('desde'); campo('hasta'); textoCuando(); }
+    modo === 'viaje' ? detalleViaje(elegida) : cambiarModo('viaje'); return true;
+  }
+  /** Ya casi empieza, o es el que está en curso, aunque vaya atrasado. */
+  function esAhora(o, cero) { const g = activo(), ahora = Date.now(); return !!g && g.clave === nombreDe(o, puntos.hasta) || cero + o.sale * 1e4 - ahora <= 90 * 60000 && cero + o.llega * 1e4 >= ahora; }
+
   /** Botón "Avísame al llegar", solo para un viaje que ya casi empieza. */
   function acompanar(o) {
-    const dia = diaDe(), cero = Date.parse(dia + 'T00:00:00-05:00'), ahora = Date.now();
-    if (!Acompanar.puede() || cero + o.sale * 1e4 - ahora > 90 * 60000 || cero + o.llega * 1e4 < ahora) return [];
+    const dia = diaDe(), cero = Date.parse(dia + 'T00:00:00-05:00');
+    if (!Acompanar.puede() || !esAhora(o, cero)) return [];
     return [Acompanar.nodo(claveDe(o) + '|' + corto(puntos.hasta), () => armarSeguimiento(o, { plan, base, decodificar, cero, fecha: dia, lugar: sitio, letrero: letreroDe, destino: corto(puntos.hasta) }), o.buses.length - 1)];
   }
   /** "Tiquete de viaje", en los mismos viajes que "Avísame al llegar". */
   function tiquete(o) {
-    const dia = diaDe(), cero = Date.parse(dia + 'T00:00:00-05:00'), ahora = Date.now(); if (cero + o.sale * 1e4 - ahora > 90 * 60000 || cero + o.llega * 1e4 < ahora) return [];
+    const dia = diaDe(), cero = Date.parse(dia + 'T00:00:00-05:00'); if (!esAhora(o, cero)) return [];
     return MiTiquete.fila(o, claveDe(o) + '|' + corto(puntos.hasta), () => armarSeguimiento(o, { plan, base, decodificar, cero, fecha: dia, lugar: sitio, letrero: letreroDe, destino: corto(puntos.hasta) }), { ...puntos.hasta });
   }
   /** Botón para hacer el viaje paso a paso y con voz. */
@@ -328,7 +348,7 @@ const Viaje = (() => {
   function detalleViaje(o) {
     elegida = o; capa.clearLayers();
     const h = el('viaje'), cab = nodo('div', 'cabviaje'), volver = nodo('button', '', 'Ver opciones'), linea_ = nodo('div', 'linea-viaje'), lim = plan.limites(o, diaDe()), fin = alertaViaje(o, lim), uno = terminaAlBajar(o);
-    cab.append(nodo('span', 'dura', minutos(duraDe(o))), volver); volver.onclick = () => { mostradas = null; opciones(); };
+    cab.append(nodo('span', 'dura', minutos(duraDe(o))), volver); volver.onclick = () => { mostradas = null; resultado ? opciones() : calcular(); };
     const todo = [], S = i => [base.paradas[i][1], base.paradas[i][2]];
     const renglon = (texto, hora) => { const d = nodo('div', 'renglon'), t = nodo('span'); t.append(...[].concat(texto)); d.append(t, nodo('time', '', hora)); return d; };
     const frase = (antes, fuerte, despues = '') => { const d = nodo('div'); d.append(antes, nodo('b', '', fuerte), despues); return d; };
@@ -425,16 +445,17 @@ const Viaje = (() => {
     rutas: () => new Set(elegida ? elegida.buses.map(b => rutaDe(b)[0]) : []),
     /** El relojito es uno solo: está en el inicio o en el viaje, según dónde se esté. */
     ponerReloj() { const r = el('reloj'), en = el(modo === 'viaje' ? 'relojViaje' : 'destino'); if (r.parentNode !== en) en.append(r); if (modo === 'inicio' && cuando && cuando.fecha < bogota()) cuando = null; textoCuando(); },
-    hayViaje: () => !!elegida,
+    hayViaje: () => !!elegida, recordar, activo, abrirActivo,
     mostrar() {
-      capa.addTo(mapa); if (!resultado) { if (puntos.desde && puntos.hasta) calcular(); return; }
+      capa.addTo(mapa); if (elegida && enCurso && elegida === enCurso.o && activo()) return detalleViaje(elegida);
+      if (!resultado) { if (puntos.desde && puntos.hasta) calcular(); return; }
       if (!cuando && Date.now() - calculado > 6e5) return calcular(); // lo de hace rato ya no sirve para salir ahora
       elegida ? detalleViaje(elegida) : opciones();
     },
     ocultar() { capa.remove(); el('viaje').hidden = true; turno++; if (buscandome) { buscandome = 0; campo('desde'); } },
     atras() {
       if (!el('mira').hidden) { apuntar(false); return true; }
-      if (elegida && el('datos').hidden) { opciones(); return true; }
+      if (elegida && resultado && el('datos').hidden) { opciones(); return true; }
       return false;
     }
   };

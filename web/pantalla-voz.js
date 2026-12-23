@@ -115,7 +115,7 @@ const PorVoz = (() => {
       if (v !== mio) return; const k = dice.length; if (k < v.o.buses.length) { dice.push(voz.dice(v.o, v.hasta, v.fecha, k)); return setTimeout(uno, 30); }
       const j = armarSeguimiento(v.o, { plan, base, decodificar, cero: Date.parse(v.fecha + 'T00:00:00-05:00'), fecha: v.fecha, lugar: Viaje.sitio, letrero: Viaje.letreroDe, destino: v.destino }); j.tramos.forEach((t, i) => { t.dice = dice[i]; });
       v.titulos = j.tramos.map(t => [`Toma ${t.bus} en ${t.sube}${t.donde && `, ${t.donde}`}`, `Te bajas en ${t.baja}`, `Bájate en ${t.baja}`]); recordar(); // así dice el celular por dónde va: Seguidor.titulo()
-      Acompanar.empezar(v.clave, { ...j, sigue: !!sigue, guia: { voz: 'siempre', veces: 2, golpes: { alistate: [0, ...VIBRA.ojo], bajate: [0, ...VIBRA.baja], pasaste: [0, ...VIBRA.cambio] } } }, recibio);
+      Acompanar.empezar(v.clave, { ...j, sigue: !!sigue, guia: { voz: 'siempre', veces: 2, golpes: { alistate: [0, ...VIBRA.ojo], bajate: [0, ...VIBRA.baja], pasaste: [0, ...VIBRA.cambio] } } }, recibio, { o: v.o, desde: v.desde, hasta: v.hasta, fecha: v.fecha });
     };
     setTimeout(uno, 400);
   }

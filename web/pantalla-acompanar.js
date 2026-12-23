@@ -11,12 +11,13 @@ const Acompanar = (() => {
   const conTransbordos = d => d.guia ? d : { ...d, tramos: d.tramos.map((t, k) => d.tramos[k + 1] ? { ...t, baja: `${t.baja}, transbordo al ${d.tramos[k + 1].bus}` } : t) };
   const completo = datos => ({ clave, ...conTransbordos(datos), ...MiTiquete.extra(clave, datos) });
   const cuando = () => cambios > 1 ? 'Avísame en los transbordos y al llegar' : cambios ? 'Avísame en el transbordo y al llegar' : 'Avísame al llegar';
-  function empezar() { falla = ''; nuevo = true; contar = null; Nativo.pedir('viaje/seguir', { d: JSON.stringify(completo(armar())) }).catch(() => { falla = 'no'; pintar(); }); }
+  function empezar() { Viaje.recordar(clave); falla = ''; nuevo = true; contar = null; Nativo.pedir('viaje/seguir', { d: JSON.stringify(completo(armar())) }).catch(() => { falla = 'no'; pintar(); }); }
   function pintar() {
     if (!caja) return; const v = actual(), n = [];
     if (!v && !armar && caja.isConnected) { caja = null; Inicio.pintar(); return; }
     if (v && (v.clave === clave || !armar)) {
-      const t = nodo('span'); t.append(nodo('b', '', v.titulo), nodo('small', '', v.texto)); n.push(t, boton('Terminar', terminar));
+      const abre = !armar && Viaje.activo(), t = nodo(abre ? 'button' : 'span', abre ? 'abre' : ''); t.append(nodo('b', '', v.titulo), nodo('small', '', v.texto)); if (abre) { t.append(nodo('span', '', 'Ver en el mapa')); t.onclick = Viaje.abrirActivo; }
+      n.push(t, boton('Terminar', terminar));
       if (v.clave === clave && nuevo) n.push(nodo('small', 'todo', 'Puedes apagar la pantalla o usar otra app. El celular suena y vibra antes de cada transbordo y al llegar.'));
     } else if (armar) {
       n.push(boton(cuando(), empezar, 'principal'));
@@ -34,7 +35,7 @@ const Acompanar = (() => {
     /** Botón o estado para un viaje. arma: función que devuelve lo que necesita el celular; null si ya no aplica. transbordos: cuántos tiene. */
     nodo(clave_, arma, transbordos = 0) { cambios = transbordos; if (clave !== clave_) { falla = ''; nuevo = false; } clave = clave_; armar = arma; caja = nodo('div', 'acompanar'); pintar(); return caja; },
     /** Empieza o cambia un viaje con las frases que se van a oír. datos: lo mismo que arma(), con guia y dice. al(falla): '' si el celular pudo, o qué le falta: ubicacion, avisos, gps o no. */
-    empezar(clave_, datos, al) { clave = clave_; falla = ''; nuevo = true; contar = al; return Nativo.pedir('viaje/seguir', { d: JSON.stringify(completo(datos)) }).catch(() => al('no')); },
+    empezar(clave_, datos, al, viaje) { clave = clave_; Viaje.recordar(clave_, viaje); falla = ''; nuevo = true; contar = al; return Nativo.pedir('viaje/seguir', { d: JSON.stringify(completo(datos)) }).catch(() => al('no')); },
     actual, terminar
   };
 })();

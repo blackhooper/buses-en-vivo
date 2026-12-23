@@ -352,7 +352,7 @@ function irA(que) {
   else if (que === 'tarjeta') { cambiarModo('inicio'); Tarjeta.abrir('recargar'); }
   else if (/^fav\//.test(que)) { cambiarModo('inicio'); Favoritos.abrirId(que.slice(4)); }
   else if (que === 'tiquete') { cambiarModo('inicio'); Nativo.revisar().then(MiTiquete.abrir); }
-  else if (que === 'viaje') cambiarModo(Viaje.hayViaje() ? 'viaje' : 'inicio');
+  else if (que === 'viaje') Nativo.revisar().then(() => Viaje.abrirActivo() || cambiarModo(Viaje.hayViaje() ? 'viaje' : 'inicio'));
   else if (/^ruta\//.test(que) && porId[que.slice(5)]) abrirRuta(porId[que.slice(5)]);
 }
 
