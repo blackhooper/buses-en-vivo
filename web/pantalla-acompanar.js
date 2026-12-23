@@ -1,0 +1,34 @@
+// "Avísame al llegar": el botón del viaje y lo que se ve mientras el celular lo acompaña. Quien avisa es la parte Android (desde el instalador 1.12).
+const Acompanar = (() => {
+  const FALLAS = {
+    ubicacion: ['Para avisarte a tiempo necesito tu ubicación precisa.', 'Dar permiso', 'ajustes'], avisos: ['Para avisarte necesito permiso de mandar notificaciones.', 'Dar permiso', 'ajustes'],
+    gps: ['Enciende la ubicación del celular y vuelve a tocar el botón.', 'Encender', 'gps'], no: ['No se pudo activar. Inténtalo otra vez.']
+  };
+  let caja = null, clave = '', armar = null, falla = '', nuevo = false;
+  const actual = () => Nativo.estado && Nativo.estado.viaje, boton = (t, al, c) => { const b = nodo('button', c, t); b.onclick = al; return b; };
+  const terminar = () => Nativo.pedir('viaje/terminar').then(() => setTimeout(refrescar, 300)).catch(() => {});
+  function empezar() { falla = ''; nuevo = true; Nativo.pedir('viaje/seguir', { d: JSON.stringify({ clave, ...armar() }) }).catch(() => { falla = 'no'; pintar(); }); }
+  function pintar() {
+    if (!caja) return; const v = actual(), n = [];
+    if (!v && !armar && caja.isConnected) { caja = null; Viaje.inicio(); return; }
+    if (v && (v.clave === clave || !armar)) {
+      const t = nodo('span'); t.append(nodo('b', '', v.titulo), nodo('small', '', v.texto)); n.push(t, boton('Terminar', terminar));
+      if (v.clave === clave && nuevo) n.push(nodo('small', 'todo', 'Puedes apagar la pantalla o usar otra app. El celular suena y vibra antes de cada bajada.'));
+    } else if (armar) {
+      n.push(boton('Avísame al llegar', empezar, 'principal'));
+      if (falla) { const [t, b, que] = FALLAS[falla]; n.push(nodo('small', 'todo', t)); if (b) n.push(boton(b, () => Nativo.pedir('abrir', { q: que }))); }
+    }
+    caja.className = v && (v.clave === clave || !armar) ? 'acompanar va' : 'acompanar'; caja.hidden = !n.length; caja.replaceChildren(...n);
+  }
+  function refrescar() { return Nativo.revisar().then(pintar); }
+  setInterval(() => { if (!document.hidden && actual() && caja && caja.isConnected) refrescar(); }, 4000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && caja && caja.isConnected) refrescar(); });
+  Nativo.al('viaje', o => { falla = o.falla || ''; setTimeout(refrescar, 300); });
+  return {
+    /** Se puede con este instalador. */
+    puede: () => !!Nativo.estado && 'viaje' in Nativo.estado,
+    /** Botón o estado para un viaje. arma: función que devuelve lo que necesita el celular; null si ya no aplica. */
+    nodo(clave_, arma) { if (clave !== clave_) { falla = ''; nuevo = false; } clave = clave_; armar = arma; caja = nodo('div', 'acompanar'); pintar(); return caja; },
+    actual
+  };
+})();

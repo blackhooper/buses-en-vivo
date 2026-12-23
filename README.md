@@ -21,5 +21,7 @@ App independiente para ver en el mapa los buses de TransMilenio y SITP. No es un
 - `web/licencias.txt`: licencias de datos y programas de otros.
 - `pruebas/android/NativoTest.java`: prueba la parte Android con Robolectric.
 - `pruebas/Prueba.java`: prueba las actualizaciones por aire.
+- `web/acompanar.js` y `app/src/.../Seguidor.java`: arman el viaje y deciden cuándo avisar antes de cada bajada. `pruebas/viajes_simulados.js` y `pruebas/Acompanar.java` lo miden con viajes simulados, con cortes de GPS y rutas expresas.
+- `herramientas/actualizar.py` y `.github/workflows/datos.yml`: actualizan rutas y horarios cada madrugada, con revisión previa.
 
 Datos: TRANSMILENIO S.A. Mapa: © colaboradores de OpenStreetMap. Mapa interactivo: Leaflet. Direcciones: DANE por OpenAddresses (CC BY 4.0). Lugares: Overture Maps (CDLA Permissive 2.0 y Apache 2.0). Barrios y vías: © colaboradores de OpenStreetMap (ODbL).

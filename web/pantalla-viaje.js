@@ -90,7 +90,7 @@ const Viaje = (() => {
   // Lo que se ve antes de planear: los favoritos.
   function inicio() {
     if (modo !== 'viaje' || resultado) return;
-    const n = [], grupo = (t, v, abrir) => { if (v.length) n.push(nodo('p', 'grupo', t)); return v.map(abrir); };
+    const n = Acompanar.actual() ? [Acompanar.nodo('', null)] : [], grupo = (t, v, abrir) => { if (v.length) n.push(nodo('p', 'grupo', t)); return v.map(abrir); };
     const fila = (tipo, x, txt, sub, al) => { const d = nodo('div', 'dosc'), b = nodo('button', 'fila', txt); if (sub) b.append(nodo('small', '', sub)); b.onclick = al; d.append(b, Favoritos.estrella(tipo, x, inicio)); n.push(d); };
     grupo('Tus viajes', Favoritos.lista('viaje'), v => fila('viaje', v, v.nombre, `${corto(v.desde)} a ${corto(v.hasta)}`, () => cargar(v)));
     grupo('Tus lugares y paradas', Favoritos.lista('lugar'), l => fila('lugar', l, l.nombre, l.tipo, () => l.estacion >= 0 || l.parada >= 0 ? Mapa.abrir(l) : poner('hasta', l)));
@@ -238,6 +238,12 @@ const Viaje = (() => {
   }
   const margen = () => ({ paddingTopLeft: [30, document.querySelector('header').offsetHeight + 30], paddingBottomRight: [30, el('viaje').offsetHeight + 80], maxZoom: 16 });
 
+  /** Botón "Avísame al llegar", solo para un viaje que ya casi empieza. */
+  function acompanar(o) {
+    const dia = diaDe(), cero = Date.parse(dia + 'T00:00:00-05:00'), ahora = Date.now();
+    if (!Acompanar.puede() || cero + o.sale * 1e4 - ahora > 90 * 60000 || cero + o.llega * 1e4 < ahora) return [];
+    return [Acompanar.nodo(claveDe(o) + '|' + corto(puntos.hasta), () => armarSeguimiento(o, { plan, base, decodificar, cero, fecha: dia, lugar: sitio, letrero: letreroDe, destino: corto(puntos.hasta) }))];
+  }
   function detalleViaje(o) {
     elegida = o; capa.clearLayers();
     const h = el('viaje'), cab = nodo('div', 'cabviaje'), volver = nodo('button', '', 'Ver opciones'), linea_ = nodo('div', 'linea-viaje'), lim = plan.limites(o, diaDe()), fin = alertaViaje(o, lim);
@@ -273,7 +279,7 @@ const Viaje = (() => {
     if (u >= 3) { punto('pie', camina(u)); aPie(S(ult.baja), destino); }
     const pagos = 1 + o.buses.filter((b, k) => k && !mismaEstacion(o.buses[k - 1].baja, b.sube)).length;
     punto('meta', renglon(nodo('b', '', `Llegas a ${corto(puntos.hasta)}`), reloj(o.llega)), nodo('small', '', Mas.pasaje(o.buses.length, pagos, ult.sale - o.buses[0].sale)));
-    const nodos = [cab, clase(o), barra(o), ...(fin ? [fin] : []), ...Avisos.nodos([...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))]), linea_];
+    const nodos = [cab, clase(o), barra(o), ...acompanar(o), ...(fin ? [fin] : []), ...Avisos.nodos([...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))]), linea_];
     for (const k of ['desde', 'hasta']) marca(puntos[k], k);
     h.replaceChildren(...nodos); abrirHoja(); mapa.fitBounds(todo, margen()); pintar();
   }

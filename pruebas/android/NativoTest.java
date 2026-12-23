@@ -71,4 +71,37 @@ public class NativoTest {
     assertEquals("window.alNativo && alNativo({\"tipo\":\"abrir\",\"que\":\"ruta\\/14089\"})", Shadows.shadowOf(w).getLastEvaluatedJavascript());
     m.invoke(p, new Intent(Intent.ACTION_VIEW, Uri.parse("busesenvivo:ruta/1');alert(1"))); assertTrue(Shadows.shadowOf(w).getLastEvaluatedJavascript().contains("14089"));
   }
+
+  static final double LAT = 4.6, LON = -74.1;
+  /** Un bus de 6 km al norte en 15 minutos, con parada cada kilómetro. */
+  String viajeFalso(long sale) { StringBuilder p = new StringBuilder(), q = new StringBuilder(); for (int i = 0; i <= 6; i++) { p.append(i > 0 ? "," : "").append("[" + (LAT + i * .00904) + "," + LON + "," + i * 150 + "]"); q.append(i > 0 ? "," : "").append(i); }
+    return "{\"clave\":\"x\",\"destino\":\"Casa\",\"tramos\":[{\"bus\":\"B46\",\"sube\":\"Terreros\",\"donde\":\"vagón 1\",\"baja\":\"Calle 100\",\"sale\":" + sale + ",\"dura\":900,\"pie\":0,\"puntos\":[" + p + "],\"paradas\":[" + q + "]}]}"; }
+  android.location.Location en(double km, long ms) { android.location.Location l = new android.location.Location("gps"); l.setLatitude(LAT + km * .00904); l.setLongitude(LON); l.setAccuracy(10); l.setTime(ms); l.setElapsedRealtimeNanos(android.os.SystemClock.elapsedRealtimeNanos()); return l; }
+  void pasan(long ms) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(ms)); Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); }
+  @Test public void acompana() throws Exception {
+    Principal p = Robolectric.buildActivity(Principal.class).setup().get(); ShadowApplication app = Shadows.shadowOf(p.getApplication()); WebView w = (WebView) ((android.view.ViewGroup) p.findViewById(android.R.id.content)).getChildAt(0);
+    String d = "app/viaje/seguir?d=" + Uri.encode(viajeFalso(System.currentTimeMillis()));
+    assertTrue(pide(p, "app/viaje/seguir?d=x").startsWith("400")); assertTrue(pide(p, "app/viaje/seguir?d=" + Uri.encode("{\"destino\":\"a\",\"tramos\":[]}")).startsWith("400"));
+    assertTrue(pide(p, d).startsWith("0 ")); assertEquals("pide todos los permisos juntos", 3, Shadows.shadowOf(p).getLastRequestedPermission().requestedPermissions.length); assertNull(app.getNextStartedService());
+    p.onRequestPermissionsResult(3, new String[0], new int[0]); Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); assertTrue(Shadows.shadowOf(w).getLastEvaluatedJavascript().contains("\"falla\":\"ubicacion\""));
+    app.grantPermissions("android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.POST_NOTIFICATIONS");
+    android.location.LocationManager lm = (android.location.LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+    Shadows.shadowOf(lm).setProviderEnabled("gps", false); pide(p, d); assertTrue(Shadows.shadowOf(w).getLastEvaluatedJavascript().contains("\"falla\":\"gps\"")); assertNull(app.getNextStartedService());
+    Shadows.shadowOf(lm).setProviderEnabled("gps", true); pide(p, d); assertTrue(Shadows.shadowOf(w).getLastEvaluatedJavascript().contains("\"falla\":null"));
+    Intent i = app.getNextStartedService(); assertEquals(Viajero.class.getName(), i.getComponent().getClassName());
+    org.robolectric.android.controller.ServiceController<Viajero> k = Robolectric.buildService(Viajero.class, i).create().startCommand(0, 1); Viajero v = k.get();
+    assertEquals(android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION, v.getForegroundServiceType()); assertFalse(Shadows.shadowOf(lm).getRequestLocationUpdateListeners().isEmpty());
+    Notification f = Shadows.shadowOf(v).getLastForegroundNotification(); assertEquals("Toma B46 en Terreros, vagón 1", f.extras.getString("android.title")); assertEquals("Terminar", f.actions[0].title.toString()); assertTrue((f.flags & Notification.FLAG_ONGOING_EVENT) != 0);
+    assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld()); assertTrue(pide(p, "app/estado").contains("Toma B46"));
+    long t = System.currentTimeMillis(); ShadowVibrator vib = Shadows.shadowOf((android.os.Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE));
+    List<String> vistos = new ArrayList<>(); double km = 0;
+    for (; km < 5.99; km += .0667) { v.llego(en(km, 0)); pasan(10000); Notification a = Shadows.shadowOf(n).getNotification(21); String x = a == null ? "" : a.extras.getString("android.title"); if (!x.isEmpty() && (vistos.isEmpty() || !vistos.get(vistos.size() - 1).startsWith(x))) { vistos.add(x + " @" + String.format("%.1f", km)); assertTrue("vibra", vib.isVibrating() || vib.getPattern() != null); assertEquals("llegada", a.getChannelId()); } }
+    System.out.println("AVISOS " + vistos); assertEquals(2, vistos.size()); assertTrue(vistos.get(0).startsWith("Alístate: te bajas en Calle 100")); assertTrue(vistos.get(1).startsWith("Bájate en Calle 100"));
+    for (int j = 0; j < 30 && !Shadows.shadowOf(v).isStoppedBySelf(); j++) { v.llego(en(6, 0)); pasan(10000); }
+    assertTrue("se apaga solo", Shadows.shadowOf(v).isStoppedBySelf()); k.destroy(); assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld()); assertTrue(Shadows.shadowOf(lm).getRequestLocationUpdateListeners().isEmpty()); assertTrue(pide(p, "app/estado").contains("\"viaje\":null"));
+    // Android lo cierra a mitad del viaje y lo vuelve a abrir sin decirle nada: sigue donde iba.
+    Viajero.empezar(c, viajeFalso(System.currentTimeMillis())); Viajero v1 = Robolectric.buildService(Viajero.class).create().startCommand(0, 1).get(); for (km = 0; km < 3; km += .0667) { v1.llego(en(km, 0)); pasan(10000); }
+    Viajero v2 = Robolectric.buildService(Viajero.class, null).create().get(); v2.onStartCommand(null, 0, 2); assertTrue(pide(p, "app/estado").contains("Te bajas en Calle 100"));
+    v2.onStartCommand(new Intent().setAction("terminar"), 0, 3); assertTrue(Shadows.shadowOf(v2).isStoppedBySelf()); v2.onDestroy(); v1.onDestroy();
+  }
 }

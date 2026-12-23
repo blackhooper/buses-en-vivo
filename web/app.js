@@ -277,6 +277,7 @@ setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else if (!
 /** Lo que se tocó en una notificación o en el widget. */
 function irA(que) {
   if (que === 'avisos') cambiarModo('avisos');
+  else if (que === 'viaje') cambiarModo('viaje');
   else if (/^ruta\//.test(que) && porId[que.slice(5)]) { ruta = porId[que.slice(5)]; cambiarModo('rutas'); }
 }
 
@@ -299,7 +300,7 @@ Promise.all(['rutas.json', 'viajes.json', 'servicios.json', 'futuras.json', 'acc
   const plan = crearPlaneador(base, horarios);
   Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan, accesos); Mapa.iniciar(plan, futuras);
   cambiarModo(modo);
-  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { Avisos.seguir(); if (modo === 'mas') Mas.pantalla(); });
+  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { Avisos.seguir(); if (modo === 'mas') Mas.pantalla(); if (Acompanar.actual()) Viaje.inicio(); });
   consultar();
   fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; });
   fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); Mas.conUbicacion(nativo >= 3); $('cerca').hidden = nativo < 3; }).catch(() => {}).then(buscarVersion);

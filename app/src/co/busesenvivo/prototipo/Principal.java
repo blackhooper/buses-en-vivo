@@ -6,6 +6,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.net.http.HttpResponseCache;
 import android.os.Build;
@@ -24,7 +25,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -82,11 +85,11 @@ public class Principal extends Activity {
         web.loadUrl("https://" + HOST + "/index.html" + destino(getIntent()));
     }
 
-    /** Lo que se tocó en una notificación o en el widget: "#avisos" o "#ruta/123". */
+    /** Lo que se tocó en una notificación o en el widget: "#avisos", "#viaje" o "#ruta/123". */
     private static String destino(Intent i) {
         Uri u = i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0 ? null : i.getData();
         String q = u == null ? null : u.getSchemeSpecificPart();
-        return q != null && q.matches("avisos|ruta/\\w{1,20}") ? "#" + q : "";
+        return q != null && q.matches("avisos|viaje|ruta/\\w{1,20}") ? "#" + q : "";
     }
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
@@ -104,7 +107,7 @@ public class Principal extends Activity {
     }
     private String estado() throws JSONException {
         JSONObject v = new JSONObject().put("revisado", Vigia.guardado(this).getLong("revisado", 0)).put("bytes", Vigia.guardado(this).getInt("bytes", 0)).put("falla", Vigia.guardado(this).getBoolean("falla", false));
-        return new JSONObject().put("nativo", Actualizador.NATIVO).put("nfc", Lector.estado(this)).put("puedeAvisar", puedeAvisar()).put("vigia", v)
+        return new JSONObject().put("nativo", Actualizador.NATIVO).put("nfc", Lector.estado(this)).put("puedeAvisar", puedeAvisar()).put("vigia", v).put("viaje", Viajero.estado())
                 .put("widget", Widget.hay(this)).put("nequi", getPackageManager().getLaunchIntentForPackage(NEQUI) != null).toString();
     }
     /** Pantallas de fuera que la interfaz puede abrir. Nada más se acepta. */
@@ -112,6 +115,7 @@ public class Principal extends Activity {
         Intent i = null;
         if ("nequi".equals(que)) { i = getPackageManager().getLaunchIntentForPackage(NEQUI); if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + NEQUI)); }
         else if ("nfc".equals(que)) i = new Intent(Settings.ACTION_NFC_SETTINGS);
+        else if ("gps".equals(que)) i = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
         else if ("ajustes".equals(que)) i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
         if (i != null) try { startActivity(i); } catch (RuntimeException sinPantalla) { }
     }
@@ -130,12 +134,27 @@ public class Principal extends Activity {
             runOnUiThread(new Runnable() { @Override public void run() { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Número de la tarjeta", t)); } });
         } else if (que.equals("abrir")) runOnUiThread(new Runnable() { @Override public void run() { abrirFuera(u.getQueryParameter("q")); } });
         else if (que.equals("seguir")) Vigia.seguir(this, String.valueOf(u.getQueryParameter("d")));
+        else if (que.equals("viaje/seguir")) { final String d = String.valueOf(u.getQueryParameter("d")); new Seguidor(new JSONObject(d), 0); runOnUiThread(new Runnable() { @Override public void run() { acompanar(d); } }); }
+        else if (que.equals("viaje/terminar")) runOnUiThread(new Runnable() { @Override public void run() { stopService(new Intent(Principal.this, Viajero.class)); } });
         else if (que.equals("permiso/avisos")) runOnUiThread(new Runnable() { @Override public void run() {
             if (Build.VERSION.SDK_INT >= 33 && !puedeAvisar()) requestPermissions(new String[] { AVISAR }, 2);
             else contarPermiso();
         } });
         else return null;
         return "{\"bien\":true}";
+    }
+    private String porAcompanar;
+    /** Empieza a acompañar un viaje. Pide los permisos que falten y sigue cuando la persona responda. */
+    private void acompanar(String viaje) {
+        List<String> faltan = new ArrayList<String>();
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) { faltan.add(Manifest.permission.ACCESS_FINE_LOCATION); faltan.add(Manifest.permission.ACCESS_COARSE_LOCATION); }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(AVISAR) != PackageManager.PERMISSION_GRANTED) faltan.add(AVISAR);
+        if (faltan.isEmpty()) empezarViaje(viaje);
+        else { porAcompanar = viaje; requestPermissions(faltan.toArray(new String[0]), 3); }
+    }
+    private void empezarViaje(String viaje) {
+        String falla = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED ? "ubicacion" : !puedeAvisar() ? "avisos" : !((LocationManager) getSystemService(LOCATION_SERVICE)).isProviderEnabled(LocationManager.GPS_PROVIDER) ? "gps" : Viajero.empezar(this, viaje) ? null : "no";
+        try { contar(new JSONObject().put("tipo", "viaje").put("falla", falla == null ? JSONObject.NULL : falla)); } catch (JSONException e) { }
     }
     private void contarPermiso() { try { contar(new JSONObject().put("tipo", "permisoAvisos").put("si", puedeAvisar())); } catch (JSONException e) { } }
 
@@ -146,6 +165,7 @@ public class Principal extends Activity {
 
     @Override public void onRequestPermissionsResult(int pedido, String[] permisos, int[] respuestas) {
         if (pedido == 2) { contarPermiso(); return; }
+        if (pedido == 3) { String v = porAcompanar; porAcompanar = null; if (v != null) empezarViaje(v); return; }
         if (esperandoUbicacion != null) esperandoUbicacion.invoke(origenUbicacion, hayUbicacion(), false);
         esperandoUbicacion = null;
     }
