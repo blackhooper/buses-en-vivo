@@ -1,6 +1,6 @@
 {
  "version": "1.26",
- "numero": 40,
+ "numero": 41,
  "nativo": 2,
  "archivos": {
   "accesos.json": "9c4374d8cf2bec8867006886dd31ec005d67be2ab77a249cdd3484a4a25a36ed",
@@ -46,7 +46,7 @@
   "pantalla-viaje.js": "7a85d6c13e91f63f1542f9965d71ac61ebd7a1be70089a220922fd17636365a5",
   "pantalla-voz.css": "9a1f900a8a5e71efbc76938ebcba5d5e409440595ae15a12c59f7863647c60fa",
   "pantalla-voz.js": "dbf5ab57a9e2cd57cee57d62daa7aaa2149273c555dc11167151561dbde56954",
-  "rutas.json": "4f9aff1599b041efe96b175f64c0b425d90b2d231f469df9820747d9122b6a97",
+  "rutas.json": "16b1f91e9713463a52341a949ac46c23f7e203d949b08be9e733040ce128bca0",
   "salidas.js": "c2c6a7ac9e4bfd949aba1c134823a0fbf43940f7a45557df22bbcbfb759175c1",
   "servicios.json": "772abe0909a351f841995795a9f81b57166b9a5dfd43e4411bd810cd6b6c8342",
   "tiendas.js": "3653ad93f3ba2afe9046ead37c727d591de9910747ececf29cd8f29373dc3709",
@@ -57,6 +57,6 @@
   "vagones.js": "99c892d540c34fea33855f763601a4e5758d2287d0098bdbb66284936b17d71c",
   "viaje-por-voz.js": "b6bbc6092d9d6fba41e54853dda6a89f165b4584e9a015b1ba8bc770995416e0",
   "viajes.js": "0fd3fea38936bc3a53f99e6d3cf73e9c24d718408522b946a0009dd0e170ed3b",
-  "viajes.json": "da334f2725a612ed2c27ba59b180d801a35f0dd0fba76b6cf8dee1e2be744e69"
+  "viajes.json": "488fec6feb72c9d5a92091e383cbc215b190e596ded879a41377bc8a4b8c90cd"
  }
 }
