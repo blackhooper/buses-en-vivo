@@ -25,7 +25,16 @@ function decodificar(s) {
 const ubicado = b => b.lat > 3.7 && b.lat < 5.3 && b.lon > -74.9 && b.lon < -73.5;
 const reciente = b => ubicado(b) && b.hora && feed.hora - b.hora <= BUS_VIEJO;
 let modo = leer('modo', 'viaje'); if (modo === 'avisos' || modo === 'mas') modo = 'viaje';
-const rutasVisibles = () => modo === 'mapa' || quietos() ? new Set() : modo === 'rutas' ? new Set(ruta ? [ruta[0]] : []) : Viaje.rutas();
+/** Una misma ruta puede venir con varios códigos: los últimos buses de la noche, ciclovía, un solo sentido. Son la misma si comparten letrero, servicio y al menos la mitad de las paradas. */
+const familias = new Map();
+function familia(id) {
+  if (!familias.has(id)) {
+    const r = porId[id], mias = new Set(r[5]), clase = x => x[3] === 6 ? 1 : x[3];
+    familias.set(id, base.rutas.filter(x => x === r || clase(x) === clase(r) && x[6].some(l => r[6].includes(l)) && new Set(x[5].filter(p => mias.has(p))).size >= Math.min(mias.size, new Set(x[5]).size) / 2).map(x => x[0]));
+  }
+  return familias.get(id);
+}
+const rutasVisibles = () => modo === 'mapa' || quietos() ? new Set() : modo === 'rutas' ? new Set(ruta ? familia(ruta[0]) : []) : Viaje.rutas();
 const CERCA = 15; // acercamiento desde el que el mapa muestra todos los buses
 const quietos = () => modo === 'avisos' || modo === 'mas' || modo === 'mapa' && Mapa.sinBuses();
 const TODOS = 16; // y desde el que salen también los del SITP y los simulados
@@ -77,10 +86,10 @@ function revisarTitileo() {
 }
 const alDia = () => feed && ahora() - feed.hora <= FEED_VIEJO;
 let deHorario = [], claveHorario = '';
-/** Buses del horario para las rutas a la vista que no tienen ninguno en vivo. Se recalculan cada minuto o si cambia lo que se ve. */
+/** Buses del horario para las rutas a la vista que no tienen ninguno en vivo, ni con ese código ni con otro de la misma ruta. Se recalculan cada minuto o si cambia lo que se ve. */
 function simulados() {
   if (!feed && !error || modo === 'mapa' && mapa.getZoom() < TODOS || quietos()) return [];
-  const conVivo = new Set(alDia() ? feed.buses.filter(reciente).map(b => b.ruta) : []);
+  const conVivo = new Set(alDia() ? feed.buses.filter(b => porId[b.ruta] && reciente(b)).flatMap(b => familia(b.ruta)) : []);
   const ver = [...(modo === 'mapa' ? Mapa.rutasALaVista() : rutasVisibles())].filter(id => porId[id] && porId[id][3] !== 7 && !conVivo.has(id));
   const { fecha, t } = Mapa.ahoraT(), k = `${ver.join()}|${fecha}|${Math.floor(t / 6)}`;
   if (k !== claveHorario) { claveHorario = k; deHorario = Mapa.enLaCalle(ver, fecha, t, 7); }
@@ -179,9 +188,11 @@ function detalle() {
   const f = [['Versión de la app', version + (nativo ? ` (instalador ${nativo})` : '')], ['Actualizaciones', avisoVersion || '…'], ['Rutas y paradas del', base ? base.fecha : '…'], ['Último intento', ultimoIntento ? hora(ultimoIntento) : '…'], ['Resultado', error || (feed ? 'Bien' : 'Consultando')]];
   if (feed) {
     const rec = feed.buses.filter(reciente), con = feed.buses.filter(b => b.ruta), ok = con.filter(b => porId[b.ruta]);
+    const sin = {}; for (const b of rec) if (!porId[b.ruta]) sin[b.ruta || 'sin ruta'] = (sin[b.ruta || 'sin ruta'] || 0) + 1;
     f.push(['Hora de los datos', `${hora(feed.hora)} (${hace(ahora() - feed.hora)})`], ['Buses en el archivo', feed.buses.length],
       ['Con posición de los últimos 5 min', rec.length], ['Sin posición reciente (ocultos)', feed.buses.length - rec.length],
       ['Buses con ruta conocida', con.length ? `${ok.length} de ${con.length} (${Math.floor(ok.length / con.length * 100)}\u00a0%)` : '0'],
+      ['Buses sin cruzar', Object.entries(sin).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k} (${n})`).join(', ') || 'Ninguno'],
       ['Rutas con buses ahora', new Set(rec.map(b => b.ruta).filter(r => porId[r])).size]);
   }
   f.push(...Avisos.resumen());

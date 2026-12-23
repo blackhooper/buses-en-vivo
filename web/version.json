@@ -1,12 +1,12 @@
 {
- "version": "1.12",
- "numero": 24,
+ "version": "1.13",
+ "numero": 25,
  "nativo": 2,
  "archivos": {
   "accesos.json": "9c4374d8cf2bec8867006886dd31ec005d67be2ab77a249cdd3484a4a25a36ed",
   "acompanar.js": "035b0a89d75f92614126be6dbfbe202e474bf1621542a846abe0c30c1364310d",
   "app.css": "e8f7f04b2d4f1b2283417ae3683258ffd0d4deded19bd6b7746f64911b5b16de",
-  "app.js": "ddc5c272e0059111e6b36607376fe6ee6f33ca3b3708551a594ffd43adbf64ab",
+  "app.js": "9c01ca2833a7f5a752030cc1bf8d0568d23858741a10cd14976a4c15606878fd",
   "bus-alimentador.png": "9bce9593113820579a5533161ec4b290ddc8ac924035585703513dc4f6378ef3",
   "bus-biarticulado.png": "ff249ba6b2a8d8b6a497a7a4ebc2cd04dc787655d010fedac91105b96b105783",
   "bus-complementario.png": "964ec11225d7aaf8bffc31ca859c66b1c5f1b39f59463299a77e8303f49932e0",
