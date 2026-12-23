@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buses en vivo</title>
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="app.css"></head>
+<body>
+<div id="mapa" aria-label="Mapa de buses"></div>
+<header>
+  <button id="elegir" class="ruta-actual"><span id="placaRuta" class="placa">?</span><span id="nombreRuta">Elige una ruta</span><span class="cambiar">Cambiar</span></button>
+  <button id="estado" class="estado cargando" aria-live="polite"><i></i><span id="textoEstado">Cargando…</span></button>
+  <button id="nueva" class="estado nueva" hidden></button>
+</header>
+<section id="lista" class="panel" hidden>
+  <div class="cab"><input id="buscar" type="search" placeholder="Busca tu ruta: B13, F19, Suba…" autocomplete="off" aria-label="Buscar ruta"><button id="cerrarLista">Cerrar</button></div>
+  <div id="filtros" role="group" aria-label="Tipo de ruta"><button data-g="todas">Todas</button><button data-g="tm">TransMilenio</button><button data-g="sitp">SITP</button><button data-g="alim">Alimentadores</button></div>
+  <p id="cuantas"></p>
+  <ul id="resultados"></ul>
+</section>
+<section id="datos" class="panel" hidden>
+  <div class="cab"><h2>Estado de los datos</h2><button id="cerrarDatos">Cerrar</button></div>
+  <dl id="detalle"></dl>
+  <button id="actualizar" class="principal">Actualizar ahora</button>
+  <p class="nota">Prototipo independiente, no es una app oficial. Posiciones, rutas y paradas: TRANSMILENIO S.A. Mapa: © OpenStreetMap. Con la app abierta se descargan datos cada 30 segundos, así que gasta datos móviles; si puedes, úsala con wifi.</p>
+</section>
+<script src="leaflet.js"></script><script src="feed.js"></script><script src="app.js"></script>
+</body></html>
