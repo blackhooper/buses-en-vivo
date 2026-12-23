@@ -1,7 +1,7 @@
 // Pantalla para planear un viaje: elegir origen, destino, hora y preferencia, y ver las opciones en el mapa.
 const Viaje = (() => {
   const el = id => document.getElementById(id);
-  let alElegir = null, plan, puntos = { desde: null, hasta: null }, cuando = null, eligiendo = 'desde', prefiere, servicio = 'todos', resultado = null, elegida = null, conGps = false, capa, turno = 0, mostradas = null;
+  let alElegir = null, plan, vagones, puntos = { desde: null, hasta: null }, cuando = null, eligiendo = 'desde', prefiere, servicio = 'todos', resultado = null, elegida = null, conGps = false, capa, turno = 0, mostradas = null;
   const bogota = (ms = Date.now()) => new Date(ms - 5 * 3600e3).toISOString(); // Bogotá siempre es UTC-5
   const reloj = u => { const m = ((Math.round(u / 6) % 1440) + 1440) % 1440, h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')}\u00a0${h < 12 ? 'a.\u00a0m.' : 'p.\u00a0m.'}`; };
   const minutos = u => { const m = Math.max(1, Math.round(u / 6)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
@@ -133,10 +133,10 @@ const Viaje = (() => {
   }
   function placa(b) { const l = letreroDe(b); return Colores.pintar(nodo('span', 'placa', l), rutaDe(b), l); }
 
-  // "Calle 100 C - 2 ó 5" es estación y punto de parada. No se encontró fuente oficial que explique la letra y los números: se muestran tal cual, sin llamarlos vagón ni puerta.
+  /** Una parada en palabras. "PORTAL SUR T6" es portal y plataforma. */
   function sitio(i) {
-    const p = base.paradas[i], n = nombreParada(i), v = p[4] >= 0 && n.match(/^(.*?)\s+([A-H])\s*-\s*(\d[\dó ]*)/), t = p[4] >= 0 && n.match(/^(.*?)\s+(T-?\d+\w?)$/), cod = codigo(p);
-    const s = v ? { lugar: v[1], donde: n.slice(v[1].length).trim().replace(/ /g, '\u00a0') } : t ? { lugar: t[1], donde: t[2] } : { lugar: n, donde: cod && `paradero ${cod}` };
+    const p = base.paradas[i], n = nombreParada(i), v = vagones(i), enEst = p[4] >= 0, t = enEst && n.match(/^(.*?)\s+(T-?\d+\w?( [A-H])?)$/), plat = enEst && n.match(/\b(?:Plat|PLT|Plataforma)\s*(\d)/i), cod = codigo(p);
+    const s = v ? { lugar: v.nombre, vagon: v.letra, donde: v.letra && `vagón\u00a0${v.letra}` } : t ? { lugar: t[1], donde: t[2] } : enEst ? { lugar: base.estaciones[p[4]][0].split(' - ')[0], donde: plat && `plataforma ${plat[1]}` } : { lugar: n, donde: cod && `paradero ${cod}` };
     if (p[4] >= 0 && s.lugar === s.lugar.toUpperCase()) s.lugar = limpiarDestino(s.lugar) === s.lugar ? base.estaciones[p[4]][0].split(' - ')[0] : limpiarDestino(s.lugar);
     s.completo = s.donde ? `${s.lugar} (${s.donde})` : s.lugar; return s;
   }
@@ -148,9 +148,12 @@ const Viaje = (() => {
   }
   /** Cómo se hace el cambio entre dos buses. u: tiempo a pie. */
   function comoCambiar(baja, sube, u) {
-    const b = sitio(sube), pie = u >= 3 ? `, ${minutos(u)} a pie` : '';
+    const a = sitio(baja), b = sitio(sube), pie = u >= 3 ? `, ${minutos(u)} a pie` : '';
     if (baja === sube) return base.paradas[baja][4] >= 0 ? 'Espera ahí mismo. No salgas de la estación.' : 'Espera en el mismo paradero.';
-    if (mismaEstacion(baja, sube)) return `Ve a ${b.donde || b.lugar}${pie}. No salgas de la estación.`;
+    if (mismaEstacion(baja, sube)) {
+      const como = a.vagon && a.vagon === b.vagon ? 'Espera en el mismo vagón' : a.vagon && b.vagon ? `Pasa del ${a.donde} al ${b.donde}${pie}` : b.donde ? `Ve a ${b.donde}${pie}` : `Cambia de bus en la misma estación${pie}`;
+      return `${como}. No salgas de la estación.`;
+    }
     return `${base.paradas[baja][4] >= 0 ? 'Sal de la estación y ve' : 'Ve'} a ${b.completo}${pie}.`;
   }
 
@@ -303,7 +306,7 @@ const Viaje = (() => {
     poner, reloj, minutos, bogota, codigo,
     buscar(fn) { alElegir = fn; abrirPunto('ficha'); },
     iniciar(plan_) {
-      plan = plan_; capa = L.layerGroup(); prepararLugares();
+      plan = plan_; vagones = crearVagones(base); capa = L.layerGroup(); prepararLugares();
       for (const k of ['desde', 'hasta']) el(k).onclick = () => abrirPunto(k);
       el('invertir').onclick = () => { [puntos.desde, puntos.hasta] = [puntos.hasta, puntos.desde]; campo('desde'); campo('hasta'); calcular(); };
       el('buscarPunto').oninput = listarLugares; el('cerrarPunto').onclick = () => { el('punto').hidden = true; };
@@ -322,7 +325,7 @@ const Viaje = (() => {
     conUbicacion(si) { conGps = si; },
     /** Llegó una lectura nueva de los buses. */
     lectura() { if (modo === 'viaje' && resultado && !elegida && !cuando && !el('viaje').hidden) opciones(true); },
-    alerta, cerrarPaneles() { for (const id of ['guardar', 'punto', 'hora']) if (!el(id).hidden) { el(id).hidden = true; return true; } return false; },
+    alerta, sitio, cerrarPaneles() { for (const id of ['guardar', 'punto', 'hora']) if (!el(id).hidden) { el(id).hidden = true; return true; } return false; },
     rutas: () => new Set(elegida ? elegida.buses.map(b => rutaDe(b)[0]) : []),
     inicio,
     mostrar() { capa.addTo(mapa); if (resultado) { document.body.classList.add('con-viaje'); el('viaje').hidden = false; } else inicio(); },

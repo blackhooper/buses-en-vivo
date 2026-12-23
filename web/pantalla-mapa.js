@@ -182,7 +182,7 @@ const Mapa = (() => {
       const hoy = f.primero === undefined ? 'Hoy no pasa' : `${Viaje.reloj(f.primero)} a ${Viaje.reloj(f.ultimo)}${f.cada ? ` · cada ${f.cada} min aprox.` : ''}`;
       if (f.corte && f.corte.ultimo - t <= 180) tx.append(nodo('small', 'fin', `Último: ${Viaje.reloj(f.corte.ultimo)}`));
       if (Avisos.deRuta(f.r[0]).length) tx.append(nodo('small', 'ojo', 'Tiene un aviso'));
-      tx.append(nodo('small', '', (esEst ? `${limpia(base.paradas[f.parada][0])} · ` : '') + hoy));
+      tx.append(nodo('small', '', (esEst && Viaje.sitio(f.parada).donde ? `${Viaje.sitio(f.parada).donde.replace('vagón', 'Vagón')} · ` : '') + hoy));
       if (f.vivos.length) {
         const g = u => { const [x, y] = vivo.rango(u); return y <= 2 ? 'Llegando' : `${x} a ${y} min`; };
         c.append(nodo('span', 'vivo', g(f.vivos[0].u)), nodo('small', '', 'en vivo')); if (f.vivos[1]) c.append(nodo('small', '', `luego ${g(f.vivos[1].u)}`));
@@ -208,7 +208,7 @@ const Mapa = (() => {
     const { fecha, t } = ahoraT(), salidas = [...new Set(plan.P.filter(p => p[0] === r).map(p => p[1][0]))].map(s => { const h = plan.pases(r, s, undefined, fecha); const sigue = h.find(x => x >= t), empezo = sigue - t <= 180 || h.some(x => x < t && x > t - 720); return { s, c: empezo ? plan.corte(h, t) : null, sigue }; }).filter(x => x.c || x.sigue !== undefined);
     const cuando = u => `${Viaje.reloj(u)}${u >= 8640 ? ' de mañana' : ''}`, activas = salidas.filter(x => x.c), pronto = activas.filter(x => x.c.ultimo - t <= 270);
     if (!activas.length) return salidas.length ? frase(`Ahora no está saliendo. El próximo sale a las ${cuando(Math.min(...salidas.map(x => x.sigue)))}.`) : 'Ahora no está saliendo.';
-    return pronto.length ? frase(`Está por dejar de salir. ${pronto.map(x => `El último sale a las ${cuando(x.c.ultimo)} de ${limpia(base.paradas[x.s][0])}`).join('. ')}.`) : '';
+    return pronto.length ? frase(`Está por dejar de salir. ${pronto.map(x => `El último sale a las ${cuando(x.c.ultimo)} de ${Viaje.sitio(x.s).lugar}`).join('. ')}.`) : '';
   }
   function fichaRuta() {
     cerrar(); abierta = { ruta: true }; el('ficha').scrollTop = 0;
@@ -226,7 +226,7 @@ const Mapa = (() => {
       n.push(tb); hoja(...n); return;
     }
     n.push(tb, nodo('b', '', `${r[5].length} paradas`));
-    for (const i of r[5]) { const b = nodo('button', 'fila', limpia(base.paradas[i][0])), c = Viaje.codigo(base.paradas[i]); if (c) b.append(nodo('small', '', `Parada ${c}`)); b.onclick = () => abrir({ parada: i }); n.push(b); }
+    for (const i of r[5]) { const b = nodo('button', 'fila', Viaje.sitio(i).lugar), c = Viaje.codigo(base.paradas[i]); if (c) b.append(nodo('small', '', `Parada ${c}`)); b.onclick = () => abrir({ parada: i }); n.push(b); }
     hoja(...n);
   }
 
@@ -239,7 +239,7 @@ const Mapa = (() => {
     enLaCalle: (ids, fecha, t, margen) => { const s = new Set(ids); return plan.enLaCalle(new Set(base.rutas.flatMap((r, i) => s.has(r[0]) ? [i] : [])), fecha, t, margen); },
     metros(b) { const { fecha, t } = ahoraT(); return b.viaje ? { r: b.viaje.ruta, s: vivo.segunHorario(b.viaje, t) } : { r: base.rutas.indexOf(porId[b.ruta]), s: vivo.estimar(b, fecha, t, ahora()) }; },
     punto: (r, s) => vivo.punto(r, s),
-    globo(i) { const d = nodo('div'), b = nodo('button', 'ver-parada', 'Ver próximos buses'); d.append(nodo('b', '', limpia(base.paradas[i][0])), b); b.onclick = () => { mapa.closePopup(); abrir({ parada: i }); }; return d; },
+    globo(i) { const d = nodo('div'), b = nodo('button', 'ver-parada', 'Ver próximos buses'); d.append(nodo('b', '', Viaje.sitio(i).lugar), b); b.onclick = () => { mapa.closePopup(); abrir({ parada: i }); }; return d; },
     /** Opciones de viaje con las horas de ahora. null si no hay datos en vivo recientes. */
     conEspera(opciones, prefiere, desdeEstacion) { if (!vivo || !alDia()) return null; const { fecha, t } = ahoraT(); return espera.ordenar(opciones, { buses: feed.buses.filter(reciente), fecha, t, ahora: ahora(), prefiere, desdeEstacion }); },
     rango: u => vivo.rango(u),
