@@ -7,7 +7,9 @@ button,input{font:inherit;color:inherit}
 header{position:fixed;z-index:1000;top:10px;left:10px;right:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .ruta-actual{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px 8px 8px;background:var(--fondo);border:0;border-radius:12px;box-shadow:0 2px 10px #0003;text-align:left}
 #nombreRuta{flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere}.cambiar{color:var(--azul);font-size:14px}
-.placa{min-width:48px;padding:6px 8px;border-radius:8px;background:#5b6675;color:#fff;font-weight:700;text-align:center;white-space:nowrap}
+.placa{display:inline-flex;align-items:stretch;overflow:hidden;padding:0;border:2px solid #1c2430;border-radius:9px;background:none;font-weight:700;line-height:1.2;white-space:nowrap;vertical-align:middle}
+.placa i{display:flex;align-items:center;padding:0 6px;background:#1c2430;color:#fff;font-size:11px;font-style:normal;letter-spacing:.02em}.placa b{flex:1;padding:4px 8px;text-align:center}
+.placa.calle{border-color:var(--c);border-radius:3px}.placa.calle i{background:#fff;color:var(--c)}[data-tema=oscuro] .placa.tm{border-color:#76818f}
 .estado{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;background:var(--fondo);border:0;border-radius:12px;box-shadow:0 2px 8px #0003;font-size:14px;text-align:left}
 .estado i{flex:none;width:10px;height:10px;border-radius:50%;background:#8a94a3}
 .estado.bien i{background:#16803c}.estado.viejo{background:var(--ambar)}.estado.viejo i{background:#a86400}.estado.mal{background:var(--rojo)}.estado.mal i{background:#b3261e}
@@ -40,11 +42,10 @@ body:not([data-modo=rutas]) #elegir,body:not([data-modo=rutas]) #verHorario,body
 .opciones{grid-column:1/3;display:flex;gap:8px;padding:4px 8px 0 0}.opciones>*{flex:1;min-width:0;min-height:42px;padding:0 10px;border:1px solid var(--borde);border-radius:21px;background:none;text-align:center;font-size:14px}
 #viaje,#ficha{position:fixed;z-index:1040;left:0;right:0;bottom:60px;max-height:46vh;overflow:auto;background:var(--fondo);border-radius:14px 14px 0 0;box-shadow:0 -2px 12px #0003;padding:4px 14px 12px}
 body.con-viaje #versionMapa{display:none}
-.opcion{display:block;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--linea);background:none;text-align:left}
-.opcion .arriba,.tramo .arriba{display:flex;justify-content:space-between;gap:12px;font-weight:700}.opcion small,.tramo small,.aviso{display:block;color:var(--gris);font-size:14px}
-.placas{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.placas .placa,.tramo .placa{padding:3px 8px;min-width:0;border-radius:6px;font-size:15px}
+.opcion{display:block;width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid var(--borde);border-radius:14px;background:none;text-align:left}
+.opcion .arriba{display:flex;justify-content:space-between;gap:12px;font-weight:700}.opcion small,.aviso{display:block;color:var(--gris);font-size:14px}
+.placas{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.placas .placa{font-size:16px}
 .cabviaje{position:sticky;top:-4px;background:var(--fondo);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-weight:700}.cabviaje button{min-height:44px;border:0;background:none;color:var(--azul);font-weight:400}
-.tramo{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--linea)}.tramo .txt{min-width:0;overflow-wrap:anywhere}.tramo time{white-space:nowrap;font-weight:600;font-size:14px}
 .aviso{margin:8px 0}.fila{display:block;width:100%;min-height:52px;padding:10px 0;border:0;border-bottom:1px solid var(--linea);background:none;color:var(--azul);font-weight:600;text-align:left}.fila small{display:block;color:var(--gris);font-weight:400}.fila:disabled{color:var(--gris)}
 .campo{display:block;padding:16px 0 4px;color:var(--gris)}.campo input{display:block;width:100%;height:50px;margin-top:6px;padding:0 12px;border:1px solid var(--borde);border-radius:10px;color:var(--tinta);background:var(--fondo)}
 .principal.claro{margin-top:4px;background:var(--fondo);color:var(--azul);border:1px solid var(--azul)}
@@ -54,7 +55,7 @@ body.apuntando header,body.apuntando #viaje,body.apuntando #ficha,body.apuntando
 .sobremapa{display:flex;gap:8px;width:100%}.sobremapa button{min-height:52px;padding:0 16px;border:0;border-radius:12px;background:var(--fondo);box-shadow:0 2px 10px #0003;color:var(--gris);text-align:left}#buscarParada{flex:1}#cerca{color:var(--azul);font-weight:600}
 .estado.azul{color:var(--azul);font-weight:600}
 .paso{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--linea);background:none;text-align:left}.paso .txt{min-width:0;overflow-wrap:anywhere}.paso small{display:block;color:var(--gris);font-size:13px}
-.paso .cuando{text-align:right;font-weight:700;white-space:nowrap}.paso .cuando small{font-weight:400}.paso .vivo{color:var(--verde)}.paso .placa{padding:5px 8px}
+.paso .cuando{text-align:right;font-weight:700;white-space:nowrap}.paso .cuando small{font-weight:400}.paso .vivo{color:var(--verde)}
 .acciones{display:flex;gap:8px;margin:4px 0 8px}.acciones button{flex:1;min-height:44px;border:1px solid var(--azul);border-radius:22px;background:none;color:var(--azul);font-weight:600}
 .nombre-estacion{background:var(--velo);border:0;box-shadow:none;padding:0 4px;font-weight:600;color:var(--tinta)}.nombre-estacion:before{display:none}
 .ver-parada{display:block;min-height:40px;margin-top:4px;padding:0;border:0;background:none;color:var(--azul);font-weight:600}
@@ -62,7 +63,7 @@ body.apuntando header,body.apuntando #viaje,body.apuntando #ficha,body.apuntando
 .conNav{bottom:60px}nav button{position:relative}#cuentaAvisos{position:absolute;top:2px;left:calc(50% + 16px);min-width:20px;padding:0 5px;border-radius:10px;background:#a86400;color:#fff;font-size:12px;line-height:20px}#cuentaAvisos:empty{display:none}
 body:not([data-modo=rutas]) #avisoRuta{display:none!important}#avisoRuta{font-weight:600}
 .alerta{padding:14px 0;border-bottom:1px solid var(--linea)}.alerta .tipo{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--ambar);color:var(--ambar-tinta);font-size:13px;font-weight:700}.alerta h3{margin:8px 0 4px;font-size:17px;overflow-wrap:anywhere}.alerta p{margin:0 0 8px;white-space:pre-line;overflow-wrap:anywhere}.alerta small{color:var(--gris)}
-.alerta .placas button{border:0;min-height:36px}.alerta .placas button.parada{background:none;border:1px solid var(--borde);border-radius:8px;color:var(--tinta);font-size:14px;text-align:left}
+.alerta .placas button{min-height:36px}.alerta .placas button.parada{background:none;border:1px solid var(--borde);border-radius:8px;color:var(--tinta);font-size:14px;text-align:left}
 #ficha .alerta,#viaje .alerta{margin:0 -14px;padding:10px 14px;background:var(--ambar-suave)}
 .estrella{width:48px;min-height:44px;border:0;background:none;font-size:24px;color:var(--borde)}.estrella[aria-pressed=true]{color:var(--estrella)}.cabviaje .estrella{color:var(--borde);font-size:24px}.cabviaje .estrella[aria-pressed=true]{color:var(--estrella)}.cabviaje span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
 .grupo{margin:10px 0 2px;color:var(--gris);font-size:14px;font-weight:600}.dosc{display:flex;border-bottom:1px solid var(--linea)}.dosc .fila{flex:1;min-width:0;border:0;overflow-wrap:anywhere}
@@ -76,9 +77,7 @@ a.fila,a.principal{display:flex;align-items:center;text-decoration:none}a.princi
 .cuando-viajas{grid-column:1/3;display:grid;grid-template-columns:1fr auto;align-items:center;margin:0 8px 4px 0;padding:8px 0;min-height:52px;border:0;border-top:1px solid var(--linea);background:none;text-align:left}.cuando-viajas span{font-weight:600}.cuando-viajas small{grid-row:2;color:var(--gris);font-size:13px}.cuando-viajas b{grid-row:1/3;grid-column:2;color:var(--azul);font-size:14px}
 #sentidoHora{margin-top:12px;flex-wrap:wrap;overflow:visible}.principal:disabled{opacity:.5}
 #dias{position:relative}.cabviaje select{flex:1;min-width:0;min-height:42px;padding:0 10px;border:1px solid var(--borde);border-radius:21px;background:var(--fondo);color:var(--tinta);font:inherit;font-size:14px}
-.etiqueta{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:11px;background:var(--ambar);color:var(--ambar-tinta);font-size:13px;font-weight:700;white-space:nowrap}.etiqueta.directo{background:var(--exito);color:var(--verde)}.placas>.etiqueta{margin:0}
-.opcion .arriba{align-items:center}.opcion .arriba>span:last-child{white-space:nowrap}.cambias{font-size:14px;font-weight:600}.paso-bus{margin-top:0}
-.cambio{margin:8px 0;padding:12px 14px;border-left:4px solid var(--estrella);border-radius:0 10px 10px 0;background:var(--ambar-suave)}
+.opcion .arriba{align-items:center}.opcion .arriba>span:last-child{white-space:nowrap}.cambias{font-size:15px}
 details summary{min-height:36px;padding-top:6px;color:var(--azul);font-size:14px;cursor:pointer}
 li .ir .placa{flex:none}
 .nombre-estacion.futura{color:var(--gris);font-style:italic}.nombre-troncal{border:2px solid var(--fondo);border-radius:8px;box-shadow:0 1px 4px #0005;padding:2px 7px;font-weight:700;font-size:13px}.nombre-troncal:before{display:none}
@@ -99,7 +98,22 @@ li.grupo{padding-top:10px;border:0}
 .servicio-mapa span{display:grid;place-items:center;box-sizing:border-box;width:28px;height:28px;border:2px solid #fff;border-radius:8px;background:#0b57b7;color:#fff;font-size:14px;font-weight:700;box-shadow:0 1px 4px #0006}
 .mapa-lejos .servicio-mapa.recarga span{width:12px;height:12px;margin:8px;border-width:1.5px;border-radius:4px;font-size:0;box-shadow:none}
 .claves{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:14px}.claves i{width:14px;height:14px;border-radius:50%;background:#0a7a5c}.claves i.taquilla{border-radius:4px;background:#0b57b7}.claves i.cajero{background:#7a3e9d}.claves span{margin-right:12px}
-.opcion .llega-bus.vivo,.tramo .llega-bus.vivo{color:var(--verde,#12692f);font-weight:600}
 .grupo-tiendas span{display:grid;place-items:center;width:100%;height:100%;box-sizing:border-box;border:2px solid #fff;border-radius:50%;background:#0a7a5c;color:#fff;font-size:13px;font-weight:700}
 @media(max-width:350px){.cabviaje{gap:4px}.cabviaje select{padding:0 2px 0 8px;font-size:13px}.cabviaje .estrella{width:36px}}
 .semaforo{justify-content:center;min-width:44px;min-height:44px}.semaforo i{width:16px;height:16px;background:var(--tono,#8a94a3)}.semaforo.solo{padding:0;border-radius:50%}.semaforo.solo span{display:none}#avisos .semaforo{margin:0 0 8px}
+.icono{flex:none;display:inline-flex;width:20px;height:20px}.icono svg{width:100%;height:100%}.dura{font-size:23px;font-weight:700}.clase{margin:6px 0}
+.filtros{display:flex;gap:8px;margin:4px 0}.filtros button{flex:1 1 auto;min-height:44px;padding:0 8px;border:2px solid var(--tinta);border-radius:10px;background:none;color:var(--tinta);font-size:14px;font-weight:700;white-space:nowrap}.filtros button[aria-pressed=true]{background:var(--tinta);color:var(--fondo)}
+.mejora{display:block;width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--azul);text-align:left}
+.barra{display:flex;align-items:center;gap:4px;margin:8px 0}.barra>span{flex:1 1 0;min-width:26px;height:22px;display:flex;align-items:center;justify-content:center;font-size:13px}.barra .tm{border-radius:11px;background:var(--c)}
+.barra .calle{border-radius:2px;background:repeating-linear-gradient(-45deg,#fff5 0 5px,#fff0 5px 11px),var(--c)}.barra .calle b{padding:0 5px;background:var(--c)}
+.barra .pie{min-width:12px;height:4px;background:radial-gradient(circle,var(--gris) 1.6px,#0000 2px) 0 0/8px 4px repeat-x}.barra .cruce{flex:none;width:24px;min-width:24px;height:24px;border-radius:50%;background:#ffdf85;color:#1c2430}.cruce .icono{width:15px;height:15px}
+.alerta-bus{display:flex;gap:10px;margin:10px 0;padding:10px 12px;border-radius:8px;background:#fde2df;color:#6b130c;font-size:15px}[data-tema=oscuro] .alerta-bus{background:#4a1814;color:#ffd0ca}.fin,.opcion small.fin,.paso small.fin{color:#8f1a10;font-weight:700}[data-tema=oscuro] .fin{color:#ff9f94!important}
+.llega-bus{display:flex;align-items:center;gap:6px;margin:4px 0;color:var(--verde);font-weight:600}.llega-bus .icono{width:16px;height:16px}
+.linea-viaje{margin:14px -14px 0;overflow-wrap:anywhere}.punto{position:relative;padding:4px 14px 10px 50px}.punto::before{content:'';position:absolute;left:20px;top:0;bottom:0;width:12px}.punto.tm::before{border-radius:6px;background:var(--c)}.punto.calle::before{box-sizing:border-box;border:solid var(--c);border-width:0 4px}
+.punto.pie::before{width:4px;left:24px;background:radial-gradient(circle,var(--gris) 1.7px,#0000 2.1px) 0 0/4px 8px repeat-y}.punto.meta::before{top:8px;bottom:auto;left:18px;width:16px;height:16px;border-radius:50%;background:var(--tinta)}
+.punto small{color:var(--gris);font-size:14px}.punto>div{margin:2px 0}.renglon{display:flex;justify-content:space-between;align-items:center;gap:10px}.renglon time{flex:none;font-weight:700;white-space:nowrap}.renglon .placa{margin-left:4px;font-size:18px}.enbus>.renglon:first-child{font-weight:700}
+.punto summary{min-height:44px;display:flex;align-items:center;color:var(--azul);font-weight:600;cursor:pointer}.punto ul{margin:4px 0 8px;padding-left:20px;color:var(--gris);font-size:15px}.punto li{padding:2px 0;border:0;display:list-item}.camina{display:flex;align-items:center;gap:6px}
+.transbordo{display:flex;gap:14px;margin:0 0 10px;padding:12px 14px 12px 16px;background:#ffdf85;color:#1c2430}.transbordo b{font-size:17px}.transbordo .icono{width:22px;height:22px}
+.cabviaje .placa:first-child{flex:none}.cabviaje .placa+span{flex:1;min-width:0}
+.fila.hora{color:var(--tinta);font-weight:400;display:flex;justify-content:space-between;gap:12px}.fila.hora span{flex:none;font-weight:700}.yano .fila{color:var(--gris)}.yano .fila span{font-weight:400}.yano summary{min-height:44px;display:flex;align-items:center;color:var(--azul);font-weight:600}
+@media(max-width:350px){.filtros{gap:4px}.filtros button{padding:0 4px;font-size:12.5px}}

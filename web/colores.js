@@ -24,10 +24,15 @@ const Colores = (() => {
   const OSCURA = '#1c2430', contraste = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
   /** Color de letra que mejor se lee sobre todos los fondos dados. */
   const tinta = (...fondos) => Math.min(...fondos.map(f => contraste('#ffffff', f))) >= Math.min(3.9, ...fondos.map(f => contraste(OSCURA, f))) ? '#ffffff' : OSCURA;
-  /** Pinta la placa de una ruta. Sin letra, las de ida y vuelta (M86/K86) muestran los dos colores. */
+  // Marca de servicio que va antes del código. La forma cambia con el tipo, para no depender del color.
+  const SERVICIO = { 1: ['TM', 'tm', 'TransMilenio'], 6: ['TM', 'tm', 'TransMilenio'], 7: ['CABLE', 'tm', 'TransMiCable'], 2: ['ALIM.', 'calle', 'Alimentador'] };
+  const servicio = r => SERVICIO[r[3]] || ['SITP', 'calle', 'SITP'];
+  /** Convierte un elemento con el código de la ruta en su insignia: tipo y código. Sin letra, las de ida y vuelta (M86/K86) muestran los dos colores. */
   function pintar(el, r, letra) {
-    const cs = letra ? [de(r, letra)] : [...new Set(r[6].map(l => de(r, l)))];
-    el.style.background = cs.length > 1 ? `linear-gradient(90deg, ${cs[0]} 50%, ${cs[1]} 50%)` : cs[0]; el.style.color = tinta(...cs); return el;
+    const cs = letra ? [de(r, letra)] : [...new Set(r[6].map(l => de(r, l)))], [marca, forma, largo] = servicio(r), codigo = letra || r[6].join('/');
+    const a = document.createElement('i'), b = document.createElement('b'); a.textContent = marca; a.title = largo; b.textContent = codigo;
+    b.style.background = cs.length > 1 ? `linear-gradient(90deg, ${cs[0]} 50%, ${cs[1]} 50%)` : cs[0]; b.style.color = tinta(...cs);
+    el.classList.remove('tm', 'calle'); el.classList.add(forma); el.style.setProperty('--c', cs[0]); el.replaceChildren(a, b); return el;
   }
-  return { de, deZona, zona, zonaRuta, tinta, pintar, nombre: z => NOMBRE[z], orden: 'ABCDEFGHJKLMPSZ' };
+  return { de, deZona, zona, zonaRuta, tinta, pintar, servicio, nombre: z => NOMBRE[z], orden: 'ABCDEFGHJKLMPSZ' };
 })();
