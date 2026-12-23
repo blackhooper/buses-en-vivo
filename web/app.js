@@ -74,12 +74,13 @@ function simulados() {
 }
 function globoBus(x) {
   const d = nodo('div'), r = porId[x.ruta];
-  if (x.viaje) d.append(nodo('b', '', `${letrero(r)} · bus simulado`), nodo('div', '', `No es un bus real. Muestra por dónde iría según el horario, porque TransMilenio no reporta buses ${alDia() ? 'de esta ruta' : ''} ahora.`));
-  else { d.append(nodo('b', '', `${letrero(r)} · bus ${x.etiqueta || x.placa || x.id}`)); if (x.placa && x.placa !== x.etiqueta) d.append(nodo('div', '', `Placa ${x.placa}`)); d.append(nodo('div', '', `En vivo. Último reporte: ${hora(x.hora)} (${hace(ahora() - x.hora)}). Desde ahí calculo su avance.`)); }
+  if (x.viaje) d.append(nodo('b', '', `${letrero(r)} · bus simulado`), nodo('div', '', 'Por dónde iría según el horario. No es un bus en vivo.'));
+  else { d.append(nodo('b', '', `${letrero(r)} · bus ${x.etiqueta || x.placa || x.id}`)); if (x.placa && x.placa !== x.etiqueta) d.append(nodo('div', '', `Placa ${x.placa}`)); d.append(nodo('div', '', `En vivo. Último reporte: ${hora(x.hora)} (${hace(ahora() - x.hora)}).`)); }
   return d;
 }
 function pintar() {
   if (base) {
+    if (modo === 'rutas' && ruta) Avisos.enRuta(ruta[0]);
     const cuadro = mapa.getBounds().pad(.15), fuera = m => modo === 'mapa' && !cuadro.contains(m.getLatLng());
     const vistos = new Set(), rs = rutasVisibles(), tam = modo === 'mapa' ? 28 : 36;
     const reales = alDia() && !quietos() ? feed.buses.filter(b => porId[b.ruta] && reciente(b) && (modo === 'mapa' ? enPantalla(b) : rs.has(b.ruta))) : [];
@@ -107,19 +108,24 @@ function mover() { if (document.hidden || !marcas.size) return; for (const [id, 
 const lejania = () => $('mapa').classList.toggle('lejos', mapa.getZoom() < 14); mapa.on('zoomend', lejania); lejania();
 mapa.on('zoomstart', () => $('mapa').classList.add('acercando')); mapa.on('zoomend', () => setTimeout(() => $('mapa').classList.remove('acercando'), 50));
 
+/** Botón redondo que pasa de verde a rojo según la edad del dato, entre `bien` y `mal` segundos. Al tocarlo muestra la hora. */
+const vistos = {};
+function semaforo(b, clave, dato, bien, mal, texto = '') {
+  const edad = dato ? ahora() - dato : 0, tono = dato ? Math.round(140 * (1 - Math.min(1, Math.max(0, (edad - bien) / (mal - bien))))) : 0;
+  const cuando = dato ? `Última actualización: ${hora(dato)}` : error ? 'Sin conexión con TransMilenio' : 'Cargando…', abierto = vistos[clave] > ahora();
+  b.className = 'estado semaforo'; b.style.setProperty('--tono', dato || error ? `hsl(${tono} 75% 38%)` : '#8a94a3');
+  if (b.getAttribute('aria-label') !== cuando + (texto && '. ' + texto)) b.setAttribute('aria-label', cuando + (texto && '. ' + texto));
+  const t = abierto ? cuando : texto; b.classList.toggle('solo', !t);
+  if (!b.firstChild) b.append(nodo('i'), nodo('span')); if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
+  b.onclick = () => { vistos[clave] = vistos[clave] > ahora() ? 0 : ahora() + 5; semaforo(b, clave, dato, bien, mal, texto); };
+  return b;
+}
+
 function estado() {
-  const el = $('estado'); let clase, t;
-  const edad = feed ? ahora() - feed.hora : 0;
-  const rs = rutasVisibles(), n = feed ? [...rs].reduce((t, id) => t + deRuta(id).length, 0) : 0, cuantos = n === 1 ? '1 bus' : `${n} buses`;
-  let vivos = 0, sim = 0; for (const m of marcas.values()) m.bus.viaje ? sim++ : vivos++;
-  const falsos = sim ? ` · ${sim} ${sim === 1 ? 'simulado' : 'simulados'}` : '', solo = sim ? ' Los que ves son simulados con el horario' : '';
-  if (modo === 'mapa' && Mapa.sinBuses()) { clase = 'bien'; t = 'Sin buses en este mapa, para que cargue rápido'; }
-  else if (!feed) { clase = error ? 'mal' : 'cargando'; t = error ? `Sin datos en vivo: ${error}.${solo}` : 'Consultando a TransMilenio…'; }
-  else if (edad > FEED_VIEJO) { clase = error ? 'mal' : 'viejo'; t = `${error ? `No pude actualizar: ${error}` : 'TransMilenio no actualiza'}. Último dato: ${hora(feed.hora)}${solo && '.' + solo}`.replace('m..', 'm.'); }
-  else if (error) { clase = 'mal'; t = `No pude actualizar: ${error}. Último dato: ${hora(feed.hora)}`; }
-  else { clase = vivos || !sim ? 'bien' : ''; t = modo === 'mapa' ? mapa.getZoom() < CERCA ? 'Acércate para ver paradas y buses' : `${vivos} en vivo${falsos} · ${hora(feed.hora)}` : !rs.size ? `En vivo · datos de las ${hora(feed.hora)}` : n ? `${cuantos} en vivo${falsos} · ${hora(feed.hora)}` : `Ningún bus reporta ahora${falsos} · ${hora(feed.hora)}`; }
+  const rs = rutasVisibles(), n = alDia() ? [...rs].reduce((t, id) => t + deRuta(id).length, 0) : 0;
+  $('estado').hidden = modo === 'mapa' && Mapa.sinBuses();
+  semaforo($('estado'), 'buses', feed && feed.hora, 60, 480, modo === 'mapa' || !rs.size || !alDia() ? '' : n ? `${n === 1 ? '1 bus' : `${n} buses`} en vivo` : 'Ningún bus en vivo');
   $('leyenda').hidden = !marcas.size;
-  el.className = 'estado ' + clase; $('textoEstado').textContent = t;
   if (!$('datos').hidden) detalle();
 }
 
@@ -212,8 +218,7 @@ $('cerrarTarjeta').onclick = Tarjeta.cerrar;
 $('licencias').ontoggle = () => { const p = $('licencias').querySelector('pre'); if (!p.textContent) fetch('licencias.txt').then(r => r.text()).then(t => { p.textContent = t; }); };
 $('nueva').onclick = () => location.reload();
 addEventListener('pointerdown', () => { tocada = true; }, true);
-$('estado').onclick = () => { $('datos').hidden = false; detalle(); };
-$('leyenda').onclick = $('estado').onclick;
+$('leyenda').onclick = () => { $('datos').hidden = false; detalle(); };
 for (const [id, sim] of [['muestraVivo', false], ['muestraSimulado', true]]) $(id).append(dibujoBus('#e51a23', 32, sim));
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
 $('actualizar').onclick = () => { consultar(); buscarVersion(); };

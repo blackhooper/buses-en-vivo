@@ -73,7 +73,7 @@ const Mapa = (() => {
     const t = futuras.troncales[e.troncal], dato = nodo('p', 'aviso', `Avance de la obra y estado: ${t.fuente}, dato del ${fechaDe(t.corte)}. `); dato.append(enlace('Ver la fuente', t.enlace));
     const n = [cabecera(e.nombre), nodo('span', 'por-abrir', 'Todavía no abre'), nodo('p', '', e.prevista ? `Apertura prevista: ${e.prevista}. Puede cambiar.` : 'TransMilenio no ha dado fecha de apertura.')];
     if (e.avance) n.push(nodo('p', '', `La obra de este tramo va en ${e.avance}.`));
-    n.push(nodo('small', 'aviso', `Troncal ${e.troncal}. ${t.abierto} Esta estación no se usa para calcular viajes.`), dato);
+    n.push(nodo('small', 'aviso', `Troncal ${e.troncal}. ${t.abierto}`), dato);
     if (e.prevista) { const f = nodo('p', 'aviso', `Fecha de apertura: ${t.fuenteFecha}. `); f.append(enlace('Ver la fuente', t.enlaceFecha)); n.push(f); }
     n.push(nodo('small', 'aviso', `Ubicación aproximada: el cruce de la estación${e.cruce ? ` (${e.cruce})` : ''}, no la puerta exacta.`));
     hojaNueva(...n);
@@ -122,9 +122,8 @@ const Mapa = (() => {
     const hoy = Viaje.bogota().slice(0, 10), i = plan.tipoDia(hoy), f = nodo('button', 'principal', 'Ir hasta aquí'), t = nodo('table', 'horario');
     f.onclick = () => { cambiarModo('viaje'); Viaje.poner('hasta', { nombre: p.nombre === 'Punto de recarga' ? p.direccion : p.nombre, lat: p.lat, lon: p.lon, tipo: 'Punto de recarga' }); };
     ['Lunes a viernes', 'Sábado', 'Domingo y festivo'].forEach((d, k) => { const tr = nodo('tr'); tr.append(nodo('th', '', d + (k === i ? ' (hoy)' : '')), nodo('td', '', Mas.horas(p.horas[k]))); t.append(tr); });
-    const r = Tiendas.resumen();
     hojaNueva(cabecera(p.nombre), nodo('small', 'aviso', `${p.cajero ? 'Cajero que recarga' : 'Tienda que recarga'} · ${p.direccion}`), f, t,
-      nodo('small', 'aviso', `Horario tentativo según TuLlave: depende de cada negocio. El punto se calculó con la dirección y puede quedar corrido unos metros. Lista leída el ${new Date(r.leida).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}.`));
+      nodo('small', 'aviso', 'Horario aproximado: depende de cada negocio.'));
     foco = L.circleMarker([p.lat, p.lon], { radius: 13, color: '#0b57b7', weight: 4, fill: false, interactive: false }).addTo(mapa);
   }
   function servicios(k, desde, otra) {
@@ -139,7 +138,7 @@ const Mapa = (() => {
     const chips = Mas.opciones(Object.keys(SERVICIOS).map(x => [x, SERVICIOS[x][0]]), k, x => servicios(x, desde), 'Tipo de servicio');
     const filas = s.map(({ p, detalle, m }) => { const b = nodo('button', 'paso servicio'), tx = nodo('span', 'txt', p.nombre); tx.append(nodo('small', '', detalle())); b.append(tx, nodo('span', 'cuando', Mas.distancia(m))); b.onclick = () => p.tienda ? fichaTienda(p) : abrir(p.lugar); return b; });
     const leyenda = nodo('p', 'claves'); if (k === 'recarga') for (const [c, t] of [['taquilla', 'Estación'], ['tienda', 'Tienda'], ['cajero', 'Cajero']]) leyenda.append(nodo('i', c), nodo('span', '', t));
-    hojaNueva(cabecera(SERVICIOS[k][2]), chips, nodo('small', 'aviso', `Los más cercanos ${desde ? `a ${desde.nombre}` : 'al centro del mapa'}, en línea recta.${k === 'recarga' && Tiendas.resumen() ? ' El número en verde dice cuántas tiendas hay: tócalo o acerca el mapa.' : ''}`), ...(k === 'recarga' ? [leyenda] : []), ...(k === 'recarga' && !Tiendas.resumen() ? [nodo('p', errorTiendas ? 'aviso ojo' : 'aviso', errorTiendas || 'Buscando las tiendas en la página de TuLlave…')] : []), ...filas, nodo('p', 'aviso', nota), a);
+    hojaNueva(cabecera(SERVICIOS[k][2]), chips, nodo('small', 'aviso', `Los más cercanos ${desde ? `a ${desde.nombre}` : 'al centro del mapa'}`), ...(k === 'recarga' ? [leyenda] : []), ...(k === 'recarga' && !Tiendas.resumen() ? [nodo('p', errorTiendas ? 'aviso ojo' : 'aviso', errorTiendas || 'Buscando tiendas…')] : []), ...filas, ...(nota ? [nodo('p', 'aviso', nota)] : []), a);
     mapa.fitBounds([[c.lat, c.lon], ...s.map(x => [x.p.lat, x.p.lon])], { paddingTopLeft: [40, document.querySelector('header').offsetHeight + 20], paddingBottomRight: [40, el('ficha').offsetHeight + 80], maxZoom: 16, animate: false }); abierta = { ruta: true, servicio: true };
   }
 
@@ -167,11 +166,9 @@ const Mapa = (() => {
   function ficha() {
     const { estacion, parada } = abierta, esEst = estacion >= 0, p = esEst ? base.estaciones[estacion] : base.paradas[parada];
     const { fecha, t } = ahoraT(), filas = plan.servicios(esEst ? plan.estacion(estacion) : [parada], fecha, t), viejo = !feed || ahora() - feed.hora > FEED_VIEJO;
-    let sinSentido = 0;
     const porRuta = {}; if (!viejo) for (const b of feed.buses) if (reciente(b)) (porRuta[b.ruta] = porRuta[b.ruta] || []).push(b);
     for (const f of filas) {
       f.r = base.rutas[f.ruta]; const buses = porRuta[f.r[0]] || [], vistos = new Set(); f.vivos = [];
-      sinSentido += buses.filter(b => vivo.ubicar(b) === null).length;
       for (const [q, i] of f.en) for (const x of vivo.hacia(q, i, buses, fecha, t, ahora())) if (!vistos.has(x.bus.id) && x.u <= 270) { vistos.add(x.bus.id); f.vivos.push(x); }
       f.vivos.sort((a, b) => a.u - b.u);
       f.orden = f.vivos.length ? f.vivos[0].u : f.siguientes.length ? 1000 + f.siguientes[0] - t : 1e6;
@@ -180,11 +177,10 @@ const Mapa = (() => {
     const cod = esEst ? '' : Viaje.codigo(p), acc = nodo('div', 'acciones'), lugar = { nombre: limpia(p[0]), lat: p[1], lon: p[2], tipo: esEst ? 'Estación de TransMilenio' : cod ? `Parada ${cod}` : 'Parada', ...(esEst ? { estacion } : { parada }) };
     for (const [k, txt] of [['desde', 'Salir de aquí'], ['hasta', 'Ir hasta aquí']]) { const b = nodo('button', '', txt); b.onclick = () => { cambiarModo('viaje'); Viaje.poner(k, lugar); }; acc.append(b); }
     const n = [cabecera(lugar.nombre, Favoritos.estrella('lugar', lugar)), nodo('small', 'aviso', `${lugar.tipo} · ${new Set(filas.map(f => f.ruta + f.letrero)).size} rutas`), acc, ...Mas.en(esEst ? [base.estaciones[estacion][3]] : [p[5]]), ...Avisos.deParada(esEst ? [base.estaciones[estacion][3], ...plan.estacion(estacion).map(i => base.paradas[i][5])] : [p[5]])];
-    if (viejo) n.push(nodo('p', 'aviso', feed ? `TransMilenio no actualiza desde las ${hora(feed.hora)} Solo te muestro lo programado.` : 'Sin datos en vivo por ahora. Solo te muestro lo programado.'));
-    else if (sinSentido) n.push(nodo('p', 'aviso', 'Algunos buses aparecen cuando se mueven y sé en qué sentido van. Tarda cerca de un minuto.'));
     for (const f of filas) {
       const b = nodo('button', 'paso'), tx = nodo('span', 'txt', destino(f.r, f.letrero)), c = nodo('span', 'cuando');
       const hoy = f.primero === undefined ? 'Hoy no pasa' : `${Viaje.reloj(f.primero)} a ${Viaje.reloj(f.ultimo)}${f.cada ? ` · cada ${f.cada} min aprox.` : ''}`;
+      if (f.corte && f.corte.ultimo - t <= 270) tx.append(nodo('small', 'ojo', `El último pasa a las ${Viaje.reloj(f.corte.ultimo)}`));
       if (Avisos.deRuta(f.r[0]).length) tx.append(nodo('small', 'ojo', 'Tiene un aviso'));
       tx.append(nodo('small', '', (esEst ? `${limpia(base.paradas[f.parada][0])} · ` : '') + hoy));
       if (f.vivos.length) {
@@ -194,23 +190,31 @@ const Mapa = (() => {
       b.append(placa(f.r, f.letrero), tx, c);
       b.onclick = () => { ruta = f.r; cambiarModo('rutas'); }; n.push(b);
     }
-    n.push(nodo('p', 'aviso', 'En vivo es un cálculo con la posición del bus y puede variar por el tráfico. Programado es la hora del horario oficial.'));
     hoja(...n);
   }
 
+  const frase = s => s.replace(/m\.\./g, 'm.');
+  /** Si la ruta está por dejar de salir, o ahora no sale, lo dice. '' si no hay nada que avisar. */
+  function corteRuta(id) {
+    const r = base.rutas.indexOf(porId[id]); if (!plan || r < 0) return '';
+    const { fecha, t } = ahoraT(), salidas = [...new Set(plan.P.filter(p => p[0] === r).map(p => p[1][0]))].map(s => { const h = plan.pases(r, s, undefined, fecha); const sigue = h.find(x => x >= t), empezo = sigue - t <= 180 || h.some(x => x < t && x > t - 720); return { s, c: empezo ? plan.corte(h, t) : null, sigue }; }).filter(x => x.c || x.sigue !== undefined);
+    const cuando = u => `${Viaje.reloj(u)}${u >= 8640 ? ' de mañana' : ''}`, activas = salidas.filter(x => x.c), pronto = activas.filter(x => x.c.ultimo - t <= 270);
+    if (!activas.length) return salidas.length ? frase(`Ahora no está saliendo. El próximo sale a las ${cuando(Math.min(...salidas.map(x => x.sigue)))}.`) : 'Ahora no está saliendo.';
+    return pronto.length ? frase(`Está por dejar de salir. ${pronto.map(x => `El último sale a las ${cuando(x.c.ultimo)} de ${limpia(base.paradas[x.s][0])}`).join('. ')}.`) : '';
+  }
   function fichaRuta() {
     cerrar(); abierta = { ruta: true }; el('ficha').scrollTop = 0;
-    const r = ruta, h = plan.horario(base.rutas.indexOf(r)), tb = nodo('table', 'horario'), n = [cabecera(`${letrero(r)} ${nombre(r)}`), ...Avisos.nodosDeRuta(r[0])];
+    const r = ruta, h = plan.horario(base.rutas.indexOf(r)), tb = nodo('table', 'horario'), fin = corteRuta(r[0]), n = [cabecera(`${letrero(r)} ${nombre(r)}`), ...(fin ? [nodo('p', 'aviso ojo', fin)] : []), ...Avisos.nodosDeRuta(r[0])];
     ['Lunes a viernes', 'Sábado', 'Domingo y festivo'].forEach((d, i) => {
       const tr = nodo('tr'); tr.append(nodo('th', '', d), nodo('td', '', h[i] ? `${Viaje.reloj(h[i].primero)} a ${Viaje.reloj(h[i].ultimo)}` : 'No opera'), nodo('td', '', h[i] && h[i].cada ? `cada ${h[i].cada} min` : '')); tb.append(tr);
     });
-    n.push(tb, nodo('small', 'aviso', 'Hora de salida del primer y del último bus. La frecuencia es el promedio del día.'), nodo('b', '', `${r[5].length} paradas`));
+    n.push(tb, nodo('b', '', `${r[5].length} paradas`));
     for (const i of r[5]) { const b = nodo('button', 'fila', limpia(base.paradas[i][0])), c = Viaje.codigo(base.paradas[i]); if (c) b.append(nodo('small', '', `Parada ${c}`)); b.onclick = () => abrir({ parada: i }); n.push(b); }
     hoja(...n);
   }
 
   return {
-    abrir, cerrar, fichaRuta, ahoraT, servicios, tipoDia: f => plan.tipoDia(f),
+    abrir, cerrar, fichaRuta, ahoraT, servicios, corteRuta, tipoDia: f => plan.tipoDia(f),
     /** Se están viendo recargas, baños o bicis: los buses no se dibujan. Solo se descargan si hay una estación abierta. */
     sinBuses: () => !!clase, sinDescarga: () => !!clase && !(abierta && !abierta.ruta),
     tienda(p) { cambiarModo('mapa'); marcar('recarga'); mapa.setView([p.lat, p.lon], 16, { animate: false }); fichaTienda(p); },

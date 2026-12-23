@@ -62,9 +62,8 @@ const Avisos = (() => {
   const mia = v => v.rutas.some(r => favs.has(r)) || Favoritos.lista('lugar').some(l => l.oficial && v.paradas.includes(l.oficial));
   function pantalla() {
     const n = [], grupo = (t, v) => { if (v.length) n.push(nodo('p', 'grupo', t), ...v.map(x => tarjeta(x, true))); };
-    if (falla) n.push(nodo('p', 'aviso', `No pude consultar los avisos: ${falla}.${horaDatos ? ` Estos son de las ${hora(horaDatos)}` : ''}`));
-    else if (!horaDatos) n.push(nodo('p', 'aviso', 'Consultando a TransMilenio…'));
-    else n.push(nodo('p', 'aviso', `Publicados por TransMilenio. Datos de las ${hora(horaDatos)}${ahora() - horaDatos > 3600 ? ` (${hace(ahora() - horaDatos)})` : ''}`));
+    if (horaDatos) n.push(semaforo(nodo('button'), 'avisos', horaDatos, 3600, 21600));
+    else n.push(nodo('p', 'aviso', falla ? 'No se pudieron cargar los avisos.' : 'Buscando avisos…'));
     const hoy = lista.filter(vigente), otras = hoy.filter(v => !mia(v));
     grupo('En tus favoritos', hoy.filter(mia)); grupo(hoy.length > otras.length ? 'Los demás' : 'Ahora', otras); grupo('Próximos', lista.filter(futuro));
     if (horaDatos && !lista.length) n.push(nodo('p', 'aviso', 'TransMilenio no tiene avisos publicados en este momento.'));
@@ -88,7 +87,7 @@ const Avisos = (() => {
     n.push(aviso('Te avisa si hay un desvío, un cierre u otra novedad en tus rutas favoritas, aunque la app esté cerrada.'), Mas.opciones([[true, 'Encendidos'], [false, 'Apagados']], si, encender, 'Avisos en tu celular'));
     if (nota || si && !e.puedeAvisar) { const b = nodo('button', 'fila', 'Abrir los ajustes de la app'); b.onclick = () => Nativo.pedir('abrir', { q: 'ajustes' }); n.push(aviso(nota || 'Android tiene bloqueados los avisos de esta app.', 'aviso ojo'), b); }
     if (!cuantas) n.push(aviso('Todavía no tienes rutas favoritas. Márcalas con la estrella en la lista de rutas.', 'aviso ojo')); else n.push(aviso(`Rutas favoritas: ${[...favs].map(id => porId[id]).filter(Boolean).map(letrero).slice(0, 20).join(', ')}.`));
-    if (si || e.widget) n.push(Mas.opciones([[false, 'Con datos o wifi'], [true, 'Solo con wifi']], leer('soloWifi', false), k => { guardar('soloWifi', k); seguir(); Mas.pantalla(); }, 'Conexión para revisar'), aviso(`Revisa cada 30 minutos más o menos; Android decide el momento exacto.${e.vigia.revisado ? ` Última revisión: ${hora(e.vigia.revisado)}, ${Math.max(1, Math.round(e.vigia.bytes / 1024))} KB${e.vigia.falla ? '. La siguiente no pudo conectarse' : ''}.` : ''}`));
+    if (si || e.widget) n.push(Mas.opciones([[false, 'Con datos o wifi'], [true, 'Solo con wifi']], leer('soloWifi', false), k => { guardar('soloWifi', k); seguir(); Mas.pantalla(); }, 'Conexión para revisar'), aviso('Pueden tardar unos 30 minutos en llegarte.'));
     n.push(aviso('Para poner el widget: mantén el dedo en un espacio vacío de la pantalla de inicio, toca Widgets y busca Buses en vivo.')); return n;
   }
 
@@ -96,7 +95,7 @@ const Avisos = (() => {
   const deRuta = r => activos().filter(v => v.rutas.includes(r));
   const deParadas = p => activos().filter(v => v.paradas.some(x => p.includes(x)));
   const nodos = v => v.slice(0, 3).map(x => tarjeta(x, false));
-  function enRuta(r) { const n = deRuta(r).length, b = el('avisoRuta'); b.hidden = !n; b.textContent = n === 1 ? '1 aviso en esta ruta' : `${n} avisos en esta ruta`; b.onclick = () => Mapa.fichaRuta(); }
+  function enRuta(r) { const n = deRuta(r).length, b = el('avisoRuta'), fin = Mapa.corteRuta(r); b.hidden = !n && !fin; b.textContent = [fin, n ? n === 1 ? '1 aviso en esta ruta' : `${n} avisos en esta ruta` : ''].filter(Boolean).join(' '); b.onclick = () => Mapa.fichaRuta(); }
   return {
     pantalla, seguir, ajustes, deRuta, deParadas, nodos,
     nodosDeRuta: r => nodos(deRuta(r)), deParada: p => nodos(deParadas(p)),

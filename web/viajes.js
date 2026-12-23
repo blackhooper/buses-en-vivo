@@ -144,9 +144,18 @@ function crearPlaneador(base, datos) {
     return { sale, llega, aPie, pieTotal, buses: b, costo: llega - t0 + 36 * (b.length - 1) + pieTotal / 2 };
   }
 
-  function acceso(p, radio = 1000) {
-    let r = cerca(p.lon * KX, p.lat * KY, radio);
-    if (r.length < 3) r = cerca(p.lon * KX, p.lat * KY, 2500);
+  // Qué se usa con cada filtro, por tipo de ruta. Los alimentadores y el cable llegan a los portales: van con TransMilenio.
+  const SERVICIO = { tm: [1, 6, 2, 7], sitp: [3, 4, 5] };
+  const admite = {}; // por filtro: qué paradas tienen alguna ruta de ese servicio
+  const tipoDe = k => base.rutas[P[k][0]][3];
+  function paradasCon(servicio) {
+    if (!SERVICIO[servicio]) return null;
+    return admite[servicio] = admite[servicio] || pasan.map(v => { for (let x = 0; x < v.length; x += 2) if (SERVICIO[servicio].includes(tipoDe(v[x]))) return true; return false; });
+  }
+  function acceso(p, radio = 1000, servicio) {
+    const ok = paradasCon(servicio), cerca_ = d => cerca(p.lon * KX, p.lat * KY, d).filter(([i]) => !ok || ok[i]);
+    let r = cerca_(radio);
+    if (r.length < 3) r = cerca_(2500);
     const m = new Map(r.map(([i, d]) => [i, caminar(d)]));
     if (p.estacion >= 0) for (const h of hijas.get(p.estacion) || []) m.set(h, 0);
     if (p.parada >= 0) m.set(p.parada, 0);
@@ -168,14 +177,15 @@ function crearPlaneador(base, datos) {
    *  op.llegar: el minuto es la hora límite de llegada. op.prefiere: 'rapido', 'transbordos' o 'pie'. */
   function planear(desde, hasta, fecha, minuto, op = {}) {
     armar(new Date(fecha + 'T00:00:00Z'));
-    let ini = acceso(desde), fin = acceso(hasta);
+    const sv = op.servicio, permite = k => !SERVICIO[sv] || SERVICIO[sv].includes(tipoDe(k)), todos = Array.from({ length: NP }, (_, k) => permite(k));
+    let ini = acceso(desde, 1000, sv), fin = acceso(hasta, 1000, sv);
     if (op.llegar) {
-      const limite = minuto * 6, llega = m => { const r = buscar(ini, fin, m * 6, new Uint8Array(NP).fill(1)); return r.length ? Math.min(...r.map(b => ajustar(b, ini, fin, m * 6).llega)) : INF; };
+      const limite = minuto * 6, llega = m => { const r = buscar(ini, fin, m * 6, todos); return r.length ? Math.min(...r.map(b => ajustar(b, ini, fin, m * 6).llega)) : INF; };
       let a = -72, b = 0; // la salida más tarde, de 5 en 5 minutos, que todavía llega a tiempo
       while (b - a > 1) { const m = a + b >> 1; llega(minuto + m * 5) <= limite ? a = m : b = m; }
       const por = new Map(); let r;
       for (const antes of [0, 15, 30]) {
-        const x = planear(desde, hasta, fecha, minuto + a * 5 - antes, { prefiere: op.prefiere }); r = r || x;
+        const x = planear(desde, hasta, fecha, minuto + a * 5 - antes, { prefiere: op.prefiere, servicio: sv }); r = r || x;
         for (const v of x.opciones) { const k = v.buses.map(b => P[b.p][0]).join(); if (v.llega <= limite && !(por.has(k) && por.get(k).sale >= v.sale)) { v.costo += limite - v.llega + antes * 6; por.set(k, v); } }
       }
       return { ...r, opciones: ordenar([...por.values()].filter((v, i, t) => v.costo <= Math.min(...t.map(o => o.costo)) + 240), op.prefiere).slice(0, 5) };
@@ -183,7 +193,7 @@ function crearPlaneador(base, datos) {
     const t0 = minuto * 6, recto = metros(desde, hasta), res = [], vistos = new Set();
     const ag = k => base.rutas[P[k][0]][3];
     const probar = sirve => {
-      const lista = buscar(ini, fin, t0, Array.from({ length: NP }, (_, k) => sirve(k))).map(b => ajustar(b, ini, fin, t0));
+      const lista = buscar(ini, fin, t0, todos.map((v, k) => v && sirve(k))).map(b => ajustar(b, ini, fin, t0));
       for (const v of lista) { const c = v.buses.map(b => P[b.p][0]).join(); if (!vistos.has(c)) { vistos.add(c); res.push(v); } }
     };
     const solo = {
@@ -191,8 +201,8 @@ function crearPlaneador(base, datos) {
       tm: () => probar(k => [1, 2, 6, 7].includes(ag(k))),
       sitp: () => probar(k => ![1, 6].includes(ag(k)))
     };
-    solo.todo(); solo.tm(); solo.sitp();
-    if (op.prefiere === 'pie') { const a = ini, b = fin; ini = acceso(desde, 350); fin = acceso(hasta, 350); solo.todo(); ini = a; fin = b; }
+    solo.todo(); if (!SERVICIO[sv]) { solo.tm(); solo.sitp(); }
+    if (op.prefiere === 'pie') { const a = ini, b = fin; ini = acceso(desde, 350, sv); fin = acceso(hasta, 350, sv); solo.todo(); ini = a; fin = b; }
     // Otras opciones: repetir sin la ruta principal de las mejores.
     const quitadas = new Set();
     for (let n = 0; n < (op.candidatas ? 5 : 3) && res.length; n++) {
@@ -229,7 +239,7 @@ function crearPlaneador(base, datos) {
     }
     return [...g.values()].map(f => {
       f.hoy.sort((a, b) => a - b); f.todos.sort((a, b) => a - b);
-      return { ruta: f.ruta, letrero: f.letrero, parada: f.parada, en: f.en, siguientes: f.todos.filter(h => h >= t).slice(0, 3), primero: f.hoy[0], ultimo: f.hoy[f.hoy.length - 1], cada: ritmo(f.todos.filter(h => Math.abs(h - t) <= 360)) };
+      return { ruta: f.ruta, letrero: f.letrero, parada: f.parada, en: f.en, siguientes: f.todos.filter(h => h >= t).slice(0, 3), corte: corte(f.todos, t), primero: f.hoy[0], ultimo: f.hoy[f.hoy.length - 1], cada: ritmo(f.todos.filter(h => Math.abs(h - t) <= 360)) };
     });
   }
   /** Horario de una ruta por tipo de día: [hábil, sábado, domingo o festivo], cada uno {primero, ultimo, cada} o null. */
@@ -258,6 +268,19 @@ function crearPlaneador(base, datos) {
     for (let n = 0; n < v.sale.length; n++) { if (v.sale[n] < salida) continue; const y = paso(v, n, i); if (y >= t && y < x) { x = y; m = n; } }
     return m < 0 ? null : { sale: x, llega: paso(v, m, j) };
   }
+  /** Mira si el servicio está por cortarse. pases: horas de paso en orden. Un corte es más de 2 horas sin bus.
+   *  Devuelve {ultimo, vuelve, es}: el último antes del corte, cuándo vuelve y si el de la hora x ya es el último. null si no pasa nada pronto. */
+  function corte(pases, x) {
+    const HUECO = 720, i = pases.findIndex(h => h >= x - 30); if (i < 0 || pases[i] - x > HUECO) return null;
+    let j = i; while (j + 1 < pases.length && pases[j + 1] - pases[j] <= HUECO) j++;
+    return { ultimo: pases[j], vuelve: j + 1 < pases.length ? pases[j + 1] : null, es: pases[j] <= x + 6 };
+  }
+  /** Horas de paso de una ruta por la parada sube, contando solo los buses que después llegan a baja (o a cualquiera, si no se da). */
+  function pases(r, sube, baja, fecha) {
+    armar(new Date(fecha + 'T00:00:00Z')); const h = new Set();
+    for (let x = 0; x < pasan[sube].length; x += 2) { const p = pasan[sube][x], i = pasan[sube][x + 1]; if (P[p][0] !== r || (baja === undefined ? i === P[p][1].length - 1 : P[p][1].indexOf(baja, i + 1) < 0)) continue; const v = V[p]; for (let n = 0; n < v.sale.length; n++) h.add(paso(v, n, i)); }
+    return [...h].sort((a, b) => a - b);
+  }
   /** Buses que, según el horario, están en la calle entre t y t + margen, de las rutas dadas (índices). */
   function enLaCalle(rutas, fecha, t, margen) {
     armar(new Date(fecha + 'T00:00:00Z'));
@@ -271,6 +294,6 @@ function crearPlaneador(base, datos) {
   }
   const estacion = e => hijas.get(e) || [];
   const conServicio = s => pasan[s].length > 0;
-  return { planear, ordenar, variantes, pasaDesde, servicios, horario, tiempos, enLaCalle, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
+  return { planear, ordenar, variantes, pasaDesde, corte, pases, servicios, horario, tiempos, enLaCalle, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
 }
 if (typeof module === 'object') module.exports = crearPlaneador;

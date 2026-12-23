@@ -2,7 +2,7 @@
 const Mas = (() => {
   const el = id => document.getElementById(id);
   const TEMAS = { claro: 'Claro', oscuro: 'Oscuro', noche: 'Oscuro de noche', celular: 'Como el celular' };
-  const notaTiendas = () => { const r = Tiendas.resumen(); return r ? `${r.ubicadas.toLocaleString('es-CO')} tiendas y cajeros de los ${r.total.toLocaleString('es-CO')} que publica TuLlave. Los demás tienen direcciones que no pude ubicar. Lista leída el ${new Date(r.leida).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'También recargan miles de tiendas, papelerías y droguerías.'; };
+  const notaTiendas = () => { const r = Tiendas.resumen(); return r ? `${r.ubicadas.toLocaleString('es-CO')} tiendas y cajeros, además de las estaciones.` : 'También recargan miles de tiendas, papelerías y droguerías.'; };
   /** "09:24-18:02" → "9:24 a. m. a 6:02 p. m." */
   const horas = h => h ? h.split('-').map(x => { const [a, b] = x.split(':'); return Viaje.reloj((+a * 60 + +b) * 6); }).join(' a ') : 'Sin servicio';
   let datos, clase = 'recarga', cerca = null, cuantos = 6, conGps = false, mensaje = '';
@@ -51,10 +51,10 @@ const Mas = (() => {
     if (vieja()) n.push(nodo('p', 'aviso ojo', `Esta es la tarifa de ${t.desde.slice(0, 4)} y puede haber cambiado. Compruébala en la página de la Alcaldía.`));
     n.push(nodo('p', '', `Los transbordos son gratis durante ${t.ventana} minutos si tu tarjeta TuLlave está personalizada.`),
       nodo('p', '', `TransMiPass: ${pesos(t.pase)} por ${t.viajesPase} viajes, máximo ${t.maximoDia} al día.`),
-      enlace('Ver la tarifa en la página de la Alcaldía', t.fuente), aviso(`Revisada el ${dia(datos.revisado)}.`));
+      enlace('Ver la tarifa en la página de la Alcaldía', t.fuente));
 
     n.push(nodo('h3', '', 'Recargar TuLlave'), enlace('Recargar en la página oficial', r.url, 'principal'),
-      nodo('p', '', `Se abre en tu navegador. La recarga mínima es de ${pesos(r.minimo)} y cobran ${pesos(r.cargo)} por usar la plataforma. Esta app no ve tu tarjeta ni tu pago.`),
+      nodo('p', '', `Se abre en tu navegador. La recarga mínima es de ${pesos(r.minimo)} y cobran ${pesos(r.cargo)} por usar la plataforma.`),
       nodo('p', '', `Después de pagar, espera al menos ${r.espera} minutos y activa la recarga: acerca la tarjeta al lector de un bus del SITP hasta que diga "recarga realizada", o hazlo en la entrada o la taquilla de una estación.`));
 
     n.push(nodo('h3', '', 'Servicios cercanos'), opciones([['recarga', 'Recarga'], ['banos', 'Baños'], ['bicis', 'Cicloparqueaderos']], clase, k => { clase = k; cuantos = 6; pantalla(); }, 'Tipo de servicio'));
@@ -63,7 +63,7 @@ const Mas = (() => {
     const v = nodo('button', '', 'Ver en el mapa'); v.onclick = () => Mapa.servicios(clase, cerca); acc.append(a, v); n.push(acc);
     if (mensaje) n.push(aviso(mensaje));
     const s = sitios().filter(x => x[0]).map(([p, d]) => ({ p, d, m: cerca ? metros(cerca, p) : 0 }));
-    n.push(aviso(cerca ? `Los más cercanos a ${cerca.nombre}, en línea recta.` : 'En orden alfabético. Elige desde dónde buscar para ver los más cercanos.'));
+    n.push(aviso(cerca ? `Los más cercanos a ${cerca.nombre}.` : 'Elige desde dónde buscar para ver los más cercanos.'));
     const orden = cerca ? (a, b) => a.m - b.m : (a, b) => !!a.p.tienda - !!b.p.tienda || a.p.nombre.localeCompare(b.p.nombre, 'es', { numeric: true });
     s.sort(orden);
     for (const { p, d, m } of s.slice(0, cuantos)) {
@@ -74,12 +74,12 @@ const Mas = (() => {
     if (clase === 'recarga') n.push(aviso(notaTiendas()), enlace('Ver las tiendas en la página de TuLlave', r.puntos));
     else {
       const f = datos[clase];
-      if (clase === 'bicis') n.push(aviso('Gratis, en el horario de la estación. Lleva tu cédula y la tarjeta de propiedad de la bici. Los cupos son el total, no los que hay libres ahora, y son de octubre de 2024.'));
-      n.push(enlace('Ver la lista oficial', f.fuente), aviso(`TransMilenio la actualizó el ${dia(f.fecha)}.`));
+      if (clase === 'bicis') n.push(aviso('Gratis, en el horario de la estación. Lleva tu cédula y la tarjeta de propiedad de la bici. Cupos totales.'));
+      n.push(enlace('Ver la lista oficial', f.fuente));
     }
 
     n.push(nodo('h3', '', 'Apariencia'), opciones(Object.entries(TEMAS).filter(([k]) => k !== 'celular' || Nativo.estado), leer('tema', 'claro'), k => { guardar('tema', k); tema(); pantalla(); }, 'Apariencia'), aviso('"Oscuro de noche" cambia solo: oscuro de 6 p. m. a 6 a. m.'));
-    const e = nodo('button', 'fila', 'Estado de los datos y versión'); e.onclick = () => $('estado').onclick(); n.push(e, aviso('App independiente, no es oficial.'));
+    const e = nodo('button', 'fila', 'Estado de los datos y versión'); e.onclick = () => $('leyenda').onclick(); n.push(e, aviso('App independiente, no es oficial.'));
     el('contenidoMas').replaceChildren(...n); el('mas').scrollTop = y;
   }
 
@@ -88,7 +88,7 @@ const Mas = (() => {
     /** Lo que se dibuja en el mapa para una clase de servicio. */
     puntos(k) {
       const antes = clase; clase = k; const lista = sitios().filter(x => x[0]).map(([p, detalle]) => ({ p, detalle: () => typeof detalle === 'function' ? detalle() : detalle })); clase = antes;
-      return { lista, nota: k === 'recarga' ? notaTiendas() : `TransMilenio actualizó esta lista el ${dia(datos[k].fecha)}.`, enlace: k === 'recarga' ? enlace('Ver las tiendas en la página de TuLlave', datos.recarga.puntos) : enlace('Ver la lista oficial', datos[k].fuente) };
+      return { lista, nota: k === 'recarga' ? notaTiendas() : '', enlace: k === 'recarga' ? enlace('Ver las tiendas en la página de TuLlave', datos.recarga.puntos) : enlace('Ver la lista oficial', datos[k].fuente) };
     }, valorPasaje: () => ({ valor: datos.tarifa.pasaje, vieja: vieja(), ano: datos.tarifa.desde.slice(0, 4) }),
     iniciar(d) { datos = d; if (leer('tiendas', null)) Tiendas.cargar().catch(() => {}); tema(); setInterval(tema, 60000); },
     conUbicacion(si) { conGps = si; if (modo === 'mas') pantalla(); },
