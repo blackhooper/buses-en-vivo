@@ -1,9 +1,9 @@
 // Pantalla para planear un viaje: elegir origen, destino, hora y preferencia, y ver las opciones en el mapa.
 const Viaje = (() => {
   const el = id => document.getElementById(id);
-  let plan, puntos = { desde: null, hasta: null }, cuando = null, eligiendo = 'desde', resultado = null, elegida = null, conGps = false, capa, turno = 0;
+  let alElegir = null, plan, puntos = { desde: null, hasta: null }, cuando = null, eligiendo = 'desde', resultado = null, elegida = null, conGps = false, capa, turno = 0;
   const bogota = (ms = Date.now()) => new Date(ms - 5 * 3600e3).toISOString(); // Bogotá siempre es UTC-5
-  const reloj = u => { const m = ((Math.round(u / 6) % 1440) + 1440) % 1440, h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
+  const reloj = u => { const m = ((Math.round(u / 6) % 1440) + 1440) % 1440, h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')}\u00a0${h < 12 ? 'a.\u00a0m.' : 'p.\u00a0m.'}`; };
   const minutos = u => { const m = Math.max(1, Math.round(u / 6)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
   const codigo = s => /^\d+[A-Z]\d+$/i.test(s[3]) ? s[3] : ''; // el que está pintado en el paradero, como 126A05
   const nombreParada = i => base.paradas[i][0].replace(/\.$/, '');
@@ -19,6 +19,7 @@ const Viaje = (() => {
     b.querySelector('span').textContent = p ? p.nombre : k === 'desde' ? 'Elige el origen' : '¿A dónde vas?';
   }
   function poner(k, p) {
+    if (k === 'ficha') { el('punto').hidden = true; alElegir(p); return; }
     puntos[k] = p; campo(k); el('punto').hidden = true;
     if (p && p.tipo !== 'gps') guardar('recientes', [p, ...leer('recientes', []).filter(x => x.nombre !== p.nombre)].slice(0, 6));
     calcular();
@@ -35,7 +36,7 @@ const Viaje = (() => {
   function listarLugares() {
     const q = plano(el('buscarPunto').value.trim()), palabras = q.split(/\s+/);
     let r;
-    if (!q) r = leer('recientes', []);
+    if (!q) r = leer('recientes', []).filter(l => eligiendo !== 'ficha' || l.estacion >= 0 || l.parada >= 0);
     else {
       const punt = l => (l.codigo && l.codigo.toLowerCase() === q ? 0 : 4) + (l.estacion >= 0 ? 0 : 2) + (l.busca.startsWith(q) ? 0 : 1);
       r = lugares.filter(l => palabras.every(p => l.busca.includes(p))).sort((a, b) => punt(a) - punt(b) || a.nombre.localeCompare(b.nombre, 'es', { numeric: true })).slice(0, 60);
@@ -47,7 +48,8 @@ const Viaje = (() => {
     if (q && !r.length) el('lugares').append(nodo('li', 'vacio', 'No encontré esa estación o parada. También puedes elegir el punto en el mapa.'));
   }
   function abrirPunto(k) {
-    eligiendo = k; el('buscarPunto').value = ''; el('buscarPunto').placeholder = k === 'desde' ? 'Origen: estación o parada' : 'Destino: estación o parada';
+    eligiendo = k; el('buscarPunto').value = ''; el('buscarPunto').placeholder = { desde: 'Origen: estación o parada', hasta: 'Destino: estación o parada', ficha: 'Nombre o código de la parada' }[k];
+    for (const id of ['miUbicacion', 'enMapa']) el(id).hidden = k === 'ficha';
     el('miUbicacion').disabled = !conGps; el('miUbicacion').querySelector('small').textContent = conGps ? '' : 'Necesita el instalador 0.5';
     listarLugares(); el('punto').hidden = false; el('punto').scrollTop = 0;
   }
@@ -113,7 +115,7 @@ const Viaje = (() => {
     o.buses.forEach((b, k) => {
       const r = rutaDe(b), P = plan.P[b.p], d = P.donde || (P.donde = plan.crecientes(P[2])), linea = [S(b.sube), ...decodificar(r[4]).slice(d[b.i] + 1, d[b.j] + 1), S(b.baja)];
       L.polyline(linea, { color: COLOR[r[3]], weight: 6, opacity: .85 }).addTo(capa); todo.push(...linea);
-      for (let i = b.i; i <= b.j; i++) { const s = P[1][i], fin = i === b.i || i === b.j; L.circleMarker(S(s), { radius: fin ? 7 : 3, color: COLOR[r[3]], weight: fin ? 3 : 1, fillColor: '#fff', fillOpacity: 1 }).bindPopup(nodo('b', '', nombreParada(s))).addTo(capa); }
+      for (let i = b.i; i <= b.j; i++) { const s = P[1][i], fin = i === b.i || i === b.j; L.circleMarker(S(s), { radius: fin ? 7 : 3, color: COLOR[r[3]], weight: fin ? 3 : 1, fillColor: '#fff', fillOpacity: 1 }).bindPopup(() => Mapa.globo(s)).addTo(capa); }
       const titulo = nodo('div', 'placas'), cod = codigo(base.paradas[b.sube]), n = b.j - b.i; titulo.append(placa(b), nodo('b', '', destinoDe(b)));
       const vivos = deRuta(r[0]).length;
       tramo(reloj(b.sale), titulo, nodo('div', '', `Súbete en ${nombreParada(b.sube)}${cod ? ` (parada ${cod})` : ''}`), nodo('div', '', `Bájate en ${nombreParada(b.baja)}, ${reloj(b.llega)}`),
@@ -136,8 +138,10 @@ const Viaje = (() => {
   }
 
   return {
-    iniciar(horarios) {
-      plan = crearPlaneador(base, horarios); capa = L.layerGroup(); prepararLugares();
+    poner, reloj, minutos, bogota, codigo,
+    buscar(fn) { alElegir = fn; abrirPunto('ficha'); },
+    iniciar(plan_) {
+      plan = plan_; capa = L.layerGroup(); prepararLugares();
       for (const k of ['desde', 'hasta']) el(k).onclick = () => abrirPunto(k);
       el('invertir').onclick = () => { [puntos.desde, puntos.hasta] = [puntos.hasta, puntos.desde]; campo('desde'); campo('hasta'); calcular(); };
       el('buscarPunto').oninput = listarLugares; el('cerrarPunto').onclick = () => { el('punto').hidden = true; };
@@ -152,6 +156,7 @@ const Viaje = (() => {
       el('llegarA').onclick = () => el('fechaHora').value && ponerHora({ fecha: el('fechaHora').value.slice(0, 16), llegar: true });
     },
     conUbicacion(si) { conGps = si; },
+    cerrarPaneles() { for (const id of ['punto', 'hora']) if (!el(id).hidden) { el(id).hidden = true; return true; } return false; },
     rutas: () => new Set(elegida ? elegida.buses.map(b => rutaDe(b)[0]) : []),
     mostrar() { capa.addTo(mapa); if (resultado) { document.body.classList.add('con-viaje'); el('viaje').hidden = false; } },
     ocultar() { capa.remove(); document.body.classList.remove('con-viaje'); },

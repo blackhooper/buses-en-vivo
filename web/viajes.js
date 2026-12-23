@@ -49,7 +49,7 @@ function crearPlaneador(base, datos) {
     const k = fecha.toISOString().slice(0, 10); if (k === armado) return;
     const dias = [-1, 0, 1].map(d => [d * DIA, tipoDia(new Date(+fecha + d * 864e5))]);
     V = P.map((p, k) => {
-      const sale = [], perfil = [], escala = [];
+      const sale = [], perfil = [], escala = [], dia = [];
       for (const [mas, t] of dias) {
         const d = p[3][t]; if (!d) continue;
         const ini = crecientes(d[0]), dif = conSigno(d[2]), fr = datos.franjas[t]; let f = 0;
@@ -57,10 +57,10 @@ function crearPlaneador(base, datos) {
           while (f + 1 < fr.length && x >= fr[f + 1] * 360) f++;
           const q = perfiles[k][t][f], u = q[q.length - 1];
           if (mas < 0 && x + u + dif[i] < DIA || mas > 0 && x > DIA / 2) return;
-          sale.push(x + mas); perfil.push(q); escala.push((u + dif[i]) / u);
+          sale.push(x + mas); perfil.push(q); escala.push((u + dif[i]) / u); dia.push(mas);
         });
       }
-      return { sale, perfil, escala };
+      return { sale, perfil, escala, dia };
     });
     armado = k;
   }
@@ -202,6 +202,41 @@ function crearPlaneador(base, datos) {
     for (const v of buenas) for (const b of v.buses) b.cada = cada(b);
     return { t0, pie, metrosPie: Math.round(recto * RODEO), opciones: buenas };
   }
-  return { planear, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
+  const letrero = (p, i) => { const l = P[p][4]; let r = l[0]; for (let k = 1; k < l.length; k += 2) if (l[k] <= i) r = l[k + 1]; return r; };
+  const ritmo = o => o.length < 3 ? 0 : Math.max(1, Math.round((o[o.length - 1] - o[0]) / (o.length - 1) / 6));
+
+  /** Qué pasa por unas paradas: por cada ruta y letrero, los próximos horarios y el servicio de ese día. t en unidades de 10 s. */
+  function servicios(ps, fecha, t) {
+    armar(new Date(fecha + 'T00:00:00Z'));
+    const g = new Map();
+    for (const s of ps) for (let x = 0; x < pasan[s].length; x += 2) {
+      const p = pasan[s][x], i = pasan[s][x + 1], v = V[p]; if (i === P[p][1].length - 1) continue; // ahí termina
+      const k = P[p][0] + '|' + letrero(p, i) + '|' + s;
+      if (!g.has(k)) g.set(k, { ruta: P[p][0], letrero: letrero(p, i), parada: s, en: [], hoy: [], todos: [] });
+      const f = g.get(k); f.en.push([p, i]);
+      for (let n = 0; n < v.sale.length; n++) { const h = paso(v, n, i); f.todos.push(h); if (!v.dia[n]) f.hoy.push(h); }
+    }
+    return [...g.values()].map(f => {
+      f.hoy.sort((a, b) => a - b); f.todos.sort((a, b) => a - b);
+      return { ruta: f.ruta, letrero: f.letrero, parada: f.parada, en: f.en, siguientes: f.todos.filter(h => h >= t).slice(0, 3), primero: f.hoy[0], ultimo: f.hoy[f.hoy.length - 1], cada: ritmo(f.todos.filter(h => Math.abs(h - t) <= 360)) };
+    });
+  }
+  /** Horario de una ruta por tipo de día: [hábil, sábado, domingo o festivo], cada uno {primero, ultimo, cada} o null. */
+  function horario(r) {
+    return [0, 1, 2].map(d => {
+      const o = P.flatMap(p => p[0] === r && p[3][d] ? crecientes(p[3][d][0]) : []).sort((a, b) => a - b);
+      return o.length ? { primero: o[0], ultimo: o[o.length - 1], cada: ritmo(o), buses: o.length } : null;
+    });
+  }
+  /** Minutos típicos (en unidades de 10 s) desde el comienzo hasta cada parada de la variante, a esa hora. */
+  function tiempos(p, fecha, t) {
+    armar(new Date(fecha + 'T00:00:00Z'));
+    const v = V[p]; if (!v.sale.length) return null;
+    let n = 0; for (let k = 1; k < v.sale.length; k++) if (Math.abs(v.sale[k] - t) < Math.abs(v.sale[n] - t)) n = k;
+    return v.perfil[n].map(x => x * v.escala[n]);
+  }
+  const estacion = e => hijas.get(e) || [];
+  const conServicio = s => pasan[s].length > 0;
+  return { planear, servicios, horario, tiempos, letrero, estacion, conServicio, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
 }
 if (typeof module === 'object') module.exports = crearPlaneador;

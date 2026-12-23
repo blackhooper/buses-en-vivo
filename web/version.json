@@ -1,18 +1,20 @@
 {
- "version": "0.5",
- "numero": 5,
+ "version": "0.6",
+ "numero": 6,
  "nativo": 2,
  "archivos": {
-  "app.css": "4c17d3719f8962a2c4096e2f2f664ab2ce3b21b67119d33b4b1e32e358da1657",
-  "app.js": "f816194020af37b76b468631fe7cf1583baf838340b7001466a6658f05200c36",
+  "app.css": "621376913b669f40f2f5e36f9fe39d9be7f0e0bef1d80dea7844432977efc2be",
+  "app.js": "08cf53af037875a94169ec768dd0703faceacb314a316a805e7ef97ed022f3f0",
   "feed.js": "cd1fa6e091e375d41301cf2cfba88af0413bc3406ccf5bf6314fcf28fef11990",
-  "index.html": "68da0427e184fb68ef575569e489205e40b5d7756a2eb948d3a6699f08bf90fe",
+  "index.html": "9bdebad7a2060bae580d80e5989e20f295ca4cb25607e76baca62bd45ca39b1a",
   "leaflet-LICENSE.txt": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb",
   "leaflet.css": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6",
   "leaflet.js": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a",
-  "pantalla-viaje.js": "7a9bdc0f57614b2a553ba1949379ecb8398ea84b731767cd0e0bdb0bb1f3fbd6",
+  "llegadas.js": "31ff86b8e2e0dfa83d9e879d4f7e7bea51a0e20806f53d2bb1d1e56a4b0bfb04",
+  "pantalla-mapa.js": "745cb46266d1c45beb6e3ab5069b1133165b6022a6586f5c4339b8e1a3fcdb2a",
+  "pantalla-viaje.js": "d75fd6868cc62d3657b45bf26a90ba3d5e2a4438396d24af18457e62594c61fd",
   "rutas.json": "5282853b594ef484d45604f60ddb3e001641eb36da51a4240c30b388c168de83",
-  "viajes.js": "015a02904037919b44e3e950a689a65f81b0c6223a945d340dd84dffe86f44d2",
+  "viajes.js": "283e1f075f609b643359b769b6fc8a0d8a43b9bee97b709f78d7841e4348bc49",
   "viajes.json": "1cff86f3a06d139a4234ab311f5d67295c6faeaf44a9136d850c4973735dda19"
  }
 }
