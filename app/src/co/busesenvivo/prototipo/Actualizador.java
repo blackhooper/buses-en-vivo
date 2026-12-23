@@ -23,7 +23,7 @@ final class Actualizador {
     interface Incluidos { InputStream abrir(String nombre) throws IOException; }
 
     /** Se aumenta cuando la interfaz necesita algo nuevo de la parte nativa (otro APK). */
-    static final int NATIVO = 2;
+    static final int NATIVO = 3;
     private static final int MAXIMO = 20 * 1024 * 1024;
     private final File raiz;
     private final String base;
@@ -102,7 +102,7 @@ final class Actualizador {
             c.setConnectTimeout(8000);
             c.setReadTimeout(15000);
             c.setUseCaches(false);
-            c.setRequestProperty("User-Agent", "BusesEnVivoPrototipo/0.2 (Android)");
+            c.setRequestProperty("User-Agent", "BusesEnVivoPrototipo/0.5 (Android)");
             if (c.getResponseCode() != 200) throw new IOException("respuesta " + c.getResponseCode());
             return leer(c.getInputStream());
         } finally { c.disconnect(); }

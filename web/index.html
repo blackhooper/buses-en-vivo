@@ -7,10 +7,33 @@
 <div id="mapa" aria-label="Mapa de buses"></div>
 <div id="versionMapa" class="version"></div>
 <header>
+  <div id="planear" class="planear">
+    <div class="puntos">
+      <button id="desde"><small>Desde</small><span>Elige el origen</span></button>
+      <button id="hasta"><small>Hasta</small><span>¿A dónde vas?</span></button>
+    </div>
+    <button id="invertir" aria-label="Invertir origen y destino">⇅</button>
+    <div class="opciones"><button id="cuando">Salir ahora</button><select id="prefiere" aria-label="Preferencia"><option value="rapido">Más rápido</option><option value="transbordos">Menos transbordos</option><option value="pie">Menos caminata</option></select></div>
+  </div>
   <button id="elegir" class="ruta-actual"><span id="placaRuta" class="placa">?</span><span id="nombreRuta">Elige una ruta</span><span class="cambiar">Cambiar</span></button>
   <button id="estado" class="estado cargando" aria-live="polite"><i></i><span id="textoEstado">Cargando…</span></button>
   <button id="nueva" class="estado nueva" hidden></button>
 </header>
+<section id="viaje" hidden></section>
+<nav><button data-modo="viaje">Planear viaje</button><button data-modo="rutas">Rutas en vivo</button></nav>
+<div id="mira" hidden><i></i><button id="usarPunto" class="principal">Usar este punto</button><button id="cancelarPunto">Cancelar</button></div>
+<section id="punto" class="panel" hidden>
+  <div class="cab"><input id="buscarPunto" type="search" autocomplete="off" aria-label="Buscar estación o parada"><button id="cerrarPunto">Cerrar</button></div>
+  <button id="miUbicacion" class="fila">Mi ubicación actual<small></small></button>
+  <button id="enMapa" class="fila">Elegir un punto en el mapa</button>
+  <ul id="lugares"></ul>
+</section>
+<section id="hora" class="panel" hidden>
+  <div class="cab"><h2>¿Cuándo viajas?</h2><button id="cerrarHora">Cerrar</button></div>
+  <button id="ahoraMismo" class="fila">Salir ahora</button>
+  <label class="campo">Fecha y hora<input id="fechaHora" type="datetime-local"></label>
+  <button id="salirA" class="principal">Salir a esa hora</button><button id="llegarA" class="principal claro">Llegar antes de esa hora</button>
+</section>
 <section id="lista" class="panel" hidden>
   <div class="cab"><input id="buscar" type="search" placeholder="Busca tu ruta: B13, F19, Suba…" autocomplete="off" aria-label="Buscar ruta"><button id="cerrarLista">Cerrar</button></div>
   <div id="filtros" role="group" aria-label="Tipo de ruta"><button data-g="todas">Todas</button><button data-g="tm">TransMilenio</button><button data-g="sitp">SITP</button><button data-g="alim">Alimentadores</button></div>
@@ -23,5 +46,5 @@
   <button id="actualizar" class="principal">Actualizar ahora</button>
   <p class="nota">Prototipo independiente, no es una app oficial. Posiciones, rutas y paradas: TRANSMILENIO S.A. Mapa: © OpenStreetMap. Con la app abierta se descargan datos cada 30 segundos, así que gasta datos móviles; si puedes, úsala con wifi.</p>
 </section>
-<script src="leaflet.js"></script><script src="feed.js"></script><script src="app.js"></script>
+<script src="leaflet.js"></script><script src="feed.js"></script><script src="viajes.js"></script><script src="pantalla-viaje.js"></script><script src="app.js"></script>
 </body></html>

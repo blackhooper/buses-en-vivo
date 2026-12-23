@@ -1,6 +1,7 @@
 const CADA = 30, BUS_VIEJO = 300, FEED_VIEJO = 180; // segundos
 const COLOR = { 1: '#c4161c', 6: '#7a3fa0', 3: '#1f5fbf', 2: '#1b7f46', 4: '#a85b00', 5: '#a85b00', 7: '#b0106a' };
 const TIPO = { 1: 'TransMilenio troncal', 6: 'Dual', 3: 'SITP urbano', 2: 'Alimentador', 4: 'SITP complementario', 5: 'SITP especial', 7: 'TransMiCable' };
+const MODOS = ['viaje', 'rutas'];
 const $ = id => document.getElementById(id), ahora = () => Date.now() / 1000;
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -25,32 +26,37 @@ function decodificar(s) {
 }
 const ubicado = b => b.lat > 3.7 && b.lat < 5.3 && b.lon > -74.9 && b.lon < -73.5;
 const reciente = b => ubicado(b) && b.hora && feed.hora - b.hora <= BUS_VIEJO;
+let modo = leer('modo', 'viaje');
+const rutasVisibles = () => modo === 'rutas' ? new Set(ruta ? [ruta[0]] : []) : Viaje.rutas();
 const deRuta = id => feed ? feed.buses.filter(b => b.ruta === id && reciente(b)) : [];
 const nombre = r => r[2].replace(/\s*\|\|\s*/g, ' ↔ ');
+const letrero = r => r[6].join('/'); // lo que dice el bus, por ejemplo H116/C116
 
 function elegir(id) {
   ruta = porId[id]; guardar('ruta', id);
   const color = COLOR[ruta[3]];
-  $('placaRuta').textContent = ruta[1]; $('placaRuta').style.background = color; $('nombreRuta').textContent = nombre(ruta);
-  capaRuta.clearLayers(); capaBuses.clearLayers(); marcas.clear();
+  $('placaRuta').textContent = letrero(ruta); $('placaRuta').style.background = color; $('nombreRuta').textContent = nombre(ruta);
+  capaRuta.clearLayers();
   const linea = L.polyline(decodificar(ruta[4]), { color, weight: 5, opacity: .75 }).addTo(capaRuta);
   for (const i of ruta[5]) {
     const p = base.paradas[i];
     L.circleMarker([p[1], p[2]], { radius: 5, color, weight: 2, fillColor: '#fff', fillOpacity: 1 }).bindPopup(nodo('b', '', p[0])).addTo(capaRuta);
   }
-  mapa.fitBounds(linea.getBounds(), { paddingTopLeft: [20, 130], paddingBottomRight: [20, 30] });
+  mapa.fitBounds(linea.getBounds(), { paddingTopLeft: [20, 130], paddingBottomRight: [20, 110] });
   pintar();
 }
 
 function pintar() {
-  if (ruta && feed) {
-    const vistos = new Set();
-    for (const b of deRuta(ruta[0])) {
+  if (feed) {
+    const vistos = new Set(), rs = rutasVisibles();
+    for (const b of feed.buses) {
+      if (!rs.has(b.ruta) || !reciente(b)) continue;
+      const r = porId[b.ruta];
       vistos.add(b.id);
       let m = marcas.get(b.id);
       if (!m) {
-        m = L.marker([b.lat, b.lon], { zIndexOffset: 1000, title: 'Bus', icon: L.divIcon({ className: '', iconSize: [36, 36], html: `<div class="bus" style="width:36px;height:36px;background:${COLOR[ruta[3]]}"><svg viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.7V21h-3v-2H8v2H5v-2.3A2 2 0 0 1 4 17V5a2 2 0 0 1 2-2zm0 3v6h12V6zm1.5 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></div>` }) });
-        m.bindPopup(() => { const d = nodo('div'), x = m.bus; d.append(nodo('b', '', `Bus ${x.etiqueta || x.placa || x.id}`)); if (x.placa && x.placa !== x.etiqueta) d.append(nodo('div', '', `Placa ${x.placa}`)); d.append(nodo('div', '', `Posición de las ${hora(x.hora)} (${hace(ahora() - x.hora)})`)); return d; });
+        m = L.marker([b.lat, b.lon], { zIndexOffset: 1000, title: 'Bus', icon: L.divIcon({ className: '', iconSize: [36, 36], html: `<div class="bus" style="width:36px;height:36px;background:${COLOR[r[3]]}"><svg viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.7V21h-3v-2H8v2H5v-2.3A2 2 0 0 1 4 17V5a2 2 0 0 1 2-2zm0 3v6h12V6zm1.5 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></div>` }) });
+        m.bindPopup(() => { const d = nodo('div'), x = m.bus; d.append(nodo('b', '', `${letrero(r)} · bus ${x.etiqueta || x.placa || x.id}`)); if (x.placa && x.placa !== x.etiqueta) d.append(nodo('div', '', `Placa ${x.placa}`)); d.append(nodo('div', '', `Posición de las ${hora(x.hora)} (${hace(ahora() - x.hora)})`)); return d; });
         m.addTo(capaBuses); marcas.set(b.id, m);
       }
       m.bus = b; m.setLatLng([b.lat, b.lon]);
@@ -63,11 +69,11 @@ function pintar() {
 function estado() {
   const el = $('estado'); let clase, t;
   const edad = feed ? ahora() - feed.hora : 0;
-  const n = ruta && feed ? deRuta(ruta[0]).length : 0, cuantos = n === 1 ? '1 bus' : `${n} buses`;
+  const rs = rutasVisibles(), n = feed ? [...rs].reduce((t, id) => t + deRuta(id).length, 0) : 0, cuantos = n === 1 ? '1 bus' : `${n} buses`;
   if (!feed) { clase = error ? 'mal' : 'cargando'; t = error ? `Sin datos en vivo: ${error}` : 'Consultando a TransMilenio…'; }
   else if (error) { clase = 'mal'; t = `No pude actualizar: ${error}. Lo que ves es de las ${hora(feed.hora)}`; }
   else if (edad > FEED_VIEJO) { clase = 'viejo'; t = `TransMilenio no actualiza desde ${hace(edad)}. Lo que ves es de las ${hora(feed.hora)}`; }
-  else { clase = 'bien'; t = !ruta ? `En vivo · datos de las ${hora(feed.hora)}` : n ? `${cuantos} en vivo · datos de las ${hora(feed.hora)}` : `Ningún bus de esta ruta reporta ahora · ${hora(feed.hora)}`; }
+  else { clase = 'bien'; t = !rs.size ? `En vivo · datos de las ${hora(feed.hora)}` : n ? `${cuantos} en vivo · datos de las ${hora(feed.hora)}` : `Ningún bus de ${rs.size > 1 ? 'estas rutas' : 'esta ruta'} reporta ahora · ${hora(feed.hora)}`; }
   el.className = 'estado ' + clase; $('textoEstado').textContent = t;
   if (!$('datos').hidden) detalle();
 }
@@ -103,7 +109,7 @@ let cuentas = {};
 function mostrarMas(n = cuentas) {
   cuentas = n;
   $('resultados').append(...encontradas.slice(mostradas, mostradas += 60).map(r => {
-    const li = nodo('li'), ir = nodo('button', 'ir'), p = nodo('span', 'placa', r[1]), t = nodo('span', 'txt', nombre(r));
+    const li = nodo('li'), ir = nodo('button', 'ir'), p = nodo('span', 'placa', letrero(r)), t = nodo('span', 'txt', nombre(r));
     p.style.background = COLOR[r[3]];
     t.append(nodo('small', '', TIPO[r[3]] + (feed ? ` · ${n[r[0]] || 0} ${n[r[0]] === 1 ? 'bus' : 'buses'} ahora` : '')));
     ir.append(p, t); ir.onclick = () => { $('lista').hidden = true; elegir(r[0]); };
@@ -155,15 +161,26 @@ $('estado').onclick = () => { $('datos').hidden = false; detalle(); };
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
 $('actualizar').onclick = () => { consultar(); buscarVersion(); };
 // La tecla Atrás de Android llama a esto; devuelve true si cerró algo.
-window.atras = () => { for (const id of ['datos', 'lista']) if (!$(id).hidden) { $(id).hidden = true; return true; } return false; };
+window.atras = () => { if (modo === 'viaje' && Viaje.atras()) return true; for (const id of ['datos', 'lista']) if (!$(id).hidden) { $(id).hidden = true; return true; } return false; };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { consultar(); if (ahora() - ultimaBusqueda > 60) buscarVersion(); } });
 setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else estado(); if (!document.hidden && ultimaBusqueda && ahora() - ultimaBusqueda > 300) buscarVersion(); }, 1000);
 
-fetch('rutas.json').then(r => r.json()).then(d => {
+function cambiarModo(m) {
+  modo = m; guardar('modo', m); document.body.dataset.modo = m;
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.modo === m);
+  $('lista').hidden = true;
+  if (m === 'rutas') { Viaje.ocultar(); capaRuta.addTo(mapa); ruta ? elegir(ruta[0]) : abrirLista(); }
+  else { capaRuta.remove(); Viaje.mostrar(); }
+  pintar();
+}
+for (const b of document.querySelectorAll('nav button')) b.onclick = () => base && cambiarModo(b.dataset.modo);
+
+Promise.all(['rutas.json', 'viajes.json'].map(u => fetch(u).then(r => r.json()))).then(([d, horarios]) => {
   base = d; for (const r of d.rutas) porId[r[0]] = r;
-  const ult = leer('ruta', null);
-  if (porId[ult]) elegir(ult); else abrirLista();
+  ruta = porId[leer('ruta', null)] || null;
+  Viaje.iniciar(horarios);
+  cambiarModo(modo);
   consultar();
   fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; });
-  fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; }).catch(() => {}).then(buscarVersion);
+  fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); }).catch(() => {}).then(buscarVersion);
 });

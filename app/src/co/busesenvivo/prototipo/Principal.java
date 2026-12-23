@@ -1,11 +1,15 @@
 package co.busesenvivo.prototipo;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.net.http.HttpResponseCache;
 import android.os.Bundle;
+import android.webkit.GeolocationPermissions;
 import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -24,9 +28,11 @@ public class Principal extends Activity {
     private static final String VIVO = "https://gtfs.transmilenio.gov.co/";
     private static final String MAPA = "https://tile.openstreetmap.org/";
     private static final String INTERFAZ = "https://raw.githubusercontent.com/blackhooper/buses-en-vivo/main/web/";
-    private static final String AGENTE = "BusesEnVivoPrototipo/0.2 (Android)";
+    private static final String AGENTE = "BusesEnVivoPrototipo/0.5 (Android)";
     private WebView web;
     private Actualizador interfaz;
+    private GeolocationPermissions.Callback esperandoUbicacion;
+    private String origenUbicacion;
 
     @Override protected void onCreate(Bundle estado) {
         super.onCreate(estado);
@@ -50,8 +56,30 @@ public class Principal extends Activity {
                 return true;
             }
         });
+        web.setWebChromeClient(new WebChromeClient() {
+            // Solo pasa cuando la persona toca "Mi ubicación actual". La ubicación se usa en el celular y no se envía.
+            @Override public void onGeolocationPermissionsShowPrompt(String origen, GeolocationPermissions.Callback respuesta) {
+                if (!HOST.equals(Uri.parse(origen).getHost())) respuesta.invoke(origen, false, false);
+                else if (hayUbicacion()) respuesta.invoke(origen, true, false);
+                else {
+                    esperandoUbicacion = respuesta;
+                    origenUbicacion = origen;
+                    requestPermissions(new String[] { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }, 1);
+                }
+            }
+        });
         setContentView(web);
         web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    private boolean hayUbicacion() {
+        return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override public void onRequestPermissionsResult(int pedido, String[] permisos, int[] respuestas) {
+        if (esperandoUbicacion != null) esperandoUbicacion.invoke(origenUbicacion, hayUbicacion(), false);
+        esperandoUbicacion = null;
     }
 
     private WebResourceResponse responder(Uri u) {
