@@ -1,0 +1,7 @@
+<body><script src=modelos.js></script><script>
+// Hoja de un tipo: 24 columnas (rumbos cada 15 grados, el primero al norte, en sentido horario) y 2 filas (en vivo, según horario).
+function hoja(tipo,lado,e){const c=document.createElement('canvas');c.width=24*lado;c.height=2*lado;const g=c.getContext('2d');
+for(let f=0;f<2;f++)for(let i=0;i<24;i++){const a=(i*15-90)*Math.PI/180;g.save();g.translate((i+.5)*lado,(f+.5)*lado);
+const p=Modelos.postura(tipo,d=>[Math.cos(a)*d,Math.sin(a)*d],e);const s=Modelos.TIPOS[tipo].cuerpos.length,x=p.slice(0,s).reduce((t,q)=>t+q.x,0)/s,y=p.slice(0,s).reduce((t,q)=>t+q.y,0)/s;for(const q of p){q.x-=x;q.y-=y}
+Modelos.dibujar(g,tipo,p,null,{e,dpr:1,sim:!!f});g.restore()}return c.toDataURL('image/png')}
+</script>

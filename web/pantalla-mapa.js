@@ -37,24 +37,31 @@ const Mapa = (() => {
     porAbrir = futuras.estaciones.map(e => L.circleMarker([e.lat, e.lon], { renderer: lienzo, radius: 6, color: Colores.deZona(e.zona), weight: 2, dashArray: '3 3', fillColor: '#c9ced6', fillOpacity: 1 }).addTo(capa).on('click', () => fichaFutura(e)));
   }
   const PARADEROS = 16;
+  /** Deja en la capa solo lo que se pide: quita lo que sobra y crea lo que falta, sin rehacer lo que ya estaba. piezas: clave → función que la crea. */
+  function poner(capa, piezas) {
+    const hay = capa.piezas || (capa.piezas = new Map());
+    for (const [c, m] of hay) if (!piezas.has(c)) { capa.removeLayer(m); hay.delete(c); }
+    for (const [c, crear] of piezas) if (!hay.has(c)) { const m = crear(); hay.set(c, m); capa.addLayer(m); }
+  }
+  let pendiente = 0;
   function alMover() { // lo que depende de qué tan cerca se mire
-    if (modo !== 'mapa' || !plan) return;
-    puntual.clearLayers(); nombres.clearLayers();
-    const z = mapa.getZoom(), b = mapa.getBounds();
+    clearTimeout(pendiente); if (modo !== 'mapa' || !plan) return;
+    const z = mapa.getZoom(), b = mapa.getBounds().pad(.2), n = b.getNorth(), s = b.getSouth(), e = b.getEast(), o = b.getWest(), dentro = (lat, lon) => lat < n && lat > s && lon < e && lon > o, textos = new Map(), puntos = new Map();
     document.body.classList.toggle('mapa-lejos', z < 14); // de lejos las taquillas se amontonan: van como puntos
-    if (z >= 14) base.estaciones.forEach((e, i) => { if (plan.estacion(i).length && b.contains([e[1], e[2]])) L.marker([e[1], e[2]], { interactive: false, opacity: 0, icon: L.divIcon({ className: '', iconSize: [0, 0] }) }).bindTooltip(nodo('span', '', e[0].split(' - ')[0]), { permanent: true, direction: 'right', offset: [8, 0], className: 'nombre-estacion' }).addTo(nombres); });
-    if (z >= 14) for (const e of futuras.estaciones) if (b.contains([e.lat, e.lon])) rotulo([e.lat, e.lon], `${e.nombre} · por abrir`, 'nombre-estacion futura');
-    if (z >= 11 && z < 14 && !clase) for (const t of [...troncales().filter(t => t.es.length > 1), ...cable()]) { const m = rotulo(t.centro, t.corto, 'nombre-troncal'), n = m.getTooltip().getElement(), c = t.color || Colores.deZona(t.z); n.style.background = c; n.style.color = Colores.tinta(c); }
-    if (z >= PARADEROS) base.paradas.forEach((s, i) => {
-      if (s[4] >= 0 || !b.contains([s[1], s[2]]) || !plan.conServicio(i)) return;
-      L.circleMarker([s[1], s[2]], { renderer: lienzo, radius: clase ? 4 : 6, color: '#00608b', weight: 2, opacity: clase ? .6 : 1, fillColor: '#fff', fillOpacity: 1 }).on('click', () => abrir({ parada: i })).addTo(puntual);
+    if (z >= 14) base.estaciones.forEach((x, i) => { if (dentro(x[1], x[2]) && plan.estacion(i).length) textos.set(i, () => rotulo([x[1], x[2]], x[0].split(' - ')[0], 'nombre-estacion')); });
+    if (z >= 14) for (const x of futuras.estaciones) if (dentro(x.lat, x.lon)) textos.set(x.nombre, () => rotulo([x.lat, x.lon], `${x.nombre} · por abrir`, 'nombre-estacion futura'));
+    if (z >= 11 && z < 14 && !clase) for (const t of [...troncales().filter(t => t.es.length > 1), ...cable()]) textos.set('t' + t.corto, () => { const c = t.color || Colores.deZona(t.z), m = rotulo(t.centro, t.corto, 'nombre-troncal'); m.on('add', () => { const y = m.getTooltip().getElement(); y.style.background = c; y.style.color = Colores.tinta(c); }); return m; });
+    if (z >= PARADEROS) base.paradas.forEach((x, i) => {
+      if (x[4] >= 0 || !dentro(x[1], x[2]) || !plan.conServicio(i)) return;
+      puntos.set(clase ? -i - 1 : i, () => L.circleMarker([x[1], x[2]], { renderer: lienzo, radius: clase ? 4 : 6, color: '#00608b', weight: 2, opacity: clase ? .6 : 1, fillColor: '#fff', fillOpacity: 1 }).on('click', () => abrir({ parada: i })));
     });
+    poner(nombres, textos); poner(puntual, puntos);
     for (const m of porAbrir) m.bringToFront();
     pintarTiendas();
     pintar();
   }
 
-  function rotulo(donde, texto, clase) { return L.marker(donde, { interactive: false, opacity: 0, icon: L.divIcon({ className: '', iconSize: [0, 0] }) }).bindTooltip(nodo('span', '', texto), { permanent: true, direction: 'right', offset: [8, 0], className: clase }).addTo(nombres); }
+  function rotulo(donde, texto, clase) { return L.marker(donde, { interactive: false, opacity: 0, icon: L.divIcon({ className: '', iconSize: [0, 0] }) }).bindTooltip(nodo('span', '', texto), { permanent: true, direction: 'right', offset: [8, 0], className: clase }); }
   /** Troncales con servicio: sus estaciones y la del medio, donde va el rótulo. */
   const CORTO = { B: 'Autonorte', E: 'NQS', G: 'NQS Sur', J: 'Eje Amb.', L: 'Cra. 10', P: 'Av. 68', Z: 'Av. C. de Cali' };
   function troncales() {
@@ -272,7 +279,7 @@ const Mapa = (() => {
     iniciar(p, f) {
       plan = p; futuras = f; el('verTroncales').onclick = fichaTroncales; vivo = crearLlegadas(base, plan, decodificar); espera = crearEspera(base, plan, vivo); capa = L.layerGroup(); puntual = L.layerGroup(); nombres = L.layerGroup(); marcados = L.layerGroup(); tiendas = L.layerGroup(); dibujar();
       el('verServicios').onclick = () => { if (clase) { marcar(''); cerrar(); } else servicios('recarga', yo && { nombre: 'tu ubicación', lat: yo.getLatLng().lat, lon: yo.getLatLng().lng }); };
-      mapa.on('moveend', alMover);
+      mapa.on('moveend', () => { clearTimeout(pendiente); pendiente = setTimeout(alMover, 60); });
       el('buscarParada').onclick = () => Viaje.buscar(abrir); el('verHorario').onclick = () => ruta && fichaRuta();
       el('cerca').onclick = () => {
         const b = el('cerca'), antes = b.textContent, fin = t => { b.textContent = t; if (t !== antes) setTimeout(() => { b.textContent = antes; }, 4000); }; b.textContent = 'Buscando…';
