@@ -48,7 +48,7 @@ body:not([data-modo=rutas]) :is(#sobreRuta,#verHorario),body:not([data-modo=viaj
 #mira{position:fixed;z-index:1200;left:0;right:0;bottom:0;padding:6px 14px 14px;background:var(--fondo);display:flex;flex-direction:column}#mira>button:last-child{min-height:44px;border:0;background:none;color:var(--azul)}
 #mira i{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-32px 0 0 -13px;background:#0b57b7;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 1px 6px #0008;pointer-events:none}
 body.apuntando header,body.apuntando #viaje,body.apuntando #ficha,body.apuntando #inicio{display:none}
-.sobremapa{display:flex;gap:8px;width:100%}.sobremapa button{min-height:52px;padding:0 16px;border:0;border-radius:12px;background:var(--fondo);box-shadow:0 2px 10px #0003;color:var(--gris);text-align:left}#buscarParada{flex:1}#cerca{color:var(--azul);font-weight:600}
+.sobremapa{display:flex;gap:8px;width:100%}.sobremapa button{min-height:52px;padding:0 16px;border:0;border-radius:12px;background:var(--fondo);box-shadow:0 2px 10px #0003;color:var(--gris);text-align:left}#buscarParada{flex:1}
 .estado.azul{color:var(--azul);font-weight:600}
 .paso{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--linea);background:none;text-align:left}.paso .txt{min-width:0;overflow-wrap:anywhere}.paso small{display:block;color:var(--gris);font-size:13px}
 .paso .cuando{text-align:right;font-weight:700;white-space:nowrap}.paso .cuando small{font-weight:400}.paso .vivo{color:var(--verde)}
@@ -158,3 +158,8 @@ img.tiquete{display:block;width:100%;aspect-ratio:4/5;margin:8px 0;border:1px so
 #viaje>.cabviaje,#ficha>.cabviaje{margin:0 -14px;padding:8px 14px;box-shadow:0 1px 0 var(--linea)}
 #busesDeLejos{color:var(--azul);font-weight:600}#busesDeLejos[aria-pressed=true]{background:#0b57b7;color:#fff}#planear:has(.abierto)~#busesDeLejos{display:none}
 .lejos .bus{position:relative;border-width:1.5px;box-shadow:none}.lejos .bus svg{display:none}.lejos .bus::after{content:'';position:absolute;inset:-12px}.bus svg{max-width:75%;max-height:75%}
+#miLugar{position:fixed;z-index:1039;right:12px;bottom:calc(var(--hoja,0px) + 28px);width:48px;height:48px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--fondo);color:var(--azul);box-shadow:0 2px 10px #0005}
+#avisoLugar{position:fixed;z-index:1039;right:70px;left:12px;bottom:calc(var(--hoja,0px) + 28px);justify-content:space-between;min-height:48px}#avisoLugar button{flex:none;min-height:44px;border:0;background:none;color:var(--azul);font-weight:600}
+#miLugar[hidden],#avisoLugar[hidden],body:not([data-modo=viaje],[data-modo=rutas],[data-modo=mapa]) :is(#miLugar,#avisoLugar){display:none}
+.mi-punto{border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px #0003,0 1px 6px #0006}
+.buscando svg{animation:buscando 1s ease-in-out infinite alternate}@keyframes buscando{to{opacity:.25}}@media (prefers-reduced-motion:reduce){.buscando svg{animation:none;opacity:.5}}

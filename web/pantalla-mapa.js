@@ -1,7 +1,7 @@
 // Mapa completo del sistema, ficha de cada parada o estación, y horario de cada ruta.
 const Mapa = (() => {
   const el = id => document.getElementById(id);
-  let yo = null, porAbrir = [], plan, vivo, espera, futuras, capa, puntual, nombres, abierta = null, foco = null, letras = null, marcados, tiendas, clase = '', errorTiendas = '';
+  let porAbrir = [], plan, vivo, espera, futuras, capa, puntual, nombres, abierta = null, foco = null, letras = null, marcados, tiendas, clase = '', errorTiendas = '';
   const lienzo = L.canvas({ padding: .3, tolerance: 8 });
   const ahoraT = () => { const f = Viaje.bogota(); return { fecha: f.slice(0, 10), t: (+f.slice(11, 13) * 3600 + +f.slice(14, 16) * 60 + +f.slice(17, 19)) / 10 }; };
   const limpia = s => s.replace(/\.$/, '');
@@ -290,9 +290,7 @@ const Mapa = (() => {
     hoja(...n);
   }
 
-  let cercaDeMi = () => {};
   return {
-    cercaDeMi: () => cercaDeMi(),
     /** Lo que se estaba viendo, para volver igual con Atrás. */
     recordar: () => ({ centro: mapa.getCenter(), z: mapa.getZoom(), lugar: abierta && !abierta.ruta ? { ...abierta } : null }),
     volverA(r) { mapa.setView(r.centro, r.z, { animate: false }); if (r.lugar) abrir(r.lugar); },
@@ -324,13 +322,9 @@ const Mapa = (() => {
     lectura(f) { if (vivo) vivo.anotar(f); Viaje.lectura(); PorVoz.lectura(); Inicio.llegadas(); if (abierta && !abierta.ruta) ficha(); },
     iniciar(p, f) {
       plan = p; futuras = f; el('verTroncales').onclick = fichaTroncales; vivo = crearLlegadas(base, plan, decodificar); espera = crearEspera(base, plan, vivo); capa = L.layerGroup(); puntual = L.layerGroup(); nombres = L.layerGroup(); marcados = L.layerGroup(); tiendas = L.layerGroup(); dibujar();
-      for (const b of document.querySelectorAll('[data-capa]')) b.onclick = () => { if (clase === b.dataset.capa) { marcar(''); cerrar(); } else servicios(b.dataset.capa, yo && { nombre: 'tu ubicación', lat: yo.getLatLng().lat, lon: yo.getLatLng().lng }); }; marcar('');
+      for (const b of document.querySelectorAll('[data-capa]')) b.onclick = () => { if (clase === b.dataset.capa) { marcar(''); cerrar(); } else servicios(b.dataset.capa, MiLugar.punto()); }; marcar('');
       mapa.on('moveend', () => { clearTimeout(pendiente); pendiente = setTimeout(alMover, 60); });
       el('buscarParada').onclick = () => Viaje.buscar(abrir); el('verHorario').onclick = () => ruta && fichaRuta();
-      el('cerca').onclick = cercaDeMi = () => {
-        const b = el('cerca'), antes = b.textContent, fin = t => { b.textContent = t; if (t !== antes) setTimeout(() => { b.textContent = antes; }, 4000); }; b.textContent = 'Buscando…';
-        dondeEstoy(p => { fin(antes); if (yo) yo.remove(); yo = L.circle([p.lat, p.lon], { radius: Math.max(15, p.error), color: '#0b57b7', weight: 2, fillOpacity: .15, interactive: false }).addTo(capa); mapa.setView([p.lat, p.lon], 16); }, t => { fin('No te encontré'); hojaNueva(cabecera('Ubicación'), nodo('p', '', t)); });
-      };
       setInterval(() => { if (abierta && !abierta.ruta && !document.hidden) ficha(); }, 15000);
     },
     mostrar() { capa.addTo(mapa); puntual.addTo(mapa); nombres.addTo(mapa); tiendas.addTo(mapa); marcados.addTo(mapa); alMover(); },

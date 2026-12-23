@@ -39,11 +39,12 @@
 [data-grande] body:has(:is(#viaje,#ficha):not([hidden])){background:var(--fondo)}
 [data-grande] .planear{grid-template-columns:52px minmax(0,1fr)}[data-grande] .planear .volver{grid-area:1/1}[data-grande] #invertir{grid-area:2/1;min-height:48px}[data-grande] .puntos{grid-area:1/2/3/3}[data-grande] #relojViaje{grid-column:1/-1}
 [data-grande] .puntos :is(#desde,#hasta){flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:6px 0}[data-grande] .puntos small{width:auto}[data-grande] .puntos>div>span:last-child{flex:none}
-[data-grande] .sobremapa{flex-wrap:wrap}[data-grande] #buscarParada{flex:1 1 60%}[data-grande] #cerca{flex:1 1 100%}
+[data-grande] .sobremapa{flex-wrap:wrap}[data-grande] #buscarParada{flex:1 1 60%}
 [data-grande] .ruta-actual{flex-wrap:wrap}[data-grande] #nombreRuta{flex:1 1 100%;order:3}[data-grande] .cambiar{margin-left:auto;font-size:16px}
 [data-grande] .capas{grid-template-columns:repeat(2,minmax(0,1fr))}[data-grande] .capas button{min-height:48px;padding:6px;overflow-wrap:anywhere}
 /* Con una estación o un horario abierto, arriba queda solo Volver: lo demás del mapa vuelve al cerrarlo. */
-[data-grande] body:has(#ficha:not([hidden])) :is(#capasMapa,#buscarParada,#cerca,#verHorario,#estado){display:none}
+[data-grande] body:has(#ficha:not([hidden])) :is(#capasMapa,#buscarParada,#verHorario,#estado){display:none}
 [data-grande] .semaforo{align-self:flex-start}
 [data-grande] .letra-vagon{width:auto!important;height:auto!important;min-width:34px;min-height:34px;padding:0 6px}
 [data-grande] #mira{max-height:60vh;overflow:auto}
+[data-grande] body:has(:is(#viaje,#ficha):not([hidden])) :is(#miLugar,#avisoLugar){display:none}

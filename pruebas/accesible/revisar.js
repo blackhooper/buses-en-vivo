@@ -14,6 +14,7 @@ const PRUEBAS = [
   ['El lugar no se pierde cuando la app se actualiza', 'foco.js', web],
   ['Viaje por voz, de principio a fin', 'por-voz.js', web],
   ['Pasos del viaje: nada repetido y ruta sin tapar', 'detalle.js', web, fotos + '/detalle'],
+  ['Mi ubicación en los mapas y aviso del transbordo', 'mi-lugar.js', web, fotos + '/lugar'],
   ['Tiquete de viaje: preguntar, medir, imagen y compartir', 'tiquete.js', web, fotos + '/tiquete']
 ];
 const correr = ([nombre, guion, ...args]) => new Promise(listo => {

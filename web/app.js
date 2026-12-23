@@ -85,7 +85,7 @@ function elegir(id) {
     L.circleMarker([p[1], p[2]], { radius: 5, color, weight: 2, fillColor: '#fff', fillOpacity: 1 }).bindPopup(() => Mapa.globo(i)).addTo(capaRuta);
   }
   for (const o of Mapa.otras(ruta)) L.polyline(decodificar(o[4]), { color, weight: 5, opacity: .45 }).addTo(capaRuta);
-  mapa.fitBounds(linea.getBounds(), { paddingTopLeft: [20, 130], paddingBottomRight: [20, 50] });
+  mapa.fitBounds(linea.getBounds(), { paddingTopLeft: [20, 130], paddingBottomRight: [66, 50] });
   Avisos.enRuta(id); pintar();
 }
 
@@ -326,7 +326,7 @@ function dondeEstoy(bien, mal) {
 
 function abrirLista() { $('buscar').value = ''; listar(); }
 $('elegir').onclick = () => cambiarModo('buscar');
-$('cercaLista').onclick = () => { cambiarModo('mapa'); Mapa.cercaDeMi(); };
+$('cercaLista').onclick = () => { cambiarModo('mapa'); MiLugar.centrar(); };
 $('buscar').oninput = listar;
 $('lista').onscroll = () => { const l = $('lista'); if (mostradas < encontradas.length && l.scrollTop + l.clientHeight > l.scrollHeight - 600) mostrarMas(); };
 for (const b of document.querySelectorAll('#filtros button')) b.onclick = () => { filtro = b.dataset.g; guardar('filtro', filtro); listar(); };
@@ -363,7 +363,7 @@ function cambiarModo(m, atras) {
     capaBuses.clearLayers(); marcas.clear(); if (antes === 'mapa') vistaMapa = Mapa.recordar(); Inicio.cerrar();
     if (!atras) { const i = camino.indexOf(m); if (i >= 0) camino.length = i; else camino.push(antes); } if (m === 'inicio') camino.length = 0;
   }
-  Mapa.cerrar(); modo = m; document.body.dataset.modo = m;
+  Mapa.cerrar(); modo = m; document.body.dataset.modo = m; MiLugar.revisar();
   if (conMapa()) { mapa.invalidateSize({ animate: false }); ponerFondo(); if (feed && !error && ahora() - ultimoIntento > FEED_VIEJO) { feed = null; error = ''; } } // lo que se descargó hace rato no se muestra
   $('lista').hidden = m !== 'buscar'; $('avisos').hidden = m !== 'avisos';
   if (m === 'avisos') Avisos.pantalla(); if (m === 'buscar' && !atras) abrirLista(); if (m === 'inicio') Inicio.pintar();
@@ -385,5 +385,5 @@ Promise.all(['rutas.json', 'viajes.json', 'servicios.json', 'futuras.json', 'acc
   Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan, accesos); Mapa.iniciar(plan, futuras); Salidas.iniciar(plan); PorVoz.iniciar(plan, accesos); MiTiquete.iniciar(plan); Inicio.iniciar(); Inicio.pintar(); Viaje.ponerReloj();
   irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { PorVoz.retomar(); MiTiquete.recoger(); Avisos.seguir(); Inicio.pintar(); Salidas.enviar(); });
   fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; Inicio.pintar(); });
-  fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); $('cerca').hidden = $('cercaLista').hidden = nativo < 3; }).catch(() => {}).then(buscarVersion);
+  fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); $('cercaLista').hidden = nativo < 3; MiLugar.mostrar(nativo >= 3); }).catch(() => {}).then(buscarVersion);
 });

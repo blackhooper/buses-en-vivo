@@ -29,7 +29,7 @@ const MiTiquete = (() => {
   function preguntar(o, clave, arma, destino) {
     abrir('Tiquete de viaje', [nodo('p', 'pregunta', '¿Medir este viaje?'),
       nodo('p', '', 'Actívalo antes de salir. Al final ves cuánto caminaste, cuánto esperaste cada bus y cuánto duró cada trayecto, con una imagen para compartir.'),
-      nodo('p', '', 'Para medirlo, el celular guarda por dónde vas solo durante este viaje. No se envía a nadie y se borra al sacar los tiempos. También te aviso antes de cada bajada.'),
+      nodo('p', '', 'Para medirlo, el celular guarda por dónde vas solo durante este viaje. No se envía a nadie y se borra al sacar los tiempos. También te aviso antes de cada transbordo y al llegar.'),
       boton('Medir este viaje', () => empezar(o, clave, arma(), destino)), boton('No, gracias', cerrar, 'principal claro')]);
   }
   /** La fila en los pasos de un viaje. arma: lo mismo que "Avísame al llegar". */
@@ -42,7 +42,7 @@ const MiTiquete = (() => {
     refrescar = () => Nativo.revisar().then(() => { if (caja.isConnected) pinta(); }); pinta(); return [caja];
   }
   function dejar(o, clave, arma) {
-    abrir('Tiquete de viaje', [nodo('p', 'pregunta', '¿Dejar de medir este viaje?'), nodo('p', '', 'Se borra lo guardado hasta ahora. Los avisos de bajada siguen.'),
+    abrir('Tiquete de viaje', [nodo('p', 'pregunta', '¿Dejar de medir este viaje?'), nodo('p', '', 'Se borra lo guardado hasta ahora. Los avisos del viaje siguen.'),
       boton('Dejar de medir', () => { poner(null); Acompanar.empezar(clave, { ...arma(), sigue: true }, () => { Nativo.pedir('tiquete/borrar').catch(() => {}).then(() => { cerrar(); refrescar(); }); }); }), boton('Seguir midiendo', cerrar, 'principal claro')]);
   }
 

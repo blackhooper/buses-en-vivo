@@ -305,13 +305,13 @@ const Viaje = (() => {
     const v = Favoritos.lista('viaje').find(x => Favoritos.idCorto('viaje', x) === Favoritos.idCorto('viaje', puntos)); if (!v || !Salidas.puede(v)) return [];
     const b = nodo('button', 'fila', Salidas.texto(v)); b.onclick = () => Salidas.abrir(v, () => modo === 'viaje' && !elegida && opciones(true)); return [b];
   }
-  const margen = () => ({ paddingTopLeft: [30, document.querySelector('header').offsetHeight + 30], paddingBottomRight: [30, el('viaje').offsetHeight + 30], maxZoom: 16 });
+  const margen = () => ({ paddingTopLeft: [30, document.querySelector('header').offsetHeight + 30], paddingBottomRight: [66, el('viaje').offsetHeight + 30], maxZoom: 16 });
 
   /** Botón "Avísame al llegar", solo para un viaje que ya casi empieza. */
   function acompanar(o) {
     const dia = diaDe(), cero = Date.parse(dia + 'T00:00:00-05:00'), ahora = Date.now();
     if (!Acompanar.puede() || cero + o.sale * 1e4 - ahora > 90 * 60000 || cero + o.llega * 1e4 < ahora) return [];
-    return [Acompanar.nodo(claveDe(o) + '|' + corto(puntos.hasta), () => armarSeguimiento(o, { plan, base, decodificar, cero, fecha: dia, lugar: sitio, letrero: letreroDe, destino: corto(puntos.hasta) }))];
+    return [Acompanar.nodo(claveDe(o) + '|' + corto(puntos.hasta), () => armarSeguimiento(o, { plan, base, decodificar, cero, fecha: dia, lugar: sitio, letrero: letreroDe, destino: corto(puntos.hasta) }), o.buses.length - 1)];
   }
   /** "Tiquete de viaje", en los mismos viajes que "Avísame al llegar". */
   function tiquete(o) {
