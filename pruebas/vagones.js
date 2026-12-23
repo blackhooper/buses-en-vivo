@@ -4,7 +4,7 @@ const assert = require('assert'), base = JSON.parse(require('fs').readFileSync(_
 const CASOS = {
   'Calle 53 - Universidad': { 1: 'H15 H20 H27 A60 A61 B23', 2: '8 B18 B27 F60 Z61 L18', 3: '8 J24 K23 C15 D20 D24' }, 'Avenida Jiménez': { 1: 'C15 J76 K54 H15 H27 L18', 2: '3 5 8 H54 H75 H76', 3: 'B18 B27 B75 3 5 8' },
   Universidades: { 1: 'C73 B74 J24 J73 J74', 2: 'D24 H76 J76' }, 'Calle 72': { 1: 'B18 B23 B75 6 K23 8' }, 'Zona Industrial': { 1: '5 Z61 A61' }, 'San Facon': { 2: 'M51' }, 'CDS Carrera 32': { 2: 'E32' },
-  'Pepe Sierra': { 1: 'B28 D55', 2: '8 F28' }, Prado: { 1: 'B55 B74', 3: 'B28 F28' }, 'Calle 100': { 1: 'B12 B46 G12 G46', 2: 'B10 B75 8 H75', 3: '8 B27 B26 D10 F26' },
+  'Pepe Sierra': { 1: 'B28 D55', 2: '8 F28' }, Prado: { 1: 'B55 B74', 3: 'B28 F28' }, 'Calle 100': { 1: 'B12 B46 G12 G46', 2: 'B10 B75 8 H27 H75', 3: '8 B27 B26 D10 F26' },
   'San Diego': { 1: '2 M51 M82 L82', 2: 'M47 M83 M86 F51 H83 G47' }, 'San Victorino': { 1: 'M82 G47', 2: '2 L82', 3: 'M47 M83 H83' }
 };
 let bien = 0; const distintos = [];
