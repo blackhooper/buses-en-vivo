@@ -335,7 +335,7 @@ $('copiarLectura').onclick = async () => { const b = $('copiarLectura').lastChil
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
 $('actualizar').onclick = () => { consultar(); buscarVersion(); };
 // La tecla Atrás de Android llama a esto; devuelve true si cerró algo.
-window.atras = () => { if (Salidas.cerrar()) return true; if (!$('guardar').hidden && Viaje.cerrarPaneles() || Tarjeta.cerrar() || Viaje.cerrarPaneles()) return true; if (!$('organizar').hidden) { Favoritos.cerrarOrganizar(); return true; } if (!$('datos').hidden) { $('datos').hidden = true; return true; } if (modo === 'viaje' && Viaje.atras()) return true; if (Mapa.atras()) return true; return volver() || Inicio.cerrar(); };
+window.atras = () => { if (PorVoz.atras() || Salidas.cerrar()) return true; if (!$('guardar').hidden && Viaje.cerrarPaneles() || Tarjeta.cerrar() || Viaje.cerrarPaneles()) return true; if (!$('organizar').hidden) { Favoritos.cerrarOrganizar(); return true; } if (!$('datos').hidden) { $('datos').hidden = true; return true; } if (modo === 'viaje' && Viaje.atras()) return true; if (Mapa.atras()) return true; return volver() || Inicio.cerrar(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { consultar(); if (ahora() - ultimaBusqueda > 60) buscarVersion(); } });
 let latidos = 0;
 setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else if (!document.hidden && base && ++latidos % 15 === 0) pintar(); else estado(); mover(); Avisos.cadaTanto(); if (!document.hidden && ultimaBusqueda && ahora() - ultimaBusqueda > 300) buscarVersion(); }, 1000);
@@ -376,8 +376,8 @@ Promise.all(['rutas.json', 'viajes.json', 'servicios.json', 'futuras.json', 'acc
   ruta = porId[leer('ruta', null)] || null;
   grupos = crearGrupos(base.rutas, partesDe); lugarDe = new Map(base.rutas.map((r, i) => [r[0], i]));
   const plan = crearPlaneador(base, horarios, i => grupos[i]);
-  Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan, accesos); Mapa.iniciar(plan, futuras); Salidas.iniciar(plan); Inicio.iniciar(); Inicio.pintar(); Viaje.ponerReloj();
-  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { Avisos.seguir(); Inicio.pintar(); Salidas.enviar(); });
+  Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan, accesos); Mapa.iniciar(plan, futuras); Salidas.iniciar(plan); PorVoz.iniciar(plan, accesos); Inicio.iniciar(); Inicio.pintar(); Viaje.ponerReloj();
+  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { PorVoz.retomar(); Avisos.seguir(); Inicio.pintar(); Salidas.enviar(); });
   fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; Inicio.pintar(); });
   fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); $('cerca').hidden = $('cercaLista').hidden = nativo < 3; }).catch(() => {}).then(buscarVersion);
 });

@@ -315,7 +315,13 @@ const Mapa = (() => {
     conEspera(opciones, prefiere, desdeEstacion) { if (!vivo || !alDia()) return null; const { fecha, t } = ahoraT(); return espera.ordenar(opciones, { buses: feed.buses.filter(reciente), fecha, t, ahora: ahora(), prefiere, desdeEstacion }); },
     muestras: (...x) => vivo.muestras(...x),
     rango: u => vivo.rango(u),
-    lectura(f) { if (vivo) vivo.anotar(f); Viaje.lectura(); Inicio.llegadas(); if (abierta && !abierta.ruta) ficha(); },
+    /** Los buses en vivo que van hacia una parada, de primero el que llega antes: [{ letrero, u, id }]. null si no hay datos recientes. */
+    vienen(parada) {
+      if (!vivo || !alDia()) return null; const { fecha, t } = ahoraT(), porRuta = {}, v = new Map(); for (const b of feed.buses) if (reciente(b)) (porRuta[b.ruta] = porRuta[b.ruta] || []).push(b);
+      for (const f of plan.servicios([parada], fecha, t)) for (const [p, i] of f.en) for (const x of vivo.hacia(p, i, porRuta[base.rutas[plan.P[p][0]][0]] || [], fecha, t, ahora())) if (x.u <= 270 && !v.has(x.bus.id)) v.set(x.bus.id, { letrero: f.letrero, u: x.u, id: x.bus.id });
+      return [...v.values()].sort((a, b) => a.u - b.u);
+    },
+    lectura(f) { if (vivo) vivo.anotar(f); Viaje.lectura(); PorVoz.lectura(); Inicio.llegadas(); if (abierta && !abierta.ruta) ficha(); },
     iniciar(p, f) {
       plan = p; futuras = f; el('verTroncales').onclick = fichaTroncales; vivo = crearLlegadas(base, plan, decodificar); espera = crearEspera(base, plan, vivo); capa = L.layerGroup(); puntual = L.layerGroup(); nombres = L.layerGroup(); marcados = L.layerGroup(); tiendas = L.layerGroup(); dibujar();
       for (const b of document.querySelectorAll('[data-capa]')) b.onclick = () => { if (clase === b.dataset.capa) { marcar(''); cerrar(); } else servicios(b.dataset.capa, yo && { nombre: 'tu ubicación', lat: yo.getLatLng().lat, lon: yo.getLatLng().lng }); }; marcar('');

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buses en vivo</title>
 <script>try { const t = JSON.parse(localStorage.getItem("tema")), h = new Date(Date.now() - 5 * 36e5).getUTCHours(); if (t === "oscuro" || t === "celular" && matchMedia("(prefers-color-scheme: dark)").matches || t === "noche" && (h >= 18 || h < 6)) document.documentElement.dataset.tema = "oscuro"; } catch (e) {}</script>
-<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="letra-grande.css"></head>
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="letra-grande.css"><link rel="stylesheet" href="pantalla-voz.css"></head>
 <body data-modo="inicio">
 <div id="mapa" aria-label="Mapa de buses"></div>
 <main id="inicio">
@@ -39,7 +39,7 @@
     </div>
     <button id="invertir" aria-label="Invertir origen y destino">⇅</button>
     <div id="relojViaje"></div>
-    <div id="guardaPrefiere" hidden><select id="prefiere" aria-label="Preferencia"><option value="rapido">Más rápido</option><option value="transbordos">Menos transbordos</option><option value="pie">Menos caminata</option></select></div>
+    <div id="guardaPrefiere" hidden><select id="prefiere" aria-label="Preferencia"><option value="rapido">Más rápido</option><option value="transbordos">Menos transbordos</option><option value="pie">Menos caminata</option><option value="facil">Más fácil</option></select></div>
   </div>
   <div id="sobreMapa" class="sobremapa"><button class="volver" aria-label="Volver"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><button id="buscarParada">Buscar parada o estación</button><button id="cerca" hidden>Cerca de mí</button></div>
   <div id="capasMapa" class="capas" role="group" aria-label="Qué ver en el mapa"><button data-capa="recarga">Recargas</button><button data-capa="banos">Baños</button><button data-capa="bicis">Bicis</button><button id="verTroncales">Troncales</button></div>
@@ -88,6 +88,12 @@
   <p class="linea"><span id="cuantas"></span></p>
   <ul id="resultados"></ul>
 </section>
+<section id="porVoz" class="panel" aria-label="Viaje por voz" hidden>
+  <div class="cab"><button id="salirVoz">Salir</button><button id="antesVoz">Paso anterior</button></div>
+  <button id="pasoVoz"></button>
+  <div class="cuatro"><button id="dondeVoz">¿Dónde estoy?</button><button id="vieneVoz">¿Qué bus llega?</button><button id="ayudaVoz">Pedir ayuda</button><button id="sigueVoz"></button></div>
+</section>
+<section id="hojaVoz" class="panel" hidden><p></p><div></div></section>
 <section id="datos" class="panel" hidden>
   <div class="cab"><h2>Estado de los datos</h2><button id="cerrarDatos">Cerrar</button></div>
   <p class="grupo">¿Qué buses veo en el mapa?</p>
@@ -100,5 +106,5 @@
   <p class="nota">Prototipo independiente, no es una app oficial. Posiciones, rutas y paradas: TRANSMILENIO S.A. Mapa, vías y barrios: © colaboradores de OpenStreetMap (ODbL), directo y por Overture Maps. Direcciones: DANE, por OpenAddresses (CC BY 4.0). Lugares: Overture Maps (CDLA Permissive 2.0). Lo que buscas no sale de tu celular.</p>
   <details id="licencias"><summary>Licencias</summary><pre></pre></details>
 </section>
-<script src="mapa-propio.js"></script><script src="letra-grande.js"></script><script src="lector.js"></script><script src="leaflet.js"></script><script src="feed.js"></script><script src="colores.js"></script><script src="grupos.js"></script><script src="viajes.js"></script><script src="vagones.js"></script><script src="favoritos.js"></script><script src="tullave.js"></script><script src="transbordo.js"></script><script src="pantalla-tarjeta.js"></script><script src="pantalla-avisos.js"></script><script src="pantalla-mas.js"></script><script src="direcciones.js"></script><script src="tiendas.js"></script><script src="llegadas.js"></script><script src="espera.js"></script><script src="pantalla-mapa.js"></script><script src="acompanar.js"></script><script src="pantalla-acompanar.js"></script><script src="pantalla-viaje.js"></script><script src="salidas.js"></script><script src="pantalla-inicio.js"></script><script src="app.js"></script>
+<script src="mapa-propio.js"></script><script src="letra-grande.js"></script><script src="lector.js"></script><script src="leaflet.js"></script><script src="feed.js"></script><script src="colores.js"></script><script src="grupos.js"></script><script src="viajes.js"></script><script src="vagones.js"></script><script src="favoritos.js"></script><script src="tullave.js"></script><script src="transbordo.js"></script><script src="pantalla-tarjeta.js"></script><script src="pantalla-avisos.js"></script><script src="pantalla-mas.js"></script><script src="direcciones.js"></script><script src="tiendas.js"></script><script src="llegadas.js"></script><script src="espera.js"></script><script src="pantalla-mapa.js"></script><script src="acompanar.js"></script><script src="pantalla-acompanar.js"></script><script src="pantalla-viaje.js"></script><script src="salidas.js"></script><script src="hablado.js"></script><script src="guia.js"></script><script src="esquina.js"></script><script src="viaje-por-voz.js"></script><script src="pantalla-voz.js"></script><script src="pantalla-inicio.js"></script><script src="app.js"></script>
 </body></html>

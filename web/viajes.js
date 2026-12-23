@@ -169,12 +169,14 @@ function crearPlaneador(base, datos, juntas = r => [r]) { // juntas: los código
     const o = [...pasos].sort((a, b) => a - b); return o.length < 3 ? 0 : Math.max(1, Math.round((o[o.length - 1] - o[0]) / (o.length - 1) / 6));
   }
 
+  /** "Más fácil" va de lo menos a lo más enredado, según enredo(). Lo que llega más de 15 minutos después de lo más rápido queda al final. */
   function ordenar(v, prefiere) {
-    return v.sort((a, b) => (prefiere === 'transbordos' ? a.buses.length - b.buses.length : prefiere === 'pie' ? a.pieTotal - b.pieTotal : 0) || a.costo - b.costo);
+    const tope = Math.min(...v.map(o => o.llega)) + 90, e = new Map(prefiere === 'facil' && hecho.enredo ? v.map(o => [o, hecho.enredo(o) + (o.llega > tope ? 99 : 0)]) : []);
+    return v.sort((a, b) => (prefiere === 'transbordos' ? a.buses.length - b.buses.length : prefiere === 'pie' ? a.pieTotal - b.pieTotal : e.size ? e.get(a) - e.get(b) : 0) || a.costo - b.costo);
   }
 
   /** desde y hasta: {lat, lon, parada?, estacion?}. fecha: 'AAAA-MM-DD'. minuto: minutos desde medianoche.
-   *  op.llegar: el minuto es la hora límite de llegada. op.prefiere: 'rapido', 'transbordos' o 'pie'. */
+   *  op.llegar: el minuto es la hora límite de llegada. op.prefiere: 'rapido', 'transbordos', 'pie' o 'facil'. */
   function planear(desde, hasta, fecha, minuto, op = {}) { // op.ligera: solo la mejor, sin buscar alternativas. op.sin(patrón): recorridos que no se pueden usar
     armar(new Date(fecha + 'T00:00:00Z'));
     const sv = op.servicio, permite = k => !SERVICIO[sv] || SERVICIO[sv].includes(tipoDe(k)), todos = Array.from({ length: NP }, (_, k) => permite(k) && !(op.sin && op.sin(k)));
@@ -351,6 +353,8 @@ function crearPlaneador(base, datos, juntas = r => [r]) { // juntas: los código
   }
   const estacion = e => hijas.get(e) || [];
   const conServicio = s => pasan[s].length > 0;
-  return { juntas, planear, ordenar, variantes, pasaDesde, corte, pases, limites, porParada, servicios, horario, ahora, tiempos, enLaCalle, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
+  /** enredo(viaje): qué tan enredados son sus transbordos. Lo pone quien conoce las estaciones por dentro: PorVoz. */
+  const hecho = { enredo: null, juntas, planear, ordenar, variantes, pasaDesde, corte, pases, limites, porParada, servicios, horario, ahora, tiempos, enLaCalle, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
+  return hecho;
 }
 if (typeof module === 'object') module.exports = crearPlaneador;

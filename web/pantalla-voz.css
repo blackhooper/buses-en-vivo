@@ -1,0 +1,14 @@
+/* VIAJE POR VOZ. Se usa sin mirar: los cuatro botones miden lo mismo y nunca cambian de lugar. El fondo es el color de la ruta. */
+#porVoz:not([hidden]){display:flex;flex-direction:column;padding:0 14px;background:var(--c);color:var(--t)}
+#porVoz .cab{flex:none;justify-content:space-between;padding:8px 0;background:var(--c)}#porVoz .cab button{padding:0;color:inherit;font-weight:600}#porVoz .cab button:disabled{visibility:hidden}
+#pasoVoz{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;width:100%;padding:0 0 16px;border:0;background:none;color:inherit;text-align:left;overflow-wrap:anywhere}
+#pasoVoz .etapa{font-size:20px;font-weight:600}#pasoVoz b{font-size:92px;line-height:.95;letter-spacing:-.02em}#pasoVoz b.largo{font-size:60px}#pasoVoz b:empty{display:none}#pasoVoz .frase{font-size:25px;line-height:1.28;font-weight:600}
+.cuatro{position:sticky;bottom:0;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 -14px;padding:10px 14px 14px;background:var(--c)}
+.cuatro button{min-height:84px;padding:8px;border:3px solid;border-radius:16px;background:none;color:inherit;font-size:21px;line-height:1.15;font-weight:800}
+/* Una sola frase. La de Pedir ayuda la lee otra persona, de afán y a veces de noche. */
+#hojaVoz:not([hidden]){display:flex;flex-direction:column;justify-content:space-between;gap:20px;padding:24px 18px 18px;background:#ffe14d;color:#111}
+#hojaVoz p{margin:auto 0;font-size:48px;line-height:1.08;font-weight:800;overflow-wrap:break-word;hyphens:auto;hyphenate-limit-chars:10 4 4}
+#hojaVoz div{display:grid;gap:10px}#hojaVoz button{min-height:60px;padding:8px;border:3px solid;border-radius:16px;background:none;color:inherit;font-size:20px;font-weight:800}
+/* Con letra grande los botones siguen en su lugar y crecen menos que la frase, para que se vea más de ella. */
+[data-grande] .cuatro{gap:8px;padding:8px 14px}[data-grande] .cuatro button{min-height:52px;padding:4px 2px;font-size:16px}@media(max-width:390px){[data-grande] .cuatro button{font-size:14px}}
+[data-grande] #pasoVoz{padding-bottom:8px}[data-grande] #pasoVoz b{font-size:56px}[data-grande] #pasoVoz b.largo{font-size:40px}[data-grande] #pasoVoz .etapa{font-size:18px}[data-grande] #pasoVoz .frase{font-size:22px}[data-grande] #hojaVoz p{font-size:24px}[data-grande] #hojaVoz button{min-height:52px;font-size:18px}
