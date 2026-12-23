@@ -92,6 +92,7 @@ principal = {}
 for (rid, ss), sv in patrones.items():
     if rid not in principal or len(ss) > len(principal[rid]): principal[rid] = ss
 for rid, r in rutas.items():
+    if rid not in forma: print('Ruta sin viajes, se deja por fuera:', rid, r['route_short_name'], r['route_long_name']); continue
     p = [(a, o) for _, a, o in sorted(puntos[forma[rid]])]; q = np.array([(o * KX, a * KY) for a, o in p]); k = simplificar(q, 4)
     lineas[rid] = (q, k); idx[rid] = len(R)
     R.append([rid, r["route_short_name"], limpio(r["route_long_name"]), int(r["agency_id"]), codificar_linea([p[i] for i in k]), [parada(s) for s in principal[rid]], list(dict.fromkeys(letreros[rid, principal[rid]]))])

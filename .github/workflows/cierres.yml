@@ -3,7 +3,7 @@
 name: Medir cierres
 on:
   schedule:
-    - cron: '7,17,27,37,47,57 10-23,0-2 * * *' # de 5 a. m. a 10 p. m. en Bogotá
+    - cron: '13 9-23,0-2 * * *' # GitHub se salta muchas de estas horas: por eso cada vez que arranca mide durante casi 3 horas, hasta las 10 p. m. en Bogotá
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,7 +12,7 @@ concurrency: cierres
 jobs:
   medir:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 185
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -28,7 +28,13 @@ jobs:
           git config --global user.name 'github-actions[bot]'
           git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if git fetch -q --depth 1 origin mediciones; then git worktree add -q -B mediciones ../m FETCH_HEAD; else git worktree add -q --orphan -b mediciones ../m; fi
-          node herramientas/medir_cierres.js ../m
-          cd ../m && git add -A
-          if git rev-parse -q --verify HEAD > /dev/null; then git commit -q --amend -m 'Medición de cierres'; else git commit -q -m 'Medición de cierres'; fi
-          git push -q --force origin mediciones
+          fin=$(( $(date +%s) + 10200 ))
+          while :; do
+            node herramientas/medir_cierres.js ../m
+            ( cd ../m; git add -A
+              if git rev-parse -q --verify HEAD > /dev/null; then git commit -q --amend -m 'Medición de cierres'; else git commit -q -m 'Medición de cierres'; fi
+              git push -q --force origin mediciones ) || echo "No se pudo guardar; queda para la próxima"
+            hora=$(TZ=America/Bogota date +%-H)
+            if [ "$(date +%s)" -ge $fin ] || [ "$hora" -ge 22 ] || [ "$hora" -lt 4 ]; then break; fi
+            sleep 600
+          done
