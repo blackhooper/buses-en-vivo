@@ -19,9 +19,9 @@ const Inicio = (() => {
     const todos = nodo('button', 'mis-favoritos'), d = nodo('div', 'tira'); todos.append(nodo('i', '', '★'), nodo('span', '', 'Mis favoritos')); todos.onclick = Favoritos.organizar;
     d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Los que más usas'); esperan = [];
     for (const { t, x } of Favoritos.masUsados(8)) {
-      const b = nodo('button', 'atajo'), s = nodo('span', 'txt', t === 'bus' ? '' : x.nombre);
-      if (t === 'bus') { b.append(Colores.pintar(nodo('span', 'placa', letrero(x)), x)); b.setAttribute('aria-label', `Bus ${letrero(x)} ${nombre(x)}`); } else b.append(esParada(x) ? Colores.lugar(x) : icono(t), s);
-      if (t === 'viaje' && esperan.length < 4) { const c = nodo('small'); s.append(c); esperan.push({ v: x, c }); }
+      const b = nodo('button', 'atajo'), arriba = nodo('span', 'arriba'), que = t === 'bus' ? nombre(x) : x.nombre;
+      arriba.append(t === 'bus' ? Colores.pintar(nodo('span', 'placa'), x) : esParada(x) ? Colores.lugar(x) : icono(t)); b.append(arriba, nodo('span', 'txt', que)); b.setAttribute('aria-label', t === 'bus' ? `Bus ${letrero(x)} ${que}` : que);
+      if (t === 'viaje' && esperan.length < 4) { const c = nodo('small'); b.append(c); esperan.push({ v: x, b, c, arriba }); }
       b.onclick = () => Favoritos.abrir(t, x); d.append(b);
     }
     el('preferidos').replaceChildren(todos, d); llegadas();
@@ -32,7 +32,7 @@ const Inicio = (() => {
     const mio = ++turno, faltan = [...esperan]; if (modo !== 'inicio' || document.hidden) return;
     const una = () => {
       const e = faltan.shift(); if (!e || mio !== turno || modo !== 'inicio') return;
-      Viaje.proximo(e.v, p => { if (!e.c.isConnected) return; e.c.className = p && p.vivo ? 'vivo' : ''; e.c.replaceChildren(...(p ? [Colores.pintar(nodo('span', 'placa', p.letrero), p.ruta, p.letrero), p.cuando] : [])); e.c.title = p ? p.vivo ? 'En vivo' : 'Programado' : ''; }); setTimeout(una, 30);
+      Viaje.proximo(e.v, p => { if (!e.c.isConnected) return; e.c.className = p && p.vivo ? 'vivo' : ''; e.c.textContent = p ? p.cuando : ''; e.arriba.replaceChildren(p ? Colores.pintar(nodo('span', 'placa'), p.ruta, p.letrero) : icono('viaje')); e.b.setAttribute('aria-label', e.v.nombre + (p ? `. ${p.letrero}, ${p.vivo ? 'en vivo' : 'programado'}, ${p.dia}${p.cuando}` : '')); }); setTimeout(una, 30);
     };
     setTimeout(una, 60);
   }

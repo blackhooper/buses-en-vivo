@@ -144,7 +144,7 @@ const Viaje = (() => {
     }
     const vivas = Mapa.conEspera(g.todas, prefiere.value, desde.estacion >= 0), o = (vivas && vivas.length ? vivas : g.todas)[0]; if (!o) return al(null);
     const b = o.buses[0], r = b.falta !== undefined && Mapa.rango(b.falta);
-    al({ letrero: letreroDe(b), ruta: rutaDe(b), vivo: !!r, cuando: r ? r[1] <= 2 ? 'llegando' : `en ${r[0]} a ${r[1]} min` : `${b.sale >= 8640 ? 'mañana ' : ''}${reloj(b.sale)}` });
+    al({ letrero: letreroDe(b), ruta: rutaDe(b), vivo: !!r, cuando: r ? r[1] <= 2 ? 'llegando' : `${r[0]} a ${r[1]} min` : reloj(b.sale), dia: b.sale >= 8640 ? 'mañana ' : '' });
   }
   function abrirHoja() { el('viaje').hidden = false; el('viaje').scrollTop = 0; }
   function marca(p, k) { L.circleMarker([p.lat, p.lon], { radius: 9, weight: 4, color: '#16803c', className: k === 'desde' ? '' : 'a-pie', fillColor: '#fff', fillOpacity: 1 }).bindPopup(nodo('b', '', (k === 'desde' ? 'Origen: ' : 'Destino: ') + p.nombre)).addTo(capa); }
