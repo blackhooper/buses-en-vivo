@@ -15,12 +15,14 @@ import org.json.JSONObject;
 class Seguidor {
     static final int ALISTATE = 1, BAJATE = 2, PASASTE = 3, FIN = 4;
     static class Aviso {
-        final int tipo; final String titulo, texto;
-        Aviso(int tipo, String titulo, String texto) { this.tipo = tipo; this.titulo = titulo; this.texto = texto; }
+        final int tipo; final String titulo, texto, voz; // voz: lo que se oye
+        Aviso(int tipo, String titulo, String texto) { this(tipo, titulo, texto, ""); }
+        Aviso(int tipo, String titulo, String texto, String voz) { this.tipo = tipo; this.titulo = titulo; this.texto = texto; this.voz = voz.isEmpty() ? titulo + ". " + texto : voz; }
     }
     /** Un bus del viaje. */
     private static class Tramo {
         String bus, sube, donde, baja;
+        String alistate, bajate, pasaste; // frases para oír, si la interfaz mandó otras
         long sale;                    // hora prevista, en milisegundos
         double dura, pie;             // segundos a bordo, y a pie antes de tomarlo
         double[] x, y, t, m;          // recorrido: metros este y norte, segundos desde que se sube, metros andados
@@ -40,7 +42,7 @@ class Seguidor {
     private static final double KX = Math.cos(Math.toRadians(4.65)) * 111320, KY = 110574;
     private static final long SIN_SENAL = 45000;
     private static final double PRISA = 1.2; // sin señal, el bus se supone un poco más rápido que el horario
-    private static final int ANTES = 180, ANTES_PROXIMA = 300, CORTO = 240; // segundos de anticipación; el segundo, si ya no hay más paradas en medio
+    private final int antes, proxima, corto; // segundos de anticipación; el segundo, si ya no hay más paradas en medio
 
     private final String destino;
     private final List<Tramo> tramos = new ArrayList<Tramo>();
@@ -61,11 +63,15 @@ class Seguidor {
 
     Seguidor(JSONObject v, long ahora) throws JSONException {
         destino = v.getString("destino");
+        JSONObject g = v.optJSONObject("guia");
+        antes = segundos(g, "antes", 180); proxima = segundos(g, "proxima", 300); corto = segundos(g, "corto", 240);
         JSONArray a = v.getJSONArray("tramos");
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.getJSONObject(i);
             Tramo r = new Tramo();
             r.bus = o.getString("bus"); r.sube = o.getString("sube"); r.donde = o.optString("donde"); r.baja = o.getString("baja");
+            JSONObject d = o.optJSONObject("dice");
+            r.alistate = frase(d, "alistate"); r.bajate = frase(d, "bajate"); r.pasaste = frase(d, "pasaste");
             r.sale = o.getLong("sale"); r.dura = o.getDouble("dura"); r.pie = o.optDouble("pie", 0);
             JSONArray p = o.getJSONArray("puntos"), q = o.getJSONArray("paradas");
             int n = p.length();
@@ -84,6 +90,10 @@ class Seguidor {
         if (tramos.isEmpty()) throw new JSONException("viaje vacío");
         desde = ahora;
     }
+
+    private static int segundos(JSONObject g, String que, int siFalta) { return g == null || !g.has(que) ? siFalta : Math.max(60, Math.min(900, g.optInt(que, siFalta))); }
+    private static String frase(JSONObject d, String que) { String t = d == null ? "" : d.optString(que); return t.length() > 300 ? t.substring(0, 300) : t; }
+    int buses() { return tramos.size(); }
 
     /** Para seguir donde iba si Android cierra la app. */
     JSONObject estado() throws JSONException {
@@ -148,7 +158,7 @@ class Seguidor {
             else if (!abordo && recto < 300 && Math.hypot(r.x[0] - r.x[f], r.y[0] - r.y[f]) > 800) { abordo = true; s = Math.max(0, r.fin - recto); }
         }
         visto = ahora;
-        if (listo && calculado && abordo && falta(ahora) > 2 * ANTES) listo = false; // el aviso por horario se adelantó mucho: se repite al acercarse
+        if (listo && calculado && abordo && falta(ahora) > 2 * antes) listo = false; // el aviso por horario se adelantó mucho: se repite al acercarse
         calculado = false;
         revisar(ahora, v);
         return v;
@@ -225,7 +235,7 @@ class Seguidor {
         if (paso || p[1] < r.fin + 280 || !rueda(pasada)) return;
         if (k < tramos.size()) { Tramo q = tramos.get(k); double[] z = proyectar(q, px, py, 0, q.fin, 0); if (z != null && z[0] < 120) return; } // el siguiente bus va por la misma vía
         paso = true;
-        v.add(new Aviso(PASASTE, "Te pasaste de " + r.baja, "Bájate en la próxima parada y devuélvete."));
+        v.add(new Aviso(PASASTE, "Te pasaste de " + r.baja, "Bájate en la próxima parada y devuélvete.", r.pasaste));
     }
 
     private void revisar(long ahora, List<Aviso> v) {
@@ -237,27 +247,30 @@ class Seguidor {
         }
         Tramo r = tramos.get(k);
         double f = falta(ahora); boolean ve = conSenal(ahora);
-        if (!listo && !abordo && estuvoCerca && r.dura <= CORTO) { // no habría tiempo de avisar en el camino
+        if (!listo && !abordo && estuvoCerca && r.dura <= corto) { // no habría tiempo de avisar en el camino
             listo = true; int c = r.paradas.length - 1;
-            v.add(new Aviso(ALISTATE, "Alístate: te bajas en " + r.baja, "El trayecto en " + r.bus + " es corto: " + (c == 1 ? "1 parada" : c + " paradas") + ", " + minutos(r.dura) + "."));
+            v.add(new Aviso(ALISTATE, "Alístate: te bajas en " + r.baja, "El trayecto en " + r.bus + " es corto: " + (c == 1 ? "1 parada" : c + " paradas") + ", " + minutos(r.dura) + ".", contada(r.alistate, c, r.dura)));
         }
         if (f > 1e8) return;
         int n = paradas(ahora);
         boolean ya = ve ? abordo && r.fin - s <= 230 : f <= 20;
         if (ya) {
             String luego = k + 1 < tramos.size() ? despues(tramos.get(k + 1)) : "Alista tus cosas y bájate.";
-            v.add(new Aviso(BAJATE, "Bájate en " + r.baja, ve ? luego : "Por el horario ya estás llegando; mira el nombre de la parada. " + luego));
+            v.add(new Aviso(BAJATE, "Bájate en " + r.baja, ve ? luego : "Por el horario ya estás llegando; mira el nombre de la parada. " + luego,
+                    r.bajate.isEmpty() || ve ? r.bajate : "No tengo señal. Por el horario ya estás llegando; confirma la parada. " + r.bajate));
             k++; abordo = listo = estuvoCerca = paso = false; calculado = !ve; bajo = desde = ahora; s = 0; ritmo = 1; camino.clear(); pasada.clear();
             return;
         }
         // Entre más tiempo lleve sin señal, menos exacta es la cuenta: avisa con más anticipación.
-        double antes = ANTES + (ve ? 0 : Math.min(300, (ahora - (abordo ? visto : arranque(r))) / 1000.0 * .1));
-        if (!listo && (f <= antes || n == 1 && f <= ANTES_PROXIMA)) {
+        double previo = antes + (ve ? 0 : Math.min(300, (ahora - (abordo ? visto : arranque(r))) / 1000.0 * .1));
+        if (!listo && (f <= previo || n == 1 && f <= proxima)) {
             listo = true; calculado = !ve;
             String t = (n == 1 ? "Es la próxima parada" : "Faltan " + n + " paradas") + ", " + minutos(f) + ".";
-            v.add(new Aviso(ALISTATE, "Alístate: te bajas en " + r.baja, t + (k + 1 < tramos.size() ? " " + despues(tramos.get(k + 1)) : "")));
+            v.add(new Aviso(ALISTATE, "Alístate: te bajas en " + r.baja, t + (k + 1 < tramos.size() ? " " + despues(tramos.get(k + 1)) : ""), contada(r.alistate, n, f)));
         }
     }
+    /** Pone en la frase lo que solo se sabe en el momento: {paradas} es "Es la próxima parada" o "Faltan 3 paradas", y {tiempo}, "unos 3 min". */
+    private static String contada(String t, int n, double f) { return t.replace("{paradas}", n == 1 ? "Es la próxima parada" : "Faltan " + n + " paradas").replace("{tiempo}", minutos(f)); }
     private static String despues(Tramo r) { return "Luego toma " + r.bus + " en " + r.sube + (r.donde.isEmpty() ? "" : ", " + r.donde) + "."; }
     private static String minutos(double f) { int m = (int) Math.round(f / 60); return m <= 1 ? "menos de 2 min" : "unos " + m + " min"; }
 

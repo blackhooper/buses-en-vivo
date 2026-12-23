@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
@@ -12,6 +13,8 @@ import android.net.http.HttpResponseCache;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.speech.RecognizerIntent;
+import android.view.accessibility.AccessibilityManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -28,6 +31,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -45,9 +49,14 @@ public class Principal extends Activity {
     private static final String AVISAR = "android.permission.POST_NOTIFICATIONS", NEQUI = "com.nequi.MobileApp";
     private GeolocationPermissions.Callback esperandoUbicacion;
     private String origenUbicacion;
+    /** viva: la pantalla existe. visible: la persona la está viendo. */
+    static volatile boolean viva, visible;
+    private static volatile Principal actual;
 
     @Override protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        viva = true; actual = this;
+        Voz.escuchar(new Voz.Oyente() { @Override public void conto(JSONObject o) { aviso(o); } });
         try { HttpResponseCache.install(new File(getCacheDir(), "mapa"), 60L * 1024 * 1024); } catch (IOException sinCache) { }
         try {
             interfaz = new Actualizador(new File(getFilesDir(), "interfaz"), INTERFAZ, new Actualizador.Incluidos() {
@@ -101,6 +110,21 @@ public class Principal extends Activity {
     private void contar(final JSONObject o) {
         runOnUiThread(new Runnable() { @Override public void run() { if (!isDestroyed()) web.evaluateJavascript("window.alNativo && alNativo(" + o.toString().replace("\u2028", " ").replace("\u2029", " ") + ")", null); } });
     }
+    /** Lo mismo desde el viaje o la voz, si la pantalla existe. */
+    static void aviso(JSONObject o) { Principal p = actual; if (p != null) p.contar(o); }
+    /** Si TalkBack está prendido. Se mira en el momento: no se guarda ni sale del celular. */
+    static boolean lector(Context c) { return ((AccessibilityManager) c.getSystemService(ACCESSIBILITY_SERVICE)).isTouchExplorationEnabled(); }
+    private static Intent dictado() {
+        return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-CO")
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, "¿A dónde vas?").putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+    }
+    private void contarDictado(List<String> textos) {
+        try { JSONObject o = new JSONObject().put("tipo", "dictado"); contar(textos == null || textos.isEmpty() ? o.put("falla", "no") : o.put("textos", new JSONArray(textos))); } catch (JSONException e) { }
+    }
+    @Override protected void onActivityResult(int pedido, int r, Intent i) {
+        if (pedido == 4) contarDictado(r == RESULT_OK && i != null ? i.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null);
+        else super.onActivityResult(pedido, r, i);
+    }
     private boolean puedeAvisar() {
         android.app.NotificationManager m = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         return m.areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 || checkSelfPermission(AVISAR) == PackageManager.PERMISSION_GRANTED);
@@ -108,12 +132,13 @@ public class Principal extends Activity {
     private String estado() throws JSONException {
         JSONObject v = new JSONObject().put("revisado", Vigia.guardado(this).getLong("revisado", 0)).put("bytes", Vigia.guardado(this).getInt("bytes", 0)).put("falla", Vigia.guardado(this).getBoolean("falla", false));
         return new JSONObject().put("nativo", Actualizador.NATIVO).put("nfc", Lector.estado(this)).put("puedeAvisar", puedeAvisar()).put("vigia", v).put("viaje", Viajero.estado())
-                .put("widget", Widget.hay(this)).put("transbordo", Avisador.recordando(this)).put("nequi", getPackageManager().getLaunchIntentForPackage(NEQUI) != null).toString();
+                .put("widget", Widget.hay(this)).put("transbordo", Avisador.recordando(this)).put("lector", lector(this)).put("voz", Voz.estado()).put("audifonos", Voz.hayAudifonos(this)).put("dictado", dictado().resolveActivity(getPackageManager()) != null).put("nequi", getPackageManager().getLaunchIntentForPackage(NEQUI) != null).toString();
     }
     /** Pantallas de fuera que la interfaz puede abrir. Nada más se acepta. */
     private void abrirFuera(String que) {
         Intent i = null;
-        if ("nequi".equals(que)) { i = getPackageManager().getLaunchIntentForPackage(NEQUI); if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + NEQUI)); }
+        String app = "nequi".equals(que) ? NEQUI : "bemyeyes".equals(que) ? "com.bemyeyes.bemyeyes" : "lazarillo".equals(que) ? "com.lazarillo" : null;
+        if (app != null) { i = getPackageManager().getLaunchIntentForPackage(app); if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + app)); }
         else if ("nfc".equals(que)) i = new Intent(Settings.ACTION_NFC_SETTINGS);
         else if ("gps".equals(que)) i = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
         else if ("ajustes".equals(que)) i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
@@ -141,6 +166,22 @@ public class Principal extends Activity {
             return "{\"bien\":" + (Avisador.recordar(this, v.matches("\\d{1,15}") ? Long.parseLong(v) : 0) || v.equals("0")) + "}";
         } else if (que.equals("viaje/seguir")) { final String d = String.valueOf(u.getQueryParameter("d")); new Seguidor(new JSONObject(d), 0); runOnUiThread(new Runnable() { @Override public void run() { acompanar(d); } }); }
         else if (que.equals("viaje/terminar")) runOnUiThread(new Runnable() { @Override public void run() { stopService(new Intent(Principal.this, Viajero.class)); } });
+        else if (que.equals("voz/decir")) {
+            String t = u.getQueryParameter("t"), id = u.getQueryParameter("id");
+            if (t == null) t = ""; if (id == null) id = "";
+            if (t.length() > Voz.LARGO || !id.matches("\\w{0,20}")) return "{\"bien\":false}";
+            if (t.trim().isEmpty()) Voz.preparar(this); else Voz.decir(this, t, "1".equals(u.getQueryParameter("urgente")), id);
+        } else if (que.equals("voz/callar")) Voz.callar();
+        else if (que.equals("dictar")) runOnUiThread(new Runnable() { @Override public void run() { try { startActivityForResult(dictado(), 4); } catch (RuntimeException noHay) { contarDictado(null); } } });
+        else if (que.equals("compartir/parte")) {
+            String i = String.valueOf(u.getQueryParameter("i"));
+            return "{\"bien\":" + (i.matches("\\d{1,4}") && Compartido.recibir(this, Integer.parseInt(i), String.valueOf(u.getQueryParameter("d")))) + "}";
+        } else if (que.equals("compartir")) {
+            String t = u.getQueryParameter("t");
+            final Intent i = Compartido.menu(this, t == null ? "" : t, "1".equals(u.getQueryParameter("imagen")));
+            if (i == null) return "{\"bien\":false}";
+            runOnUiThread(new Runnable() { @Override public void run() { try { startActivity(i); } catch (RuntimeException sinPantalla) { } } });
+        }
         else if (que.equals("permiso/avisos")) runOnUiThread(new Runnable() { @Override public void run() {
             if (Build.VERSION.SDK_INT >= 33 && !puedeAvisar()) requestPermissions(new String[] { AVISAR }, 2);
             else contarPermiso();
@@ -234,8 +275,11 @@ public class Principal extends Activity {
         });
     }
     // Pausar la página evita gastar datos y batería cuando la app no se ve.
-    @Override protected void onPause() { super.onPause(); lector.parar(); web.onPause(); web.pauseTimers(); }
-    @Override protected void onResume() { super.onResume(); web.resumeTimers(); web.onResume(); }
+    @Override protected void onPause() { super.onPause(); visible = false; lector.parar(); web.onPause(); web.pauseTimers(); }
+    @Override protected void onResume() { super.onResume(); visible = true; web.resumeTimers(); web.onResume(); }
     @Override protected void onStop() { super.onStop(); HttpResponseCache c = HttpResponseCache.getInstalled(); if (c != null) c.flush(); }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        if (actual == this) { actual = null; viva = false; Voz.escuchar(null); Voz.apagar(); } // si se está recreando, ya hay otra
+        web.destroy(); super.onDestroy();
+    }
 }

@@ -175,5 +175,80 @@ public class NativoTest {
     Vigia.guardado(c).edit().putString("vivos", Widget.enVivo(c, l, ahora).toString()).commit(); foto("w-fav-vivo", 320, 150, null); foto("w-fav-bajo", 220, 80, null);
     try { Widget.guardar(c, "{}"); fail(); } catch (org.json.JSONException bien) { }
   }
+  // Voz, viaje a oídas, dictado, compartir y letra grande
+  static void idle() { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); }
+  static ShadowTextToSpeech tts() { android.speech.tts.TextToSpeech t = ShadowTextToSpeech.getLastTextToSpeechInstance(); return t == null ? null : Shadows.shadowOf(t); }
+  static void lista() { idle(); tts().getOnInitListener().onInit(0); idle(); }
+  @After public void cierra() throws Exception { Principal.visible = false; Principal.viva = false; Field f = Principal.class.getDeclaredField("actual"); f.setAccessible(true); f.set(null, null); Voz.escuchar(null); Voz.apagar(); idle(); Field a = Viajero.class.getDeclaredField("activo"); a.setAccessible(true); a.set(null, null); Voz.apagar(); idle(); ShadowTextToSpeech.reset(); }
+  static void espanol() { ShadowTextToSpeech.addLanguageAvailability(new Locale("es", "US")); }
+
+  @Test public void voz() throws Exception {
+    espanol(); Principal p = Robolectric.buildActivity(Principal.class).setup().get(); WebView w = (WebView) ((android.view.ViewGroup) p.findViewById(android.R.id.content)).getChildAt(0);
+    String e = pide(p, "app/estado"); assertTrue(e, e.contains("\"voz\":\"apagada\"") && e.contains("\"lector\":false") && e.contains("\"audifonos\":false") && e.contains("\"dictado\":false")); assertNull("preguntar no la enciende", tts());
+    StringBuilder largo = new StringBuilder(); for (int i = 0; i < 501; i++) largo.append('a'); assertTrue(pide(p, "app/voz/decir?t=" + largo).contains("false")); assertNull(tts());
+    pide(p, "app/voz/decir?t=Hola&id=p1"); assertTrue(pide(p, "app/estado").contains("cargando")); assertNull("espera a que cargue", tts().getLastSpokenText());
+    lista(); assertEquals("Hola", tts().getLastSpokenText()); assertTrue(pide(p, "app/estado").contains("\"voz\":\"lista\"")); idle(); System.out.println("VOZ " + Shadows.shadowOf(w).getLastEvaluatedJavascript()); assertTrue(Shadows.shadowOf(w).getLastEvaluatedJavascript().contains("\"termino\":\"p1\""));
+    pide(p, "app/voz/decir?t=Otra"); assertEquals(1, tts().getQueueMode()); assertFalse(tts().isStopped()); pide(p, "app/voz/decir?t=Ya&urgente=1"); assertEquals("Ya", tts().getLastSpokenText());
+    pide(p, "app/voz/callar"); assertTrue(tts().isStopped());
+  }
+  @Test public void sinVozEnEspanol() throws Exception {
+    Principal p = Robolectric.buildActivity(Principal.class).setup().get(); WebView w = (WebView) ((android.view.ViewGroup) p.findViewById(android.R.id.content)).getChildAt(0);
+    pide(p, "app/voz/decir?t=Hola"); android.speech.tts.TextToSpeech t = ShadowTextToSpeech.getLastTextToSpeechInstance(); Shadows.shadowOf(t).getOnInitListener().onInit(-1); idle();
+    assertTrue(Shadows.shadowOf(w).getLastEvaluatedJavascript().contains("\"estado\":\"no\"")); assertNull(tts().getLastSpokenText()); pide(p, "app/voz/decir?t=Hola"); assertNotSame("prueba otra vez, por si ya la instaló", t, ShadowTextToSpeech.getLastTextToSpeechInstance());
+  }
+  String conGuia(String voz, long sale, String extra) { String v = viajeFalso(sale); return v.substring(0, v.length() - 1).replace("\"pie\":0", "\"pie\":0,\"dice\":{\"alistate\":\"{paradas}, {tiempo}. Te bajas en Calle 100.\",\"bajate\":\"Calle 100. Aquí te bajas.\"}") + ",\"guia\":{\"voz\":\"" + voz + "\",\"veces\":2,\"golpes\":{\"alistate\":[0,70,90,70],\"bajate\":[0,9999]}}" + extra + "}"; }
+  org.robolectric.android.controller.ServiceController<Viajero> anda(String viaje, double hasta) {
+    Shadows.shadowOf((Application) c).grantPermissions("android.permission.ACCESS_FINE_LOCATION"); Viajero.empezar(c, viaje);
+    org.robolectric.android.controller.ServiceController<Viajero> k = Robolectric.buildService(Viajero.class, Shadows.shadowOf((Application) c).getNextStartedService()).create().startCommand(0, 1); idle();
+    if (tts() != null) lista();
+    for (double km = 0; km <= hasta; km += .1) { k.get().llego(en(km, System.currentTimeMillis())); pasan(15000); } return k;
+  }
+  @Test public void viajeQueHabla() throws Exception {
+    espanol(); long ya = System.currentTimeMillis(); org.robolectric.android.controller.ServiceController<Viajero> k = anda(conGuia("siempre", ya, ""), 5.2);
+    ShadowVibrator b = Shadows.shadowOf((android.os.Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE)); List<String> d = tts().getSpokenTextList(); System.out.println("DICE " + d);
+    assertEquals("dos veces", 2, d.size()); assertTrue(d.get(0), d.get(0).matches("(Es la próxima parada|Faltan \\d paradas), .*\\. Te bajas en Calle 100\\.")); assertArrayEquals(new long[] { 0, 70, 90, 70 }, b.getPattern());
+    Notification f = Shadows.shadowOf(n).getNotification(20); assertEquals(2, f.actions.length); assertEquals("Repetir", f.actions[1].title);
+    k.get().onStartCommand(Shadows.shadowOf(f.actions[1].actionIntent).getSavedIntent(), 0, 2); idle(); assertTrue(tts().getLastSpokenText().startsWith("Te bajas en Calle 100. ")); int van = tts().getSpokenTextList().size(), avisos = cuantas();
+    // las mismas paradas con otras frases: no vuelve a avisar ni pierde por dónde va
+    Viajero.empezar(c, conGuia("siempre", ya, ",\"sigue\":true").replace("Aquí te bajas.", "Baja ya.")); k.get().onStartCommand(Shadows.shadowOf((Application) c).getNextStartedService(), 0, 3); idle(); pasan(6000); k.get().llego(en(5.3, 0)); pasan(6000);
+    assertEquals(van, tts().getSpokenTextList().size()); assertEquals(avisos, cuantas()); assertEquals("Te bajas en Calle 100", Shadows.shadowOf(n).getNotification(20).extras.getString("android.title"));
+    for (double km = 5.4; km <= 5.9; km += .1) { k.get().llego(en(km, 0)); pasan(15000); } assertEquals("Calle 100. Baja ya.", tts().getLastSpokenText()); assertArrayEquals("una vibración mal escrita no se usa", new long[] { 0, 900, 250, 900, 250, 900 }, b.getPattern());
+    k.destroy(); idle(); assertEquals("apagada", Voz.estado()); assertTrue(tts().isShutdown());
+  }
+  @Test public void viajeCallado() throws Exception {
+    espanol(); long ya = System.currentTimeMillis(); anda(conGuia("no", ya, ""), 5.9).destroy(); assertNull("no enciende la voz", tts()); assertTrue(cuantas() > 0); idle();
+    n.cancelAll(); org.robolectric.android.controller.ServiceController<Viajero> v = anda(viajeFalso(System.currentTimeMillis()), 5.9); assertNull("sin guía, como siempre", tts()); assertEquals(1, Shadows.shadowOf(n).getNotification(20).actions.length); assertArrayEquals(new long[] { 0, 900, 250, 900, 250, 900 }, Shadows.shadowOf((android.os.Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE)).getPattern()); v.destroy();
+    v = anda(conGuia("audifonos", System.currentTimeMillis(), ""), 5.9); assertNull("sin audífonos puestos", tts().getLastSpokenText()); v.destroy(); idle();
+  }
+  @Test public void unaSolaVoz() throws Exception {
+    espanol(); Shadows.shadowOf((android.view.accessibility.AccessibilityManager) c.getSystemService(Context.ACCESSIBILITY_SERVICE)).setTouchExplorationEnabled(true); ShadowPowerManager w = Shadows.shadowOf((android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE));
+    w.turnScreenOn(true); org.robolectric.android.controller.ServiceController<Viajero> v = anda(conGuia("siempre", System.currentTimeMillis(), ""), 5.3); assertNull("TalkBack ya lo lee", tts().getLastSpokenText());
+    w.turnScreenOn(false); for (double km = 5.4; km <= 5.9; km += .1) { v.get().llego(en(km, 0)); pasan(15000); } assertEquals("Calle 100. Aquí te bajas.", tts().getLastSpokenText()); v.destroy(); idle();
+  }
+  @Test public void conLaAppALaVista() throws Exception {
+    espanol(); Principal p = Robolectric.buildActivity(Principal.class).setup().get(); WebView w = (WebView) ((android.view.ViewGroup) p.findViewById(android.R.id.content)).getChildAt(0); assertTrue(Principal.visible);
+    org.robolectric.android.controller.ServiceController<Viajero> v = anda(conGuia("siempre", System.currentTimeMillis(), ""), 5.9); assertNull(tts().getLastSpokenText()); String j = Shadows.shadowOf(w).getLastEvaluatedJavascript(); assertTrue(j, j.contains("\"tipo\":\"aviso\"") && j.contains("\"clase\":\"bajate\"") && j.contains("\"voz\":\"Calle 100. Aquí te bajas.\"")); v.destroy(); idle();
+  }
+  @Test public void dictarYCompartir() throws Exception {
+    Principal p = Robolectric.buildActivity(Principal.class).setup().get(); WebView w = (WebView) ((android.view.ViewGroup) p.findViewById(android.R.id.content)).getChildAt(0);
+    pide(p, "app/dictar"); ShadowActivity.IntentForResult r = Shadows.shadowOf(p).getNextStartedActivityForResult(); assertEquals("android.speech.action.RECOGNIZE_SPEECH", r.intent.getAction());
+    p.onActivityResult(4, Activity.RESULT_OK, new Intent().putStringArrayListExtra("android.speech.extra.RESULTS", new ArrayList<>(Arrays.asList("portal norte", "portal sur")))); idle(); assertTrue(Shadows.shadowOf(w).getLastEvaluatedJavascript().contains("\"textos\":[\"portal norte\",\"portal sur\"]"));
+    p.onActivityResult(4, Activity.RESULT_CANCELED, null); idle(); assertTrue(Shadows.shadowOf(w).getLastEvaluatedJavascript().contains("\"falla\":\"no\""));
+    pide(p, "app/abrir?q=bemyeyes"); assertEquals("https://play.google.com/store/apps/details?id=com.bemyeyes.bemyeyes", Shadows.shadowOf(p).getNextStartedActivity().getDataString());
+    byte[] png = new byte[5000]; new Random(3).nextBytes(png); System.arraycopy(new byte[] { (byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10 }, 0, png, 0, 8); Base64.Encoder b = Base64.getUrlEncoder();
+    assertTrue(pide(p, "app/compartir").contains("false")); assertTrue(pide(p, "app/compartir?imagen=1").contains("false")); assertTrue("no es una imagen", pide(p, "app/compartir/parte?i=0&d=" + b.encodeToString("<html>hola</html>".getBytes())).contains("false"));
+    assertTrue(pide(p, "app/compartir/parte?i=0&d=" + b.encodeToString(Arrays.copyOf(png, 3000))).contains("true")); assertTrue("en orden", pide(p, "app/compartir/parte?i=2&d=AAAA").contains("false")); assertTrue(pide(p, "app/compartir/parte?i=1&d=" + b.encodeToString(Arrays.copyOfRange(png, 3000, 5000))).contains("true"));
+    while (Shadows.shadowOf(p).getNextStartedActivity() != null); assertTrue(pide(p, "app/compartir?imagen=1&t=Mi%20viaje").contains("true")); Intent i = Shadows.shadowOf(p).getNextStartedActivity().getParcelableExtra(Intent.EXTRA_INTENT); assertEquals("image/png", i.getType()); assertEquals("Mi viaje", i.getStringExtra(Intent.EXTRA_TEXT)); assertTrue((i.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+    Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM); Compartido q = Robolectric.setupContentProvider(Compartido.class, u.getAuthority()); assertArrayEquals(png, new FileInputStream(q.openFile(u, "r").getFileDescriptor()).readAllBytes()); // sin cerrarlo: el simulador no puede con Java 21
+    for (String malo : new String[] { "content://" + u.getAuthority() + "/../shared_prefs/vigia.xml", "content://" + u.getAuthority() + "/otra" }) try { q.openFile(Uri.parse(malo), "r"); fail(); } catch (FileNotFoundException bien) { } try { q.openFile(u, "rw"); fail(); } catch (FileNotFoundException bien) { }
+  }
+  @Test public void widgetLetraGrande() throws Exception {
+    long ahora = System.currentTimeMillis(); String f = favoritos(ahora, false); Widget.guardar(c, f); Vigia.seguir(c, pedido(false)); Vigia.aplicar(c, feed(aviso(0, 4, "Desvío", "", "1")));
+    Vigia.guardado(c).edit().putString("vivos", Widget.enVivo(c, Llegadas.leer(feed(bus("6", LAT + 1 / 110.574, ya()))), ahora).toString()).commit();
+    for (float e : new float[] { 1, 1.3f, 2 }) { RuntimeEnvironment.setFontScale(e); foto("w-letra-" + e, 320, 150, null); foto("w-letra-alto-" + e, 320, 250, null);
+      View v = Widget.vista(c, 250, null).apply(c, new FrameLayout(c)); v.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(250, View.MeasureSpec.EXACTLY)); v.layout(0, 0, 320, 250); int alto = 0; ViewGroupes g = new ViewGroupes((android.view.ViewGroup) v);
+      for (View x : g.hijos) if (x.getVisibility() == View.VISIBLE) assertTrue(e + " " + x.getBottom(), x.getBottom() <= 250); assertTrue(g.hijos.get(0).getContentDescription().toString().startsWith("G52, A la casa, En vivo ")); assertEquals("sin leer la estrella", "Universidad Nacional de Colombia", String.valueOf(((TextView) v.findViewById(R.id.nombre2)).getText())); }
+  }
+  static class ViewGroupes { final List<View> hijos = new ArrayList<>(); ViewGroupes(android.view.ViewGroup g) { for (int i = 0; i < g.getChildCount(); i++) hijos.add(g.getChildAt(i)); } }
   static class JSONObjectos { final org.json.JSONObject o; JSONObjectos(String s) throws Exception { o = new org.json.JSONObject(s); } org.json.JSONArray ops() throws Exception { return o.getJSONArray("filas").getJSONObject(0).getJSONArray("ops"); } }
 }

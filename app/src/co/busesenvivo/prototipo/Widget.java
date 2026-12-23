@@ -98,7 +98,10 @@ public class Widget extends AppWidgetProvider {
         long revisado = g.getLong("revisado", 0), datos = g.getLong("datos", 0), ya = System.currentTimeMillis(), ahora = ya / 1000, cambia = 0;
         boolean viejo = ahora - Math.min(revisado, datos) > VIEJO, buses = false;
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-        int caben = Math.max(1, Math.min(FILAS.length, (alto - 40) / 34)), hay = filas.length();
+        // Con la letra del celular más grande caben menos filas, pero ninguna se corta.
+        float letras = Math.max(1, c.getResources().getConfiguration().fontScale);
+        boolean grande = letras > 1.3f;
+        int caben = Math.max(1, Math.min(FILAS.length, (int) ((alto - 40 * letras) / (34 * letras)))), hay = filas.length();
         for (int i = 0; i < FILAS.length; i++) {
             JSONObject r = i < caben ? filas.optJSONObject(i) : null;
             v.setViewVisibility(FILAS[i], r == null ? View.GONE : View.VISIBLE);
@@ -127,7 +130,10 @@ public class Widget extends AppWidgetProvider {
             v.setInt(PLACAS[i], "setBackgroundColor", conPlaca ? color(fondo, "#5b6675") : Color.TRANSPARENT);
             v.setTextColor(PLACAS[i], conPlaca ? color(letra, "#ffffff") : c.getResources().getColor(R.color.azul));
             v.setTextViewText(NOMBRES[i], r.optString("n"));
-            v.setTextViewText(ESTADOS[i], e);
+            v.setTextViewText(ESTADOS[i], !grande ? e : e.startsWith("En vivo ") ? "En vivo\n" + e.substring(8) : e.matches("\\D.*") ? e.replaceFirst(" ", "\n") : e);
+            v.setInt(NOMBRES[i], "setMaxLines", grande ? 2 : 1);
+            v.setInt(ESTADOS[i], "setMaxLines", grande ? 2 : 1);
+            v.setContentDescription(FILAS[i], (conPlaca ? placa + ", " : "") + r.optString("n") + (e.isEmpty() ? "" : ", " + e));
             v.setTextColor(ESTADOS[i], c.getResources().getColor(tono));
             v.setOnClickPendingIntent(FILAS[i], Vigia.abrir(c, r.has("tipo") ? "fav/" + id : "ruta/" + id));
         }
