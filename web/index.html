@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="app.css"></head>
 <body>
 <div id="mapa" aria-label="Mapa de buses"></div>
+<div id="versionMapa" class="version"></div>
 <header>
   <button id="elegir" class="ruta-actual"><span id="placaRuta" class="placa">?</span><span id="nombreRuta">Elige una ruta</span><span class="cambiar">Cambiar</span></button>
   <button id="estado" class="estado cargando" aria-live="polite"><i></i><span id="textoEstado">Cargando…</span></button>
@@ -13,7 +14,7 @@
 <section id="lista" class="panel" hidden>
   <div class="cab"><input id="buscar" type="search" placeholder="Busca tu ruta: B13, F19, Suba…" autocomplete="off" aria-label="Buscar ruta"><button id="cerrarLista">Cerrar</button></div>
   <div id="filtros" role="group" aria-label="Tipo de ruta"><button data-g="todas">Todas</button><button data-g="tm">TransMilenio</button><button data-g="sitp">SITP</button><button data-g="alim">Alimentadores</button></div>
-  <p id="cuantas"></p>
+  <p class="linea"><span id="cuantas"></span><span class="version"></span></p>
   <ul id="resultados"></ul>
 </section>
 <section id="datos" class="panel" hidden>

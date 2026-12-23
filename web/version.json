@@ -1,12 +1,12 @@
 {
- "version": "0.3",
- "numero": 3,
+ "version": "0.4",
+ "numero": 4,
  "nativo": 2,
  "archivos": {
-  "app.css": "5ee229d9a1eac9cd1bb0204ac4b090135d74538add25ef5a7048db18836b7c5d",
-  "app.js": "48ad6c4e62aa05c648b432da674f93bb6483c5d98cc2ee78c99d5aa82950d81b",
+  "app.css": "ece5e7ccc190095d0d578400df998d5b16df951ae31a22f8b338870931337ac4",
+  "app.js": "aecc08b21b6ba7ece6c79ed879f56ddb5951b2934b072fcf379beaee776c7c98",
   "feed.js": "cd1fa6e091e375d41301cf2cfba88af0413bc3406ccf5bf6314fcf28fef11990",
-  "index.html": "39be264ac568a7eb11b5f95b3d627337c98187ac266506d0637bcc530eb16edf",
+  "index.html": "2fc3d0878ab03d33d577f9c9e69af0ace965e6ba6aae810a5cd39930c04b85a6",
   "leaflet-LICENSE.txt": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb",
   "leaflet.css": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6",
   "leaflet.js": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a",

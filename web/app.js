@@ -164,6 +164,6 @@ fetch('rutas.json').then(r => r.json()).then(d => {
   const ult = leer('ruta', null);
   if (porId[ult]) elegir(ult); else abrirLista();
   consultar();
-  fetch('version.json').then(r => r.json()).then(v => { version = v.version; mapa.attributionControl.setPrefix(`Versión ${version}`); });
+  fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; });
   fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; }).catch(() => {}).then(buscarVersion);
 });
