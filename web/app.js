@@ -84,7 +84,12 @@ function revisarTitileo() {
   for (const m of marcas.values()) if (m.bus.viaje && c.contains(m.getLatLng())) { hayTitilando = true; break; }
   titilar(mapa.getPane('simulados'), hayTitilando); estado();
 }
-const alDia = () => feed && ahora() - feed.hora <= FEED_VIEJO;
+/** Hay posiciones en vivo de ahora. TransMilenio a veces publica un archivo recién hecho pero sin ningún bus: ese no cuenta. */
+const alDia = () => !!feed && ahora() - feed.hora <= FEED_VIEJO && feed.buses.some(reciente);
+/** Hora de la última posición real recibida; se recuerda al cerrar la app. 0 si no hay o ya es de otra jornada. */
+let ultimaPosicion = leer('ultimaPosicion', 0);
+function anotarPosicion() { const h = Math.max(0, ...feed.buses.filter(b => ubicado(b) && b.hora <= feed.hora + 60).map(b => b.hora)); if (h > ultimaPosicion) guardar('ultimaPosicion', ultimaPosicion = h); }
+const posicionReal = () => ahora() - ultimaPosicion < 12 * 3600 ? ultimaPosicion : 0;
 let deHorario = [], claveHorario = '';
 /** Buses del horario para las rutas a la vista que no tienen ninguno en vivo, ni con ese código ni con otro de la misma ruta. Se recalculan cada minuto o si cambia lo que se ve. */
 function simulados() {
@@ -166,8 +171,8 @@ mapa.on('zoomstart', () => $('mapa').classList.add('acercando')); mapa.on('zoome
 const vistos = {};
 function semaforo(b, clave, dato, bien, mal, texto = '') {
   const edad = dato ? ahora() - dato : 0, tono = dato ? Math.round(140 * (1 - Math.min(1, Math.max(0, (edad - bien) / (mal - bien))))) : 0;
-  const cuando = dato ? `Última actualización: ${hora(dato)}` : error ? 'Sin conexión con TransMilenio' : 'Cargando…', abierto = vistos[clave] > ahora();
-  b.className = 'estado semaforo'; b.style.setProperty('--tono', dato || error ? `hsl(${tono} 75% 38%)` : '#8a94a3');
+  const vacio = clave === 'buses' && !dato && !!feed && !error, cuando = dato ? `Última actualización: ${hora(dato)}` : vacio ? 'Sin posiciones en vivo' : error ? 'Sin conexión con TransMilenio' : 'Cargando…', abierto = vistos[clave] > ahora();
+  b.className = 'estado semaforo'; b.style.setProperty('--tono', dato || error || vacio ? `hsl(${tono} 75% 38%)` : '#8a94a3');
   if (b.getAttribute('aria-label') !== cuando + (texto && '. ' + texto)) b.setAttribute('aria-label', cuando + (texto && '. ' + texto));
   const t = abierto ? (clave === 'buses' && hayTitilando ? 'Los que titilan son simulados. ' : '') + cuando : texto; b.classList.toggle('solo', !t);
   if (!b.firstChild) b.append(nodo('i'), nodo('span')); if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
@@ -178,7 +183,7 @@ function semaforo(b, clave, dato, bien, mal, texto = '') {
 function estado() {
   const rs = rutasVisibles(), n = alDia() ? [...rs].reduce((t, id) => t + deRuta(id).length, 0) : 0;
   $('estado').hidden = modo === 'mapa' && Mapa.sinBuses();
-  semaforo($('estado'), 'buses', feed && feed.hora, 60, 480, modo === 'mapa' || !rs.size || !alDia() ? '' : n ? `${n === 1 ? '1 bus' : `${n} buses`} en vivo` : 'Ningún bus en vivo');
+  semaforo($('estado'), 'buses', feed || error ? posicionReal() : 0, 60, 480, modo === 'mapa' || !rs.size || !alDia() ? '' : n ? `${n === 1 ? '1 bus' : `${n} buses`} en vivo` : 'Ningún bus en vivo');
   titilar($('estado').firstChild, hayTitilando && !$('estado').hidden);
   $('datos').hidden ? titilar($('muestraSimulado').firstChild, false) : detalle(); // fuera de la vista no gasta
 }
@@ -189,7 +194,7 @@ function detalle() {
   if (feed) {
     const rec = feed.buses.filter(reciente), con = feed.buses.filter(b => b.ruta), ok = con.filter(b => porId[b.ruta]);
     const sin = {}; for (const b of rec) if (!porId[b.ruta]) sin[b.ruta || 'sin ruta'] = (sin[b.ruta || 'sin ruta'] || 0) + 1;
-    f.push(['Hora de los datos', `${hora(feed.hora)} (${hace(ahora() - feed.hora)})`], ['Buses en el archivo', feed.buses.length],
+    f.push(['Hora de los datos', `${hora(feed.hora)} (${hace(ahora() - feed.hora)})`], ['Última posición real', posicionReal() ? hora(ultimaPosicion) : 'Ninguna'], ['Tamaño del archivo', `${feed.bytes.toLocaleString('es-CO')} bytes, ${feed.entidades} registros`], ['Buses en el archivo', feed.buses.length],
       ['Con posición de los últimos 5 min', rec.length], ['Sin posición reciente (ocultos)', feed.buses.length - rec.length],
       ['Buses con ruta conocida', con.length ? `${ok.length} de ${con.length} (${Math.floor(ok.length / con.length * 100)}\u00a0%)` : '0'],
       ['Buses sin cruzar', Object.entries(sin).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k} (${n})`).join(', ') || 'Ninguno'],
@@ -220,7 +225,7 @@ function mostrarMas(n = cuentas) {
   $('resultados').append(...encontradas.slice(mostradas, mostradas += 60).map(r => {
     const li = nodo('li'), ir = nodo('button', 'ir'), p = nodo('span', 'placa', letrero(r)), t = nodo('span', 'txt', nombre(r));
     Colores.pintar(p, r);
-    t.append(nodo('small', '', TIPO[r[3]] + (feed ? ` · ${n[r[0]] || 0} ${n[r[0]] === 1 ? 'bus' : 'buses'} ahora` : '')));
+    t.append(nodo('small', '', TIPO[r[3]] + (alDia() ? ` · ${n[r[0]] || 0} ${n[r[0]] === 1 ? 'bus' : 'buses'} ahora` : '')));
     ir.append(p, t); ir.onclick = () => { $('lista').hidden = true; elegir(r[0]); };
     const f = nodo('button', 'fav', favs.has(r[0]) ? '★' : '☆'); f.setAttribute('aria-label', `Favorita ${r[1]} ${nombre(r)}`); f.setAttribute('aria-pressed', favs.has(r[0]));
     f.onclick = () => { favs.has(r[0]) ? favs.delete(r[0]) : favs.add(r[0]); guardar('favoritas', [...favs]); Avisos.seguir(); const on = favs.has(r[0]); f.textContent = on ? '★' : '☆'; f.setAttribute('aria-pressed', on); };
@@ -252,7 +257,7 @@ async function consultar() {
     const r = await fetch('vivo/positions.pb', { cache: 'no-store', signal: corte.signal });
     if (!r.ok) throw Error(r.status === 599 ? 'no hay internet o TransMilenio no responde' : `TransMilenio respondió error ${r.status}`);
     const primera = !feed;
-    feed = leerFeed(await r.arrayBuffer()); error = ''; Mapa.lectura(feed);
+    feed = leerFeed(await r.arrayBuffer()); error = ''; anotarPosicion(); Mapa.lectura(feed);
     if (primera && !$('lista').hidden) listar();
   } catch (e) { error = e.name === 'AbortError' ? 'TransMilenio tardó demasiado' : e.message; }
   clearTimeout(reloj); pidiendo = false; pintar();

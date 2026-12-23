@@ -4,7 +4,7 @@ const Avisos = (() => {
   const EFECTO = { 1: 'Sin servicio', 2: 'Servicio reducido', 3: 'Demoras', 4: 'Desvío', 5: 'Servicio adicional', 6: 'Servicio modificado', 9: 'Parada trasladada', 11: 'Accesibilidad' };
   const CAUSA = { 3: 'falla técnica', 4: 'paro', 5: 'manifestación', 6: 'accidente', 7: 'festivo', 8: 'clima', 9: 'mantenimiento', 10: 'obras', 11: 'operativo de policía', 12: 'emergencia médica' };
   const CADA_AVISOS = 300;
-  let lista = [], horaDatos = 0, falla = '', ultimo = 0, pidiendo = false, sitio = null, ids = [0, 0];
+  let lista = [], horaDatos = 0, horaArchivo = 0, falla = '', ultimo = 0, pidiendo = false, sitio = null, ids = [0, 0];
   const limpio = s => (new DOMParser().parseFromString(s.replace(/<(br|\/p|\/li)[^>]*>/gi, '\n'), 'text/html').body.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
   const vigente = v => !v.periodos.length || v.periodos.some(p => (!p.desde || p.desde <= ahora()) && (!p.hasta || p.hasta > ahora()));
   const futuro = v => !vigente(v) && v.periodos.some(p => p.desde > ahora());
@@ -28,7 +28,8 @@ const Avisos = (() => {
     try {
       const r = await fetch('vivo/alerts.pb', { cache: 'no-store' });
       if (!r.ok) throw Error(r.status === 599 ? 'no hay internet o TransMilenio no responde' : `TransMilenio respondió error ${r.status}`);
-      const f = leerAvisos(await r.arrayBuffer()); lista = juntar(f.avisos); horaDatos = f.hora; falla = '';
+      const f = leerAvisos(await r.arrayBuffer()); horaArchivo = f.hora; falla = '';
+      if (f.avisos.length) { lista = juntar(f.avisos); horaDatos = f.hora; } // un archivo vacío no borra los avisos que ya se tenían
       const rs = new Set(lista.flatMap(v => v.rutas)); ids = [[...rs].filter(x => porId[x]).length, rs.size];
     } catch (e) { falla = e.message; }
     pidiendo = false;
@@ -63,10 +64,10 @@ const Avisos = (() => {
   function pantalla() {
     const n = [], grupo = (t, v) => { if (v.length) n.push(nodo('p', 'grupo', t), ...v.map(x => tarjeta(x, true))); };
     if (horaDatos) n.push(semaforo(nodo('button'), 'avisos', horaDatos, 3600, 21600));
-    else n.push(nodo('p', 'aviso', falla ? 'No se pudieron cargar los avisos.' : 'Buscando avisos…'));
+    else n.push(nodo('p', 'aviso', falla ? 'No se pudieron cargar los avisos.' : horaArchivo ? 'No hay avisos por ahora.' : 'Buscando avisos…'));
     const hoy = lista.filter(vigente), otras = hoy.filter(v => !mia(v));
     grupo('En tus favoritos', hoy.filter(mia)); grupo(hoy.length > otras.length ? 'Los demás' : 'Ahora', otras); grupo('Próximos', lista.filter(futuro));
-    if (horaDatos && !lista.length) n.push(nodo('p', 'aviso', 'TransMilenio no tiene avisos publicados en este momento.'));
+    if (horaDatos && !lista.length) n.push(nodo('p', 'aviso', 'No hay avisos por ahora.'));
     el('listaAvisos').replaceChildren(...n);
   }
   // Avisos en el celular y widget: la parte Android revisa sola, con las rutas marcadas con estrella.
@@ -101,7 +102,7 @@ const Avisos = (() => {
     nodosDeRuta: r => nodos(deRuta(r)), deParada: p => nodos(deParadas(p)),
     enRuta,
     cadaTanto() { if (!ultimo || ahora() - ultimo > (falla ? 60 : CADA_AVISOS)) consultar(); },
-    resumen: () => [['Avisos de TransMilenio', falla || (horaDatos ? `${lista.length} (${hora(horaDatos)})` : '…')], ...(ids[1] ? [['Rutas de los avisos reconocidas', `${ids[0]} de ${ids[1]}`]] : [])],
+    resumen: () => [['Avisos de TransMilenio', falla || (horaDatos ? `${lista.length} (${hora(horaDatos)})` : horaArchivo ? `0 (${hora(horaArchivo)})` : '…')], ...(ids[1] ? [['Rutas de los avisos reconocidas', `${ids[0]} de ${ids[1]}`]] : [])],
     iniciar() { el('refrescarAvisos').onclick = consultar; consultar(); }
   };
 })();

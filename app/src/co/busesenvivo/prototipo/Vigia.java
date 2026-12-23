@@ -87,6 +87,8 @@ public class Vigia extends JobService {
 
     static void aplicar(Context c, byte[] datos) throws IOException {
         Alertas a = Alertas.leer(datos);
+        // Un archivo sin ningún aviso (pasa de madrugada) no borra lo ya visto: si no, al volver se notificaría todo otra vez.
+        if (a.avisos.isEmpty()) { guardado(c).edit().putLong("revisado", System.currentTimeMillis() / 1000).putInt("bytes", datos.length).putBoolean("falla", false).apply(); return; }
         long ahora = System.currentTimeMillis() / 1000;
         SharedPreferences g = guardado(c);
         JSONArray rutas = rutas(c);

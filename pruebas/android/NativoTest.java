@@ -26,7 +26,7 @@ public class NativoTest {
     Vigia.aplicar(c, feed(viejo, nuevo, ajeno, luego)); assertEquals(1, cuantas());
     Notification x = Shadows.shadowOf(n).getAllNotifications().get(0); assertEquals("F19: Sin servicio", x.extras.getString("android.title")); assertEquals("Sin servicio en F19", x.extras.getString("android.text"));
     Vigia.aplicar(c, feed(viejo, nuevo, ajeno, luego)); assertEquals("no se repite", 1, cuantas());
-    Vigia.aplicar(c, feed(nuevo, aviso(ya() - 5, 4, "Mañana cambia", "", "2"))); assertEquals("avisa cuando empieza", 2, cuantas());
+    Vigia.aplicar(c, feed(nuevo, aviso(ya() - 5, 4, "Mañana cambia", "", "2"))); assertEquals("avisa cuando empieza", 2, cuantas()); Vigia.aplicar(c, feed()); Vigia.aplicar(c, feed(nuevo)); assertEquals("un archivo vacío no hace repetir", 2, cuantas());
     assertEquals("Varios avisos", new org.json.JSONObject(estados(feed(viejo, aviso(0, 3, "Demoras", "", "1")))).getString("1"));
     int k = cuantas(); Vigia.seguir(c, pedido(false)); Vigia.aplicar(c, feed(aviso(0, 3, "Nuevo", "", "1"))); assertEquals(k, cuantas());
     assertNull("sin avisos ni widget no gasta datos", ((JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE)).getPendingJob(1));

@@ -19,10 +19,11 @@ function lectorPb(buffer) {
 
 function leerFeed(buffer) {
   const { campos, s, fin } = lectorPb(buffer);
-  const feed = { hora: 0, buses: [] };
+  const feed = { hora: 0, buses: [], bytes: fin, entidades: 0 };
   campos(0, fin, (n, a, z) => {
     if (n === 1) campos(a, z, (n, x) => { if (n === 3) feed.hora = x; });
     if (n === 2) {
+      feed.entidades++;
       const bus = { id: '', ruta: '', placa: '', lat: NaN, lon: NaN, hora: 0 }; let hay = false;
       campos(a, z, (n, a, z) => {
         if (n === 1) bus.id = s(a, z);

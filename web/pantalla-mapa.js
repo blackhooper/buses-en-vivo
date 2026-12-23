@@ -174,7 +174,7 @@ const Mapa = (() => {
 
   function ficha() {
     const { estacion, parada } = abierta, esEst = estacion >= 0, p = esEst ? base.estaciones[estacion] : base.paradas[parada];
-    const { fecha, t } = ahoraT(), filas = plan.servicios(esEst ? plan.estacion(estacion) : [parada], fecha, t), viejo = !feed || ahora() - feed.hora > FEED_VIEJO;
+    const { fecha, t } = ahoraT(), filas = plan.servicios(esEst ? plan.estacion(estacion) : [parada], fecha, t), viejo = !alDia();
     const porRuta = {}; if (!viejo) for (const b of feed.buses) if (reciente(b)) (porRuta[b.ruta] = porRuta[b.ruta] || []).push(b);
     for (const f of filas) {
       f.r = base.rutas[f.ruta]; const buses = porRuta[f.r[0]] || [], vistos = new Set(); f.vivos = [];
