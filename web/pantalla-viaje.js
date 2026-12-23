@@ -303,8 +303,8 @@ const Viaje = (() => {
     });
     const ult = o.buses[o.buses.length - 1], u = o.aPie[o.buses.length];
     if (u >= 3) { punto('pie', camina(u)); aPie(S(ult.baja), destino); }
-    const pagos = 1 + o.buses.filter((b, k) => k && !mismaEstacion(o.buses[k - 1].baja, b.sube)).length;
-    punto('meta', renglon(nodo('b', '', `Llegas a ${corto(puntos.hasta)}`), reloj(o.llega)), nodo('small', '', Mas.pasaje(o.buses.length, pagos, ult.sale - o.buses[0].sale)));
+    const validan = o.buses.filter((b, k) => !k || !mismaEstacion(o.buses[k - 1].baja, b.sube)), pagos = validan.length, cobrado = validan.filter(esTM).length > 1 ? 'vuelves a entrar a TransMilenio' : pagos > 3 ? 'solo hay dos transbordos gratis' : '';
+    punto('meta', renglon(nodo('b', '', `Llegas a ${corto(puntos.hasta)}`), reloj(o.llega)), nodo('small', '', Mas.pasaje(o.buses.length, pagos, ult.sale - o.buses[0].sale, cobrado)));
     const nodos = [cab, clase(o), barra(o), ...(fin ? [fin] : []), ...acompanar(o), ...Avisos.nodos([...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))]), linea_];
     for (const k of ['desde', 'hasta']) marca(puntos[k], k);
     h.replaceChildren(...nodos); abrirHoja(); mapa.fitBounds(todo, margen()); pintar();

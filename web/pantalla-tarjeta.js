@@ -36,11 +36,40 @@ const Tarjeta = (() => {
     const r = o.error ? { error: o.error } : TuLlave.leer(o.respuestas || []);
     if (r.error) { falla = { texto: ERRORES[r.error] || 'No pude leer la tarjeta.', codigo: r.codigo }; return pintar(); } // sigue esperando otro intento
     parar(); paso = 'leida'; falla = null; ver = 4;
-    datos = { ...r, leido: Date.now() }; recordar({ numero: r.numero, saldo: r.saldo, leido: datos.leido }); pintar();
+    datos = { ...r, leido: Date.now() }; guardar('ultimaLectura', { leido: Viaje.bogota().slice(0, 19), registros: (o.respuestas || []).slice(4) }); // sin el número de la tarjeta
+ recordar({ numero: r.numero, saldo: r.saldo, leido: datos.leido }); pintar();
   }
+  async function alPortapapeles(t) { try { return (await Nativo.pedir('copiar', { t })).bien; } catch (e) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } } }
+
+  // Transbordo. La tarjeta dice cuándo y cuánto se pagó, pero no en qué servicio: eso se pregunta con un toque.
+  const sinDoble = s => s.replace(/m\.\./g, 'm.'), horaDe = t => new Date(t).toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' });
+  const quedan = v => { const m = Math.floor((v - Date.now()) / 60000); return m < 1 ? 'menos de 1 min' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
+  function pregunta(texto, lista, al) { const d = nodo('div', 'pregunta-corta'), b = nodo('div', 'botones'); for (const [t, v] of lista) b.append(boton(t, () => al(v), '')); d.append(nodo('p', '', texto), b); return d; }
+  function bloqueTransbordo() {
+    const { ventana, maximo } = Mas.transbordos(), x = Transbordo.buscar(datos.movimientos, Date.now(), ventana, maximo), n = [nodo('h3', '', 'Transbordo')], clave = datos.numero || 'sin';
+    const caja = (c, fuerte, texto) => { const d = nodo('div', `transbordo-tarjeta ${c}`); d.append(nodo('b', 'fuerte', fuerte), nodo('div', '', sinDoble(texto))); return d; };
+    if (x.estado === 'nada') return [];
+    if (x.estado === 'hora') return [...n, caja('', 'No sé cuánto te queda', `El último pago aparece a las ${horaDe(x.paga)}, después de la hora de tu celular. Revisa que la hora del celular esté bien.`)];
+    if (x.estado === 'vencido') return [...n, caja('', 'No te queda transbordo', Date.now() - x.vence < 6 * 36e5 ? `El de tu último pago venció a las ${horaDe(x.vence)}. El próximo viaje se cobra.` : 'El próximo viaje se cobra.')];
+    if (x.estado === 'usados') return [...n, caja('', 'Ya usaste los dos transbordos', `Pagaste a las ${horaDe(x.paga)}. El próximo viaje se cobra.`)];
+    const personales = leer('personalizadas', null) || {}, si = Transbordo.personalizada(datos.movimientos) || personales[clave];
+    if (si === undefined) return [...n, pregunta('¿Tu tarjeta está personalizada, a tu nombre?', [['Sí', true], ['No', false]], v => { guardar('personalizadas', { ...personales, [clave]: v }); pintar(); })];
+    if (!si) return [...n, caja('', 'Cada viaje se cobra', 'Los transbordos gratis son solo para tarjetas personalizadas.'), boton('Ya la personalicé', () => { guardar('personalizadas', { ...personales, [clave]: true }); pintar(); }, 'fila')];
+    if (x.estado === 'dudoso') return [...n, caja('', 'No es seguro que tengas transbordo', `Pagaste dos pasajes completos en poco tiempo, a las ${horaDe(x.antes)} y a las ${horaDe(x.paga)}. El próximo viaje se puede cobrar.`)];
+    const g = leer('transbordo', null) || {}, usos = g.numero === clave && g.paga === x.paga ? [...g.usos] : [];
+    if (usos.length < x.usados + 1 && usos.length && usos[usos.length - 1] === 'tm') usos.push('sitp'); // desde TransMilenio solo es gratis hacia el SITP
+    const anotar = u => { guardar('transbordo', { numero: clave, paga: x.paga, vence: x.vence, usos: u }); pintar(); };
+    if (usos.length <= x.usados) return [...n, pregunta(usos.length ? 'Después hiciste un transbordo. ¿A qué te subiste?' : `¿Dónde pagaste a las ${horaDe(x.paga)}?`, [['TransMilenio', 'tm'], ['SITP', 'sitp']], v => anotar([...usos, v]))];
+    const gr = Transbordo.gratis(usos), t = nodo('span', 'cuenta', quedan(x.vence)), fuerte = nodo('b', 'fuerte', 'Te quedan '), linea = (c, a, b) => { const d = nodo('div', c); d.append(nodo('b', '', a), ' ' + b); return d; }; fuerte.append(t);
+    const d = nodo('div', 'transbordo-tarjeta si');
+    d.append(fuerte, linea('', 'Gratis:', gr.tm ? 'subir a otra ruta del SITP o entrar a TransMilenio.' : 'subir a un SITP.'), linea('', 'Se cobra:', gr.tm ? 'la misma ruta, o subir en el mismo paradero.' : usos[usos.length - 1] === 'sitp' ? 'entrar otra vez a TransMilenio, la misma ruta, o subir en el mismo paradero.' : 'entrar otra vez a TransMilenio.'), nodo('small', '', sinDoble(`Vence a las ${horaDe(x.vence)}.${x.usados ? ' Es el último de este pago.' : ' Son máximo dos por pago, contando los que ya hiciste.'}`)));
+    return [...n, d, boton('Cambiar dónde pagué', () => anotar([]), 'fila')];
+  }
+  /** "Transbordo hasta las 3:05 p. m.", si ya se sabe que hay uno. */
+  const transbordoHasta = () => { const g = leer('transbordo', null); return g && g.usos.length && g.vence > Date.now() ? ` · transbordo hasta las ${horaDe(g.vence)}` : ''; };
+  setInterval(() => { if (document.hidden || paso !== 'leida' || !datos || el('tarjeta').hidden) return; const c = el('contenidoTarjeta').querySelector('.cuenta'); if (!c) return; const g = leer('transbordo', null); if (!g || g.vence <= Date.now()) pintar(); else if (c.textContent !== quedan(g.vence)) c.textContent = quedan(g.vence); }, 1000);
   async function copiar(n) {
-    let bien = false;
-    try { bien = (await Nativo.pedir('copiar', { t: n })).bien; } catch (e) { try { await navigator.clipboard.writeText(n); bien = true; } catch (e) { } }
+    const bien = await alPortapapeles(n);
     aviso = bien ? 'Número copiado. En Nequi, mantén el dedo sobre la casilla y toca Pegar.' : 'No pude copiarlo. Escríbelo como aparece arriba.'; pintar();
   }
   function bloqueNumero(n) {
@@ -78,7 +107,7 @@ const Tarjeta = (() => {
       const v = Math.floor(datos.saldo / p.valor);
       n.push(nodo('p', '', datos.saldo < 0 ? 'La tarjeta quedó debiendo. Se descuenta en la próxima recarga.' : v ? `Te alcanza para ${v} ${v === 1 ? 'pasaje' : 'pasajes'} de ${pesos(p.valor)}${p.vieja ? ` (tarifa de ${p.ano}, puede haber cambiado)` : ''}.` : `No alcanza para un pasaje de ${pesos(p.valor)}${p.vieja ? ` (tarifa de ${p.ano}, puede haber cambiado)` : ''}.`),
         nodo('p', 'aviso', 'Es lo que dice la tarjeta en este momento. Una recarga que no hayas activado todavía no aparece.'));
-      n.push(...bloqueNumero(datos.numero || leer('numeroTarjeta', '')));
+      n.push(...bloqueTransbordo(), ...bloqueNumero(datos.numero || leer('numeroTarjeta', '')));
       if (datos.movimientos.length) {
         n.push(nodo('h3', '', 'Últimos movimientos'));
         for (const m of datos.movimientos.slice(0, ver)) { const d = nodo('div', 'paso servicio'), t = nodo('span', 'txt', m.tipo), c = nodo('span', 'cuando', (m.suma ? '+' : '') + pesos(m.valor)); t.append(nodo('small', '', m.fecha ? cuando(m.fecha) : 'Sin fecha')); c.append(nodo('small', '', `quedó en ${pesos(m.queda)}`)); d.append(t, c); n.push(d); }
@@ -94,7 +123,7 @@ const Tarjeta = (() => {
       const g = guardadas();
       if (g.length) { n.push(nodo('h3', '', 'Última lectura')); for (const t of g) { const d = nodo('button', 'paso servicio'), x = nodo('span', 'txt', t.numero ? `Tarjeta terminada en ${t.numero.slice(-4)}` : 'Tarjeta'); x.append(nodo('small', '', `Leída el ${cuando(new Date(t.leido - 5 * 36e5).toISOString().slice(0, 16))} · puede haber cambiado`)); d.onclick = () => { mostrada = t.numero; aviso = ''; pintar(); }; d.append(x, nodo('span', 'cuando', pesos(t.saldo))); n.push(d); } }
       n.push(...bloqueNumero(mostrada || (g[0] || {}).numero || leer('numeroTarjeta', '')));
-      if (g.length || leer('numeroTarjeta', '')) n.push(boton('Borrar los datos guardados de tarjetas', () => { guardar('tarjetas', []); guardar('numeroTarjeta', ''); datos = null; mostrada = ''; aviso = ''; pintar(); }, 'fila'));
+      if (g.length || leer('numeroTarjeta', '')) n.push(boton('Borrar los datos guardados de tarjetas', () => { guardar('tarjetas', []); guardar('numeroTarjeta', ''); for (const k of ['transbordo', 'personalizadas', 'ultimaLectura']) guardar(k, null); datos = null; mostrada = ''; aviso = ''; pintar(); }, 'fila'));
     }
     el('contenidoTarjeta').replaceChildren(...n); el('tarjeta').scrollTop = y;
     const i = el('contenidoTarjeta').querySelector('input'); if (i && typeof escrito === 'string') i.value = escrito;
@@ -104,5 +133,5 @@ const Tarjeta = (() => {
   function cerrar() { if (el('tarjeta').hidden) return false; parar(); datos = null; el('tarjeta').hidden = true; Inicio.pintar(); return true; }
   Nativo.al('tarjeta', llego);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (paso === 'esperando') paso = 'inicio'; } else if (!el('tarjeta').hidden) Nativo.revisar().then(() => pintar()); });
-  return { abrir, cerrar, ultimo: () => { const t = guardadas()[0]; return t && `Último saldo: ${pesos(t.saldo)}`; } };
+  return { abrir, cerrar, alPortapapeles, ultimo: () => { const t = guardadas()[0]; return t && `Último saldo: ${pesos(t.saldo)}${transbordoHasta()}`; } };
 })();

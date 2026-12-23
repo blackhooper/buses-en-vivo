@@ -1,6 +1,6 @@
 {
  "revisado": "2026-12-22",
- "tarifa": { "pasaje": 3550, "desde": "2026-01-14", "ventana": 125, "pase": 160000, "viajesPase": 65, "maximoDia": 6,
+ "tarifa": { "pasaje": 3550, "desde": "2026-01-14", "ventana": 125, "transbordos": 2, "reglasTransbordo": { "revisado": "2026-12-23", "fuentes": ["https://www.transmilenio.gov.co/viaje-en-transmi/medios-de-pago/tarifas-del-sistema-transmilenio", "https://www.tullaveplus.gov.co/conoce-tullave/beneficios"] }, "pase": 160000, "viajesPase": 65, "maximoDia": 6,
   "fuente": "https://bogota.gov.co/mi-ciudad/movilidad/tarifa-transmilenio-transmicable-y-transmizonal-2026-bogota" },
  "recarga": { "url": "https://recargasweb.tullaveplus.gov.co/", "puntos": "https://redrecarga.tullaveplus.gov.co/recarga", "minimo": 9000, "cargo": 200, "espera": 30,
   "fuente": "https://bogota.gov.co/mi-ciudad/movilidad/2026-12/operan-nuevamente-recargas-tullave-transmilenio-bogota-18-de-diciembre" },

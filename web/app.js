@@ -215,6 +215,7 @@ function detalle() {
       ['Buses sin cruzar', Object.entries(sin).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k} (${n})`).join(', ') || 'Ninguno'],
       ['Rutas con buses ahora', new Set(rec.map(b => b.ruta).filter(r => porId[r])).size]);
   }
+  $('copiarLectura').hidden = !leer('ultimaLectura', null);
   f.push(...Avisos.resumen());
   $('detalle').replaceChildren(...f.map(([a, b]) => { const d = nodo('div'); d.append(nodo('dt', '', a), nodo('dd', '', b)); return d; }));
 }
@@ -303,6 +304,7 @@ $('nueva').onclick = () => location.reload();
 addEventListener('pointerdown', () => { tocada = true; }, true);
 for (const id of ['muestraVivo', 'muestraSimulado', 'muestraHorario']) $(id).append(dibujoBus('#e51a23', 32));
 
+$('copiarLectura').onclick = async () => { const b = $('copiarLectura').lastChild, bien = await Tarjeta.alPortapapeles(JSON.stringify(leer('ultimaLectura', null))); b.textContent = bien ? 'Copiada' : 'No pude copiarla'; };
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
 $('actualizar').onclick = () => { consultar(); buscarVersion(); };
 // La tecla Atrás de Android llama a esto; devuelve true si cerró algo.

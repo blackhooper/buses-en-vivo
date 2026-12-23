@@ -138,3 +138,4 @@ li.grupo{padding-top:10px;border:0}
 .panel:not([hidden]){animation:entra .2s cubic-bezier(.2,.8,.3,1)}#inicio{animation:vuelve .2s}@keyframes entra{from{transform:translateX(40px);opacity:0}}@keyframes vuelve{from{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.pliegue,.abierto>.pliegue,.dentro,.abierto>.pliegue .dentro,.flecha,.interruptor i,.interruptor i::before{transition:none}.panel:not([hidden]),#inicio{animation:none}}
 #planear:has(.abierto)~#estado{display:none}
+.transbordo-tarjeta{margin:8px 0;padding:12px 14px;border-radius:14px;background:var(--lienzo)}.transbordo-tarjeta.si{background:var(--exito)}.transbordo-tarjeta .fuerte{display:block;margin-bottom:4px;font-size:20px}.transbordo-tarjeta small{display:block;margin-top:6px;color:var(--gris);font-size:14px}.transbordo-tarjeta div{margin:3px 0}
