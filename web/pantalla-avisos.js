@@ -74,14 +74,17 @@ const Avisos = (() => {
   let nota = '';
   function seguir() {
     if (!Nativo.estado) return;
-    const rs = [...favs].map(id => porId[id]).filter(Boolean).sort((a, b) => a[3] - b[3] || a[1].localeCompare(b[1], 'es', { numeric: true })).slice(0, 20).map(r => { const c = Colores.de(r); return { id: r[0], l: letrero(r), c, t: Colores.tinta(c), n: nombre(r).slice(0, 60) }; });
+    const rs = (Nativo.estado.nativo >= 7 ? favoritas() : [...favs].map(id => porId[id]).filter(Boolean)).sort((a, b) => a[3] - b[3] || a[1].localeCompare(b[1], 'es', { numeric: true })).slice(0, 20).map(r => { const c = Colores.de(r); return { id: r[0], ids: hermanas(r[0]), l: letrero(r), c, t: Colores.tinta(c), n: nombre(r).slice(0, 60) }; });
     Nativo.pedir('seguir', { d: JSON.stringify({ avisos: leer('avisarme', false), cada: 30, wifi: leer('soloWifi', false), rutas: rs }) }).catch(() => {});
   }
+  /** Pide permiso para notificar por otra cosa que no son los avisos de los buses favoritos: al(si). */
+  let otro = null;
+  function permiso(al) { otro = al; Nativo.pedir('permiso/avisos').catch(() => { otro = null; al(false); }); }
   function encender(si) {
     if (!si) { guardar('avisarme', false); nota = ''; seguir(); return Inicio.avisos(); }
     Nativo.pedir('permiso/avisos').catch(() => {});
   }
-  Nativo.al('permisoAvisos', o => { guardar('avisarme', o.si); nota = o.si ? '' : 'Android no dio permiso para avisarte. Puedes darlo en los ajustes de la app.'; Nativo.revisar().then(() => { seguir(); Inicio.avisos(); }); });
+  Nativo.al('permisoAvisos', o => { if (otro) { const al = otro; otro = null; return al(o.si); } guardar('avisarme', o.si); nota = o.si ? '' : 'Android no dio permiso para avisarte. Puedes darlo en los ajustes de la app.'; Nativo.revisar().then(() => { seguir(); Inicio.avisos(); }); });
   function interruptor(texto, si, al) { const b = nodo('button', 'interruptor'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', si); b.append(nodo('span', '', texto), nodo('i')); b.onclick = () => al(!si); return b; }
   /** Avisos en el celular y con qué conexión revisar. */
   function interruptores() {
@@ -110,7 +113,7 @@ const Avisos = (() => {
   const nodos = v => v.slice(0, 3).map(x => tarjeta(x, false));
   function enRuta(r) { const n = deRuta(r).length, b = el('avisoRuta'), fin = Mapa.corteRuta(r); b.hidden = !n && !fin; b.textContent = [fin, n ? n === 1 ? '1 aviso en esta ruta' : `${n} avisos en esta ruta` : ''].filter(Boolean).join(' '); b.onclick = () => Mapa.fichaRuta(); }
   return {
-    pantalla, seguir, cortos, interruptores, deRuta, deParadas, nodos,
+    permiso, pantalla, seguir, cortos, interruptores, deRuta, deParadas, nodos,
     nodosDeRuta: r => nodos(deRuta(r)), deParada: p => nodos(deParadas(p)),
     enRuta,
     cadaTanto() { if (!ultimo || ahora() - ultimo > (falla ? 60 : CADA_AVISOS)) consultar(); },

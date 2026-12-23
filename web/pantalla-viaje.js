@@ -266,7 +266,7 @@ const Viaje = (() => {
       const espera = Math.min(...r.opciones.map(o => o.sale)) / 6 - r.t0 / 6;
       if (espera > 45 && !(cuando && cuando.llegar)) nodos.push(nodo('p', 'aviso', `No hay buses a esa hora. Esto es lo primero que sale.`));
     }
-    const cab = nodo('div', 'cabviaje'); cab.append(prefiere, Favoritos.estrella('viaje', { nombre: `${corto(puntos.desde)} a ${corto(puntos.hasta)}`, desde: puntos.desde, hasta: puntos.hasta }, undefined, ['Guardar ruta', 'Ruta guardada'])); nodos.unshift(filtros(), cab);
+    const cab = nodo('div', 'cabviaje'); cab.append(prefiere, Favoritos.estrella('viaje', { nombre: `${corto(puntos.desde)} a ${corto(puntos.hasta)}`, desde: puntos.desde, hasta: puntos.hasta }, () => { opciones(true); Salidas.enviar(); }, ['Guardar ruta', 'Ruta guardada'])); nodos.unshift(filtros(), cab, ...avisoSalida());
     const m = r.mejora; if (m) { const b = nodo('button', 'mejora', `Más rápido ${m.con}: `); b.append(nodo('b', '', minutos(m.dura))); b.onclick = () => ponerServicio('todos'); nodos.push(b); }
     if (r.pie) nodos.push(nodo('p', 'aviso', `A pie son unos ${minutos(r.pie)} (${(r.metrosPie / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} km).`));
     if (!r.opciones.length && servicio !== 'todos') { const b = nodo('button', 'fila', 'Buscar con todos los servicios'); b.onclick = () => { ponerServicio('todos'); }; nodos.push(nodo('p', 'aviso ojo', `No encontré un viaje solo en ${servicio === 'tm' ? 'TransMilenio' : 'SITP'} a esa hora.`), b); }
@@ -282,6 +282,11 @@ const Viaje = (() => {
     }
     h.replaceChildren(...nodos); if (refresco === true) { h.scrollTop = arriba; return; } abrirHoja();
     mapa.fitBounds([[puntos.desde.lat, puntos.desde.lon], [puntos.hasta.lat, puntos.hasta.lon]], margen()); pintar();
+  }
+  /** En una ruta guardada, el botón para que avise antes de salir. */
+  function avisoSalida() {
+    const v = Favoritos.lista('viaje').find(x => Favoritos.idCorto('viaje', x) === Favoritos.idCorto('viaje', puntos)); if (!v || !Salidas.puede(v)) return [];
+    const b = nodo('button', 'fila', Salidas.texto(v)); b.onclick = () => Salidas.abrir(v, () => modo === 'viaje' && !elegida && opciones(true)); return [b];
   }
   const margen = () => ({ paddingTopLeft: [30, document.querySelector('header').offsetHeight + 30], paddingBottomRight: [30, el('viaje').offsetHeight + 30], maxZoom: 16 });
 
@@ -355,7 +360,7 @@ const Viaje = (() => {
   }
 
   return {
-    poner, reloj, entre, minutos, bogota, codigo,
+    letreroDe, rutaDe, poner, reloj, entre, minutos, bogota, codigo,
     /** Elegir una estación o parada. */
     buscar(fn) { pedirPunto({ paradas: true, hint: 'Nombre o código de la parada', al: fn }); },
     /** Salir de aquí: falta decir a dónde. */

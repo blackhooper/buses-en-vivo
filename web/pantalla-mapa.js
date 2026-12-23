@@ -305,6 +305,7 @@ const Mapa = (() => {
     globo(i) { const d = nodo('div'), b = nodo('button', 'ver-parada', 'Ver próximos buses'); d.append(nodo('b', '', Viaje.sitio(i).lugar), b); b.onclick = () => { mapa.closePopup(); abrir({ parada: i }); }; return d; },
     /** Opciones de viaje con las horas de ahora. null si no hay datos en vivo recientes. */
     conEspera(opciones, prefiere, desdeEstacion) { if (!vivo || !alDia()) return null; const { fecha, t } = ahoraT(); return espera.ordenar(opciones, { buses: feed.buses.filter(reciente), fecha, t, ahora: ahora(), prefiere, desdeEstacion }); },
+    muestras: (...x) => vivo.muestras(...x),
     rango: u => vivo.rango(u),
     lectura(f) { if (vivo) vivo.anotar(f); Viaje.lectura(); Inicio.llegadas(); if (abierta && !abierta.ruta) ficha(); },
     iniciar(p, f) {

@@ -1,7 +1,7 @@
 // Inicio: a dónde vas, lo preferido, y lo demás en opciones que se abren ahí mismo. No dibuja el mapa y solo descarga posiciones si hay rutas guardadas.
 const Inicio = (() => {
   const el = id => document.getElementById(id);
-  const DIBUJO = { lugar: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', viaje: '<circle cx="6" cy="18" r="2.500"/><circle cx="18" cy="6" r="2.500"/><path d="M8.500 18H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6"/>', parada: '<path d="M6 3v18M6 4h12v8H6"/>' };
+  const DIBUJO = { lugar: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', viaje: '<circle cx="6" cy="18" r="2.500"/><circle cx="18" cy="6" r="2.500"/><path d="M8.500 18H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6"/>', parada: '<path d="M6 3v18M6 4h12v8H6"/>', campana: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>' };
   const icono = k => { const t = document.createElement('template'); t.innerHTML = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${DIBUJO[k]}</svg>`; return t.content.firstChild; };
 
   /** Abre o cierra un bloque. Tarjeta y Avisos no quedan abiertos a la vez. */

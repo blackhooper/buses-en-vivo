@@ -145,3 +145,4 @@ li.grupo{padding-top:10px;border:0}
 .marca{flex:none;display:inline-flex;min-width:62px}.marca .placa{font-size:15px}.marca .placa.calle i{padding:4px 6px}.marca.sitio{justify-content:center;color:var(--gris)}.atajo .marca{min-width:0}.atajo .marca .placa i{padding:3px 5px;font-size:10px}
 .con-marca{display:flex;align-items:center;gap:12px}.con-marca .txt{flex:1;min-width:0}.con-marca>svg{flex:none;width:62px;color:var(--azul)}.con-marca>.placa{flex:none}
 .atajo:not(:has(small:not(:empty))) .txt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}
+.campana{display:grid;place-items:center;color:var(--gris)!important}.campana.si{color:#fff!important}.campana.si svg{box-sizing:content-box;padding:7px;border-radius:50%;background:#0b57b7}#contenidoSalida .campo{display:block;margin:12px 0}

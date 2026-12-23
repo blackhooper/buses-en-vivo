@@ -1,12 +1,221 @@
 {
  "revisado": "2026-12-22",
- "tarifa": { "pasaje": 3550, "desde": "2026-01-14", "ventana": 125, "transbordos": 2, "reglasTransbordo": { "revisado": "2026-12-23", "fuentes": ["https://www.transmilenio.gov.co/viaje-en-transmi/medios-de-pago/tarifas-del-sistema-transmilenio", "https://www.tullaveplus.gov.co/conoce-tullave/beneficios"] }, "pase": 160000, "viajesPase": 65, "maximoDia": 6,
-  "fuente": "https://bogota.gov.co/mi-ciudad/movilidad/tarifa-transmilenio-transmicable-y-transmizonal-2026-bogota" },
- "recarga": { "url": "https://recargasweb.tullaveplus.gov.co/", "puntos": "https://redrecarga.tullaveplus.gov.co/recarga", "minimo": 9000, "cargo": 200, "espera": 30,
-  "fuente": "https://bogota.gov.co/mi-ciudad/movilidad/2026-12/operan-nuevamente-recargas-tullave-transmilenio-bogota-18-de-diciembre" },
- "banos": { "fuente": "https://www.transmilenio.gov.co/comunicaciones/publicaciones/2024/banos-publicos", "fecha": "2026-11-12",
-  "horarios": { "largo": "$1.000 · lun. a sáb. 6 a. m. a 10 p. m., dom. y festivos 7 a. m. a 9 p. m.", "corto": "$1.000 · todos los días 8 a. m. a 4 p. m.", "cable": "TransMiCable · TransMilenio no publica el horario ni el costo" },
-  "lista": [["6000", "largo"], ["7111", "largo"], ["2000", "largo"], ["4000", "largo"], ["3000", "largo"], ["7000", "largo"], ["90004", "largo"], ["10000", "largo"], ["10005", "corto"], ["7503", "corto"], ["10002", "corto"], ["9001", "corto"], ["cable_tunal", "cable"], ["cable_jpablo", "cable"], ["cable_manitas", "cable"], ["cable_paraiso", "cable"]] },
- "bicis": { "fuente": "https://www.transmilenio.gov.co/viaje-en-transmi/como-utilizar-transmi/transmibici-en-el-sistema-transmilenio", "fecha": "2026-01-27",
-  "lista": [["5100", 164], ["10005", 116], ["7006", 48], ["7111", 165], ["6100", 104], ["5105", 32], ["5103", 32], ["5102", 104, "32 adentro y 72 afuera"], ["6105", 48], ["7503", 1449], ["5005", 84], ["10002", 228], ["cable_jpablo", 44], ["cable_manitas", 52], ["cable_paraiso", 82], ["9001", 300], ["10000", 216], ["5000", 785], ["6000", 532], ["3000", 1360], ["7000", 961], ["4000", 353], ["8000", 437], ["2200", 69, "afuera"], ["5002", 72, "afuera"], ["14005", 164, "afuera"]] }
+ "tarifa": {
+  "pasaje": 3550,
+  "desde": "2026-01-14",
+  "ventana": 125,
+  "transbordos": 2,
+  "reglasTransbordo": {
+   "revisado": "2026-12-23",
+   "fuentes": [
+    "https://www.transmilenio.gov.co/viaje-en-transmi/medios-de-pago/tarifas-del-sistema-transmilenio",
+    "https://www.tullaveplus.gov.co/conoce-tullave/beneficios"
+   ]
+  },
+  "pase": 160000,
+  "viajesPase": 65,
+  "maximoDia": 6,
+  "fuente": "https://bogota.gov.co/mi-ciudad/movilidad/tarifa-transmilenio-transmicable-y-transmizonal-2026-bogota"
+ },
+ "recarga": {
+  "url": "https://recargasweb.tullaveplus.gov.co/",
+  "puntos": "https://redrecarga.tullaveplus.gov.co/recarga",
+  "minimo": 9000,
+  "cargo": 200,
+  "espera": 30,
+  "fuente": "https://bogota.gov.co/mi-ciudad/movilidad/2026-12/operan-nuevamente-recargas-tullave-transmilenio-bogota-18-de-diciembre"
+ },
+ "banos": {
+  "fuente": "https://www.transmilenio.gov.co/comunicaciones/publicaciones/2024/banos-publicos",
+  "fecha": "2026-11-12",
+  "horarios": {
+   "largo": "$1.000 · lun. a sáb. 6 a. m. a 10 p. m., dom. y festivos 7 a. m. a 9 p. m.",
+   "plat12": "Plataformas 1 y 2 · $1.000 · lun. a sáb. 6 a. m. a 10 p. m., dom. y festivos 7 a. m. a 9 p. m.",
+   "plat123": "Plataformas 1, 2 y 3 · $1.000 · lun. a sáb. 6 a. m. a 10 p. m., dom. y festivos 7 a. m. a 9 p. m.",
+   "norte": "$1.000 · Plataformas 1 y 2: lun. a sáb. 6 a. m. a 10 p. m., dom. y festivos 7 a. m. a 9 p. m. · Baño externo: lun. a sáb. 6 a. m. a 8 p. m., dom. y festivos 7 a. m. a 7 p. m.",
+   "corto": "$1.000 · todos los días 8 a. m. a 4 p. m.",
+   "cable": "TransMiCable",
+   "tunal": "TransMiCable · tiene baño para personas con discapacidad"
+  },
+  "lista": [
+   [
+    "6000",
+    "largo"
+   ],
+   [
+    "7111",
+    "largo"
+   ],
+   [
+    "2000",
+    "norte"
+   ],
+   [
+    "4000",
+    "plat12"
+   ],
+   [
+    "3000",
+    "plat12"
+   ],
+   [
+    "7000",
+    "plat123"
+   ],
+   [
+    "90004",
+    "largo"
+   ],
+   [
+    "10000",
+    "plat12"
+   ],
+   [
+    "10005",
+    "corto"
+   ],
+   [
+    "7503",
+    "corto"
+   ],
+   [
+    "10002",
+    "corto"
+   ],
+   [
+    "9001",
+    "corto"
+   ],
+   [
+    "cable_tunal",
+    "tunal"
+   ],
+   [
+    "cable_jpablo",
+    "cable"
+   ],
+   [
+    "cable_manitas",
+    "cable"
+   ],
+   [
+    "cable_paraiso",
+    "cable"
+   ]
+  ]
+ },
+ "bicis": {
+  "fuente": "https://www.transmilenio.gov.co/viaje-en-transmi/como-utilizar-transmi/transmibici-en-el-sistema-transmilenio",
+  "fecha": "2026-01-27",
+  "lista": [
+   [
+    "5100",
+    164
+   ],
+   [
+    "10005",
+    116
+   ],
+   [
+    "7006",
+    48
+   ],
+   [
+    "7111",
+    165
+   ],
+   [
+    "6100",
+    104
+   ],
+   [
+    "5105",
+    32
+   ],
+   [
+    "5103",
+    32
+   ],
+   [
+    "5102",
+    104,
+    "32 adentro y 72 afuera"
+   ],
+   [
+    "6105",
+    48
+   ],
+   [
+    "7503",
+    1449
+   ],
+   [
+    "5005",
+    84
+   ],
+   [
+    "10002",
+    228
+   ],
+   [
+    "cable_jpablo",
+    44
+   ],
+   [
+    "cable_manitas",
+    52
+   ],
+   [
+    "cable_paraiso",
+    82
+   ],
+   [
+    "9001",
+    300
+   ],
+   [
+    "10000",
+    216
+   ],
+   [
+    "5000",
+    785
+   ],
+   [
+    "6000",
+    532
+   ],
+   [
+    "3000",
+    1360
+   ],
+   [
+    "7000",
+    961
+   ],
+   [
+    "4000",
+    353
+   ],
+   [
+    "8000",
+    437
+   ],
+   [
+    "2200",
+    69,
+    "afuera"
+   ],
+   [
+    "5002",
+    72,
+    "afuera"
+   ],
+   [
+    "14005",
+    164,
+    "afuera"
+   ]
+  ]
+ }
 }

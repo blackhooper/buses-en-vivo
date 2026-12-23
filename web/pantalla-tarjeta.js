@@ -45,9 +45,12 @@ const Tarjeta = (() => {
   const sinDoble = s => s.replace(/m\.\./g, 'm.'), horaDe = t => new Date(t).toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' });
   const quedan = v => { const m = Math.floor((v - Date.now()) / 60000); return m < 1 ? 'menos de 1 min' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
   function pregunta(texto, lista, al) { const d = nodo('div', 'pregunta-corta'), b = nodo('div', 'botones'); for (const [t, v] of lista) b.append(boton(t, () => al(v), '')); d.append(nodo('p', '', texto), b); return d; }
+  const ponerRecordatorio = vence => Nativo.pedir('transbordo', { vence }).then(() => Nativo.revisar()), quitarRecordatorio = () => { guardar('recordatorio', null); ponerRecordatorio(0).catch(() => {}); };
   function bloqueTransbordo() {
     const { ventana, maximo } = Mas.transbordos(), x = Transbordo.buscar(datos.movimientos, Date.now(), ventana, maximo), n = [nodo('h3', '', 'Transbordo')], clave = datos.numero || 'sin';
     const caja = (c, fuerte, texto) => { const d = nodo('div', `transbordo-tarjeta ${c}`); d.append(nodo('b', 'fuerte', fuerte), nodo('div', '', sinDoble(texto))); return d; };
+    // Si esta tarjeta ya gastó sus transbordos o pagó otra vez, el recordatorio que tenía sobra.
+    const r = leer('recordatorio', null); if (r && r.numero === clave && (r.vence !== x.vence || x.estado === 'usados')) quitarRecordatorio();
     if (x.estado === 'nada') return [];
     if (x.estado === 'hora') return [...n, caja('', 'No sé cuánto te queda', `El último pago aparece a las ${horaDe(x.paga)}, después de la hora de tu celular. Revisa que la hora del celular esté bien.`)];
     if (x.estado === 'vencido') return [...n, caja('', 'No te queda transbordo', Date.now() - x.vence < 6 * 36e5 ? `El de tu último pago venció a las ${horaDe(x.vence)}. El próximo viaje se cobra.` : 'El próximo viaje se cobra.')];
@@ -63,7 +66,10 @@ const Tarjeta = (() => {
     const gr = Transbordo.gratis(usos), t = nodo('span', 'cuenta', quedan(x.vence)), fuerte = nodo('b', 'fuerte', 'Te quedan '), linea = (c, a, b) => { const d = nodo('div', c); d.append(nodo('b', '', a), ' ' + b); return d; }; fuerte.append(t);
     const d = nodo('div', 'transbordo-tarjeta si');
     d.append(fuerte, linea('', 'Gratis:', gr.tm ? 'subir a otra ruta del SITP o entrar a TransMilenio.' : 'subir a un SITP.'), linea('', 'Se cobra:', gr.tm ? 'la misma ruta, o subir en el mismo paradero.' : usos[usos.length - 1] === 'sitp' ? 'entrar otra vez a TransMilenio, la misma ruta, o subir en el mismo paradero.' : 'entrar otra vez a TransMilenio.'), nodo('small', '', sinDoble(`Vence a las ${horaDe(x.vence)}.${x.usados ? ' Es el último de este pago.' : ' Son máximo dos por pago, contando los que ya hiciste.'}`)));
-    return [...n, d, boton('Cambiar dónde pagué', () => anotar([]), 'fila')];
+    // El recordatorio lo guarda Android: suena aunque la app esté cerrada.
+    const e = Nativo.estado, rec = e && e.nativo >= 7 ? e.transbordo === x.vence : null, pedir = v => { guardar('recordatorio', v ? { numero: clave, vence: v } : null); ponerRecordatorio(v).then(pintar).catch(() => {}); };
+    if (rec !== null && (rec || x.vence - Date.now() > 22 * 60000)) n.push(d, rec ? boton('Quitar el recordatorio', () => pedir(0), 'fila') : boton('Recordarme 20 minutos antes', () => Avisos.permiso(si => { if (si) pedir(x.vence); else { aviso = 'Android no dio permiso para avisarte. Puedes darlo en los ajustes de la app.'; pintar(); } }), 'fila')); else n.push(d);
+    return [...n, boton('Cambiar dónde pagué', () => anotar([]), 'fila')];
   }
   /** "Transbordo hasta las 3:05 p. m.", si ya se sabe que hay uno. */
   const transbordoHasta = () => { const g = leer('transbordo', null); return g && g.usos.length && g.vence > Date.now() ? ` · transbordo hasta las ${horaDe(g.vence)}` : ''; };
@@ -123,7 +129,7 @@ const Tarjeta = (() => {
       const g = guardadas();
       if (g.length) { n.push(nodo('h3', '', 'Última lectura')); for (const t of g) { const d = nodo('button', 'paso servicio'), x = nodo('span', 'txt', t.numero ? `Tarjeta terminada en ${t.numero.slice(-4)}` : 'Tarjeta'); x.append(nodo('small', '', `Leída el ${cuando(new Date(t.leido - 5 * 36e5).toISOString().slice(0, 16))} · puede haber cambiado`)); d.onclick = () => { mostrada = t.numero; aviso = ''; pintar(); }; d.append(x, nodo('span', 'cuando', pesos(t.saldo))); n.push(d); } }
       n.push(...bloqueNumero(mostrada || (g[0] || {}).numero || leer('numeroTarjeta', '')));
-      if (g.length || leer('numeroTarjeta', '')) n.push(boton('Borrar los datos guardados de tarjetas', () => { guardar('tarjetas', []); guardar('numeroTarjeta', ''); for (const k of ['transbordo', 'personalizadas', 'ultimaLectura']) guardar(k, null); datos = null; mostrada = ''; aviso = ''; pintar(); }, 'fila'));
+      if (g.length || leer('numeroTarjeta', '')) n.push(boton('Borrar los datos guardados de tarjetas', () => { guardar('tarjetas', []); guardar('numeroTarjeta', ''); for (const k of ['transbordo', 'personalizadas', 'ultimaLectura']) guardar(k, null); if (leer('recordatorio', null)) quitarRecordatorio(); datos = null; mostrada = ''; aviso = ''; pintar(); }, 'fila'));
     }
     el('contenidoTarjeta').replaceChildren(...n); el('tarjeta').scrollTop = y;
     const i = el('contenidoTarjeta').querySelector('input'); if (i && typeof escrito === 'string') i.value = escrito;

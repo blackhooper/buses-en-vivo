@@ -85,11 +85,11 @@ public class Principal extends Activity {
         web.loadUrl("https://" + HOST + "/index.html" + destino(getIntent()));
     }
 
-    /** Lo que se tocó en una notificación o en el widget: "#avisos", "#viaje" o "#ruta/123". */
+    /** Lo que se tocó en una notificación o en el widget: "#avisos", "#viaje", "#ruta/123" o "#fav/abc". */
     private static String destino(Intent i) {
         Uri u = i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0 ? null : i.getData();
         String q = u == null ? null : u.getSchemeSpecificPart();
-        return q != null && q.matches("avisos|viaje|ruta/\\w{1,20}") ? "#" + q : "";
+        return q != null && q.matches("avisos|viaje|favoritos|tarjeta|(ruta|fav)/\\w{1,20}") ? "#" + q : "";
     }
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
@@ -108,7 +108,7 @@ public class Principal extends Activity {
     private String estado() throws JSONException {
         JSONObject v = new JSONObject().put("revisado", Vigia.guardado(this).getLong("revisado", 0)).put("bytes", Vigia.guardado(this).getInt("bytes", 0)).put("falla", Vigia.guardado(this).getBoolean("falla", false));
         return new JSONObject().put("nativo", Actualizador.NATIVO).put("nfc", Lector.estado(this)).put("puedeAvisar", puedeAvisar()).put("vigia", v).put("viaje", Viajero.estado())
-                .put("widget", Widget.hay(this)).put("nequi", getPackageManager().getLaunchIntentForPackage(NEQUI) != null).toString();
+                .put("widget", Widget.hay(this)).put("transbordo", Avisador.recordando(this)).put("nequi", getPackageManager().getLaunchIntentForPackage(NEQUI) != null).toString();
     }
     /** Pantallas de fuera que la interfaz puede abrir. Nada más se acepta. */
     private void abrirFuera(String que) {
@@ -134,7 +134,12 @@ public class Principal extends Activity {
             runOnUiThread(new Runnable() { @Override public void run() { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Número de la tarjeta", t)); } });
         } else if (que.equals("abrir")) runOnUiThread(new Runnable() { @Override public void run() { abrirFuera(u.getQueryParameter("q")); } });
         else if (que.equals("seguir")) Vigia.seguir(this, String.valueOf(u.getQueryParameter("d")));
-        else if (que.equals("viaje/seguir")) { final String d = String.valueOf(u.getQueryParameter("d")); new Seguidor(new JSONObject(d), 0); runOnUiThread(new Runnable() { @Override public void run() { acompanar(d); } }); }
+        else if (que.equals("widget")) Widget.guardar(this, String.valueOf(u.getQueryParameter("d")));
+        else if (que.equals("salidas")) Salidas.guardar(this, String.valueOf(u.getQueryParameter("d")));
+        else if (que.equals("transbordo")) {
+            String v = String.valueOf(u.getQueryParameter("vence"));
+            return "{\"bien\":" + (Avisador.recordar(this, v.matches("\\d{1,15}") ? Long.parseLong(v) : 0) || v.equals("0")) + "}";
+        } else if (que.equals("viaje/seguir")) { final String d = String.valueOf(u.getQueryParameter("d")); new Seguidor(new JSONObject(d), 0); runOnUiThread(new Runnable() { @Override public void run() { acompanar(d); } }); }
         else if (que.equals("viaje/terminar")) runOnUiThread(new Runnable() { @Override public void run() { stopService(new Intent(Principal.this, Viajero.class)); } });
         else if (que.equals("permiso/avisos")) runOnUiThread(new Runnable() { @Override public void run() {
             if (Build.VERSION.SDK_INT >= 33 && !puedeAvisar()) requestPermissions(new String[] { AVISAR }, 2);

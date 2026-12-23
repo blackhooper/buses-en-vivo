@@ -5,11 +5,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Lee los avisos de TransMilenio (GTFS Realtime, protobuf). Solo lo que hace falta para avisar. */
-final class Alertas {
+final class Alertas extends Pb {
     static final class Aviso {
         String titulo = "", detalle = "";
         int efecto = 8;
-        final List<String> rutas = new ArrayList<String>();
+        final List<String> rutas = new ArrayList<String>(), paradas = new ArrayList<String>();
         final List<long[]> periodos = new ArrayList<long[]>();
 
         boolean vigente(long segundos) {
@@ -17,8 +17,10 @@ final class Alertas {
             for (long[] p : periodos) if ((p[0] == 0 || p[0] <= segundos) && (p[1] == 0 || p[1] > segundos)) return true;
             return false;
         }
-        /** Identifica el aviso aunque TransMilenio lo repita por ruta o le cambie el orden. */
-        String clave() { return Integer.toHexString((efecto + "|" + titulo + "|" + detalle).hashCode()); }
+        /** Desde cuándo rige, en segundos. 0 si no lo dice. */
+        long empezo(long ahora) { long m = 0; for (long[] p : periodos) if (p[0] <= ahora && p[0] > m) m = p[0]; return m; }
+        /** Identifica el aviso aunque TransMilenio lo repita por ruta, le cambie el orden o corrija el detalle. */
+        String clave() { return Integer.toHexString((efecto + "|" + titulo.toLowerCase().replaceAll("\\W+", " ").trim()).hashCode()); }
         String tipo() {
             switch (efecto) {
                 case 1: return "Sin servicio";
@@ -35,12 +37,8 @@ final class Alertas {
 
     long hora;
     final List<Aviso> avisos = new ArrayList<Aviso>();
-    private final byte[] b;
-    // Campo que se está leyendo.
-    private int n, tipo, desde, hasta;
-    private long valor;
 
-    private Alertas(byte[] b) { this.b = b; }
+    private Alertas(byte[] b) { super(b); }
 
     static Alertas leer(byte[] datos) throws IOException {
         Alertas a = new Alertas(datos);
@@ -48,31 +46,6 @@ final class Alertas {
         if (a.hora == 0) throw new IOException("los datos no traen hora");
         return a;
     }
-
-    private long varint(int[] p, int fin) throws IOException {
-        long r = 0;
-        for (int d = 0; d < 64; d += 7) {
-            if (p[0] >= fin) throw new IOException("datos incompletos");
-            byte x = b[p[0]++];
-            r |= (long) (x & 127) << d;
-            if (x >= 0) return r;
-        }
-        throw new IOException("número no válido");
-    }
-    private boolean campo(int[] p, int fin) throws IOException {
-        if (p[0] >= fin) return false;
-        long k = varint(p, fin);
-        n = (int) (k >>> 3); tipo = (int) (k & 7); valor = 0; desde = hasta = 0;
-        if (tipo == 0) valor = varint(p, fin);
-        else if (tipo == 2) {
-            long l = varint(p, fin);
-            if (l < 0 || l > fin - p[0]) throw new IOException("datos incompletos");
-            desde = p[0]; hasta = p[0] += (int) l;
-        } else if (tipo == 5 || tipo == 1) { p[0] += tipo == 5 ? 4 : 8; if (p[0] > fin) throw new IOException("datos incompletos"); }
-        else throw new IOException("no son avisos");
-        return true;
-    }
-    private String texto() throws IOException { return new String(b, desde, hasta - desde, "UTF-8"); }
 
     private void raiz() throws IOException {
         int[] p = { 0 };
@@ -96,6 +69,7 @@ final class Alertas {
                 while (campo(q, y)) {
                     if (tipo != 2) continue;
                     if (n == 2) a.rutas.add(texto());
+                    else if (n == 5) a.paradas.add(texto());
                     else if (n == 4) { int fin = hasta; int[] t = { desde }; while (campo(t, fin)) if (n == 5 && tipo == 2) a.rutas.add(texto()); }
                 }
             } else if (n == 10) a.titulo = traducido(x, y);

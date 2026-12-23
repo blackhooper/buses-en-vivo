@@ -175,9 +175,9 @@ function crearPlaneador(base, datos, juntas = r => [r]) { // juntas: los código
 
   /** desde y hasta: {lat, lon, parada?, estacion?}. fecha: 'AAAA-MM-DD'. minuto: minutos desde medianoche.
    *  op.llegar: el minuto es la hora límite de llegada. op.prefiere: 'rapido', 'transbordos' o 'pie'. */
-  function planear(desde, hasta, fecha, minuto, op = {}) { // op.ligera: solo la mejor, sin buscar alternativas
+  function planear(desde, hasta, fecha, minuto, op = {}) { // op.ligera: solo la mejor, sin buscar alternativas. op.sin(patrón): recorridos que no se pueden usar
     armar(new Date(fecha + 'T00:00:00Z'));
-    const sv = op.servicio, permite = k => !SERVICIO[sv] || SERVICIO[sv].includes(tipoDe(k)), todos = Array.from({ length: NP }, (_, k) => permite(k));
+    const sv = op.servicio, permite = k => !SERVICIO[sv] || SERVICIO[sv].includes(tipoDe(k)), todos = Array.from({ length: NP }, (_, k) => permite(k) && !(op.sin && op.sin(k)));
     let ini = acceso(desde, 1000, sv), fin = acceso(hasta, 1000, sv);
     if (op.llegar) {
       const limite = minuto * 6, llega = m => { const r = buscar(ini, fin, m * 6, todos); return r.length ? Math.min(...r.map(b => ajustar(b, ini, fin, m * 6).llega)) : INF; };

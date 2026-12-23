@@ -104,4 +104,76 @@ public class NativoTest {
     Viajero v2 = Robolectric.buildService(Viajero.class, null).create().get(); v2.onStartCommand(null, 0, 2); assertTrue(pide(p, "app/estado").contains("Te bajas en Calle 100"));
     v2.onStartCommand(new Intent().setAction("terminar"), 0, 3); assertTrue(Shadows.shadowOf(v2).isStoppedBySelf()); v2.onDestroy(); v1.onDestroy();
   }
+
+  static byte[] cierre(long desde, int efecto, String t, String ruta, String... paradas) throws Exception { ByteArrayOutputStream o = new ByteArrayOutputStream(); o.write(m(1, m(1, desde), 7, efecto, 10, tr(t))); if (ruta != null) o.write(m(5, m(2, ruta))); for (String x : paradas) o.write(m(5, m(5, x))); return m(1, "p" + desde, 5, o.toByteArray()); }
+  static final byte[] RUIDO() throws Exception { return aviso(ya() - 90 * 86400, 4, "Obras de hace meses", "", "10"); }
+  static String salida(int h, String dias) { return "{\"festivos\":[20261225],\"salidas\":[{\"id\":\"abc\",\"n\":\"A la casa\",\"dias\":" + dias + ",\"h\":" + h + ",\"planes\":[{\"l\":\"1\",\"m\":26,\"r\":[\"10\",\"11\"],\"rl\":[\"1\",\"1\"],\"p\":[\"s1\",\"s2\",\"s3\"],\"e\":{\"s1\":\"Modelia\",\"s3\":\"Universidades\"}},"
+    + "{\"l\":\"B23\",\"m\":30,\"r\":[\"20\"],\"rl\":[\"B23\"],\"p\":[\"s1\",\"s9\"],\"e\":{\"s1\":\"Modelia\",\"s9\":\"Otra\"}},{\"l\":\"L149 y GL519\",\"m\":76,\"r\":[\"30\"],\"rl\":[\"L149\"],\"p\":[\"s7\"],\"e\":{\"s7\":\"Calle 26\"}}]}]}"; }
+  static long en(String fecha, int min) { return java.time.LocalDate.parse(fecha).atStartOfDay(java.time.ZoneId.of("America/Bogota")).toInstant().toEpochMilli() + min * 60000L; }
+  Notification una(String tag) { return Shadows.shadowOf(n).getNotification(tag, 1); }
+  static String hoy() { return java.time.LocalDate.now(java.time.ZoneId.of("America/Bogota")).toString(); }
+
+  @Test public void cuandoRevisa() throws Exception {
+    assertEquals(0, Salidas.proxima(c, en("2026-12-23", 0))); Salidas.guardar(c, salida(390, "[1,2,3,4,5]"));
+    assertEquals("una hora antes", en("2026-12-23", 330), Salidas.proxima(c, en("2026-12-23", 100))); assertEquals("y 15 minutos antes", en("2026-12-23", 375), Salidas.proxima(c, en("2026-12-23", 330)));
+    assertEquals("mañana", en("2026-12-24", 330), Salidas.proxima(c, en("2026-12-23", 400))); assertEquals("salta el festivo y el fin de semana", en("2026-12-28", 330), Salidas.proxima(c, en("2026-12-24", 400)));
+    Salidas.guardar(c, salida(20, "[3]")); assertEquals("de madrugada, desde la noche anterior", en("2026-12-29", 1400), Salidas.proxima(c, en("2026-12-29", 600)));
+    ShadowAlarmManager al = Shadows.shadowOf((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)); assertEquals(1, al.getScheduledAlarms().size()); assertTrue(al.getScheduledAlarms().get(0).allowWhileIdle);
+    Salidas.guardar(c, "{\"salidas\":[]}"); assertEquals("apagado no queda ninguna alarma", 0, al.getScheduledAlarms().size());
+    try { Salidas.guardar(c, "{\"salidas\":[{\"id\":\"x\"}]}"); fail(); } catch (org.json.JSONException bien) { }
+  }
+  @Test public void antesDeSalir() throws Exception {
+    // La salida se pone 30 minutos después de ahora, cualquier día
+    long ahora = System.currentTimeMillis(), hoy0 = Salidas.medianoche(ahora, 0); int min = (int) ((ahora - hoy0) / 60000) + 30; long menos = min >= 1440 ? 60 * 60000L : 0; ahora -= menos; min -= (int) (menos / 60000);
+    Salidas.guardar(c, salida(min, "[0,1,2,3,4,5,6]"));
+    Salidas.aplicar(c, feed(RUIDO()), ahora); assertEquals("un desvío de hace meses no se avisa", 0, cuantas());
+    try { Salidas.aplicar(c, feed(), ahora); fail(); } catch (IOException bien) { } assertEquals("vacío no dice nada", 0, cuantas());
+    Salidas.aplicar(c, feed(cierre(ya() - 7800, 4, "Desvío en otra parte", "10", "s8")), ahora); assertEquals("en una parada por la que no pasa", 0, cuantas());
+    byte[] malo = cierre(ya() - 7800, 1, "Cierre por manifestación en la calle 26", null, "s1");
+    Salidas.aplicar(c, feed(RUIDO(), malo), ahora); assertEquals(1, cuantas()); Notification x = una("salida|abc");
+    System.out.println(x.extras.getString("android.title") + " / " + x.extras.getString("android.text"));
+    assertEquals("A la casa: Modelia está cerrada", x.extras.getString("android.title")); String t = x.extras.getString("android.text"); assertTrue(t, t.contains("Puedes ir en L149 y GL519, unos 50 min más, o salir más tarde.")); assertFalse(t.contains("B23"));
+    assertEquals("busesenvivo:fav/abc", Shadows.shadowOf(x.contentIntent).getSavedIntent().getDataString());
+    n.cancelAll(); Salidas.aplicar(c, feed(RUIDO(), malo), ahora + 60000); assertEquals("no repite", 0, cuantas());
+    Salidas.aplicar(c, feed(RUIDO()), ahora + 120000); assertEquals("una sola lectura limpia no basta", 0, cuantas()); Salidas.aplicar(c, feed(RUIDO(), malo), ahora + 180000); Salidas.aplicar(c, feed(RUIDO()), ahora + 240000); assertEquals(0, cuantas());
+    Salidas.aplicar(c, feed(RUIDO()), ahora + 300000); assertEquals("Tu ruta de siempre vuelve a servir", una("salida|abc").extras.getString("android.title"));
+    n.cancelAll(); Salidas.aplicar(c, feed(cierre(ya() - 60, 4, "Desvío nuevo", "11")), ahora); assertEquals("A la casa: la 1 tiene desvío", una("salida|abc").extras.getString("android.title")); assertTrue(una("salida|abc").extras.getString("android.text").contains("Puedes ir en B23."));
+  }
+  @Test public void noRepiteLoDeFavoritos() throws Exception {
+    Vigia.seguir(c, "{\"avisos\":true,\"cada\":30,\"rutas\":[{\"id\":\"10\",\"ids\":[\"10\",\"11\"],\"l\":\"1\",\"c\":\"#000000\",\"t\":\"#ffffff\",\"n\":\"x\"}]}"); Vigia.aplicar(c, feed(RUIDO()));
+    byte[] a = aviso(ya() - 60, 4, "Desvío de hoy", "Detalle uno", "11"); Vigia.aplicar(c, feed(RUIDO(), a)); assertEquals("cuenta con cualquiera de sus códigos", 1, cuantas());
+    Vigia.aplicar(c, feed(RUIDO(), aviso(ya() - 60, 4, "Desvío de hoy", "Detalle corregido", "10"))); assertEquals("cambió el detalle, no el aviso", 1, cuantas());
+    Vigia.aplicar(c, feed(RUIDO())); Vigia.aplicar(c, feed(RUIDO(), a)); assertEquals("lo quitaron un momento y volvió", 1, cuantas());
+    long ahora = System.currentTimeMillis(); int min = (int) ((ahora - Salidas.medianoche(ahora, 0)) / 60000) + 20; if (min < 1440) { Salidas.guardar(c, salida(min, "[0,1,2,3,4,5,6]")); Salidas.aplicar(c, feed(RUIDO(), a), ahora); assertEquals("ya lo dijo el de favoritos", 1, cuantas()); }
+  }
+  @Test public void recordatorio() throws Exception {
+    ShadowAlarmManager al = Shadows.shadowOf((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)); long vence = System.currentTimeMillis() + 80 * 60000L;
+    assertFalse(Avisador.recordar(c, System.currentTimeMillis() - 5)); assertFalse(Avisador.recordar(c, System.currentTimeMillis() + 30 * 3600000L)); assertEquals(0, al.getScheduledAlarms().size());
+    assertTrue(Avisador.recordar(c, vence)); assertEquals(vence - 20 * 60000L, al.getScheduledAlarms().get(0).triggerAtTime); assertEquals(vence, Avisador.recordando(c));
+    new Avisador().onReceive(c, new Intent("co.busesenvivo.prototipo.TRANSBORDO")); Notification x = una("transbordo"); assertEquals("Se te va a vencer el transbordo", x.extras.getString("android.title")); System.out.println(x.extras.getString("android.text")); assertEquals(0, Avisador.recordando(c));
+    n.cancelAll(); new Avisador().onReceive(c, new Intent("co.busesenvivo.prototipo.TRANSBORDO")); assertEquals(0, cuantas());
+    Avisador.recordar(c, vence); assertEquals(1, al.getScheduledAlarms().size()); Avisador.recordar(c, 0); assertEquals(0, al.getScheduledAlarms().size());
+    Avisador.recordar(c, vence); new Avisador().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED)); assertEquals("vuelve al prender el celular", 1, al.getScheduledAlarms().size());
+  }
+
+  static byte[] f32(int k, float v) { int x = Float.floatToIntBits(v); return new byte[] { (byte) (k << 3 | 5), (byte) x, (byte) (x >> 8), (byte) (x >> 16), (byte) (x >> 24) }; }
+  static byte[] bus(String ruta, double lat, long hora) throws Exception { ByteArrayOutputStream p = new ByteArrayOutputStream(); p.write(f32(1, (float) lat)); p.write(f32(2, (float) LON)); return m(1, "b" + lat, 4, m(1, m(5, ruta), 2, p.toByteArray(), 5, hora)); }
+  /** Un recorrido de 4 km al norte, 8 minutos; la parada está a 3 km. */
+  static String favoritos(long ahora, boolean doble) {
+    int min = (int) ((ahora - Salidas.medianoche(ahora, 0)) / 60000); StringBuilder v = new StringBuilder(); for (int i = 0; i <= 20; i++) v.append(i > 0 ? "," : "").append("[" + (LAT + i * .2 / 110.574) + "," + LON + "," + (i <= 15 ? (15 - i) * 24 : -1) + "]"); if (doble) v.append(",[" + (LAT + 1 / 110.574) + "," + LON + ",-1]");
+    String s = "[" + (min + 12) % 1440 + "," + (min + 40) % 1440 + "]";
+    return "{\"festivos\":[],\"filas\":[{\"id\":\"abc\",\"tipo\":\"viaje\",\"n\":\"A la casa\",\"ops\":[{\"l\":\"G52\",\"c\":\"#00a5e3\",\"t\":\"#1c2430\",\"pie\":120,\"dura\":1800,\"sale\":[" + s + "," + s + "," + s + "],\"ids\":[\"5\",\"6\"],\"v\":[" + v + "]}]},"
+      + "{\"id\":\"d\",\"tipo\":\"lugar\",\"n\":\"Universidad Nacional de Colombia\"},{\"id\":\"e\",\"tipo\":\"bus\",\"ruta\":\"1\",\"n\":\"Portal Norte\",\"l\":\"B46\",\"c\":\"#80ba27\",\"t\":\"#1c2430\"}]}"; }
+  @Test public void widgetFavoritos() throws Exception {
+    long ahora = System.currentTimeMillis(); String f = favoritos(ahora, false); JSONObjectos o = new JSONObjectos(f);
+    Llegadas.Paso p = Llegadas.proximo(o.ops(), null, null, ahora); assertFalse(p.vivo); assertTrue(Math.abs(p.cuando - ahora - 11.5 * 60000) < 60000);
+    double km1 = LAT + 1 / 110.574; Llegadas l = Llegadas.leer(feed(bus("6", km1, ya()), bus("99", LAT + 2.6 / 110.574, ya()), bus("5", LAT + 3.6 / 110.574, ya()), bus("5", LAT + 2.9 / 110.574, ya()))); assertEquals(4, l.buses.size());
+    p = Llegadas.proximo(o.ops(), null, l, ahora); assertTrue("4 min: el de 1 km, porque al más cercano no alcanzas a llegar", p.vivo && Math.abs(p.cuando - ahora - 240000) < 15000);
+    assertFalse("si pasa dos veces por ahí no se adivina", Llegadas.proximo(new JSONObjectos(favoritos(ahora, true)).ops(), null, Llegadas.leer(feed(bus("6", km1, ya()))), ahora).vivo);
+    assertFalse("reporte viejo", Llegadas.proximo(o.ops(), null, Llegadas.leer(feed(bus("6", km1, ya() - 900))), ahora).vivo);
+    Widget.guardar(c, f); Vigia.seguir(c, pedido(false)); Vigia.aplicar(c, feed(aviso(0, 4, "Desvío", "", "1"))); foto("w-fav", 320, 150, null);
+    Vigia.guardado(c).edit().putString("vivos", Widget.enVivo(c, l, ahora).toString()).commit(); foto("w-fav-vivo", 320, 150, null); foto("w-fav-bajo", 220, 80, null);
+    try { Widget.guardar(c, "{}"); fail(); } catch (org.json.JSONException bien) { }
+  }
+  static class JSONObjectos { final org.json.JSONObject o; JSONObjectos(String s) throws Exception { o = new org.json.JSONObject(s); } org.json.JSONArray ops() throws Exception { return o.getJSONArray("filas").getJSONObject(0).getJSONArray("ops"); } }
 }

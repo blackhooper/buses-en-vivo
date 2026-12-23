@@ -71,6 +71,14 @@ function crearLlegadas(base, plan, decodificar) {
     }
     return r.sort((a, b) => a.u - b.u);
   }
+  /** El recorrido cada 200 m con los segundos que le faltan a un bus para llegar a la posición i, para el widget: [[lat, lon, segundos o -1 si ya pasó]].
+   *  Lo que queda después de esa parada solo va si pasa cerca de lo anterior: ahí no se sabría en qué sentido va el bus. */
+  function muestras(p, i, fecha, t = 4320) {
+    const r = plan.P[p][0], l = linea(r), m = paradasEn(p), q = plan.tiempos(p, fecha, t), v = []; if (!q) return v;
+    for (let s = Math.max(0, m[i] - 20000); s < l.m[l.m.length - 1]; s += 200) { const [a, o] = punto(r, s); v.push([+a.toFixed(5), +o.toFixed(5), s <= m[i] ? Math.max(0, Math.round((q[i] - entre(m, q, s)) * 10)) : -1]); }
+    const antes = v.filter(x => x[2] >= 0);
+    return v.filter(x => x[2] >= 0 || antes.some(y => Math.hypot((x[0] - y[0]) * KY, (x[1] - y[1]) * KX) < 400));
+  }
   /** Rango en minutos: el tránsito real varía frente a lo típico. */
   const rango = u => { const m = u / 6; return [Math.max(0, Math.floor(m * .8)), Math.max(1, Math.ceil(m * 1.3 + .5))]; };
   /** Coordenadas del punto que está a s metros del comienzo de la ruta. */
@@ -104,6 +112,6 @@ function crearLlegadas(base, plan, decodificar) {
     if (c.s === null || !c.q) return c.s;
     return Math.max(c.s, entre(c.q, c.m, c.u + Math.max(0, Math.min(SIN_REPORTE, ahora - b.hora)) / 10));
   }
-  return { anotar, ubicar, hacia, rango, punto, segunHorario, estimar };
+  return { muestras, anotar, ubicar, hacia, rango, punto, segunHorario, estimar };
 }
 if (typeof module === 'object') module.exports = crearLlegadas;

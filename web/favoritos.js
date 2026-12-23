@@ -42,6 +42,8 @@ const Favoritos = (() => {
 
   // Cuántas veces se ha usado cada uno, para poner primero los que más se usan. Queda en el celular.
   const claveUso = (t, x) => { const de = l => l.oficial || idLugar(l); return `${t}|${t === 'bus' ? principal(x[0])[0] : t === 'viaje' ? de(x.desde) + '>' + de(x.hasta) : de(x)}`; };
+  /** Nombre corto y fijo de un favorito, para los enlaces del widget. */
+  const idCorto = (t, x) => { let h = 5381; for (const c of claveUso(t, x)) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
   function contar(t, x) { const u = leer('usosFavoritos', {}), k = claveUso(t, x); u[k] = (u[k] || 0) + 1; guardar('usosFavoritos', u); }
   /** Los favoritos de todo tipo, del más usado al menos usado: [{t, x}]. Sin usos, van intercalados en el orden de sus listas. */
   function masUsados(cuantos) {
@@ -71,7 +73,7 @@ const Favoritos = (() => {
       v.forEach((x, i) => {
         const d = nodo('div', 'orden'), nom = bus ? `Bus ${letrero(x)}` : x.nombre, b = nodo('button', 'fila con-marca'), tx = nodo('span', 'txt', bus ? nombre(x) : x.nombre), boton = (s, que, al, c = '') => { const q = nodo('button', 'mueve-uno ' + c, s); q.setAttribute('aria-label', `${que} ${nom}`); q.onclick = al; d.append(q); return q; };
         if (!bus) tx.append(nodo('small', '', sub(x))); b.append(bus ? Colores.pintar(nodo('span', 'placa', letrero(x)), x) : t === 'viaje' ? Inicio.icono(t) : Colores.lugar(x), tx);
-        d.append(b); n.push(d); if (!editando) { b.onclick = () => { cerrarOrganizar(); abrir(t, x); }; return; }
+        d.append(b); n.push(d); if (!editando) { b.onclick = () => { cerrarOrganizar(); abrir(t, x); }; if (t === 'viaje' && Salidas.puede(x)) { const c = boton('', Salidas.activa(x) ? 'Te aviso antes de salir en' : 'Avisarme antes de salir en', () => Salidas.abrir(x, pintar), 'campana' + (Salidas.activa(x) ? ' si' : '')); c.append(Inicio.icono('campana')); c.setAttribute('aria-pressed', Salidas.activa(x)); } return; }
         if (bus) b.disabled = true; else { b.setAttribute('aria-label', `Cambiar el nombre de ${nom}`); b.onclick = () => pedirNombre('Cambiar nombre', t, x.nombre, s => { pon(v.map((z, k) => k === i ? { ...z, nombre: s } : z)); pintar(); }); boton('✎', 'Cambiar el nombre de', b.onclick); }
         const mueve = a => () => { const w = [...v]; [w[i], w[i + a]] = [w[i + a], w[i]]; pon(w); borrado = null; pintar(); };
         boton('↑', 'Subir', mueve(-1)).disabled = !i; boton('↓', 'Bajar', mueve(1)).disabled = i === v.length - 1;
@@ -84,9 +86,11 @@ const Favoritos = (() => {
     el('listaOrganizar').replaceChildren(...n); el('organizar').hidden = false; el('organizar').scrollTop = y;
   }
   function organizar() { borrado = null; editando = false; el('tituloOrganizar').textContent = 'Mis favoritos'; el('cerrarOrganizar').onclick = cerrarOrganizar; pintar(); el('organizar').scrollTop = 0; }
-  function cerrarOrganizar() { borrado = null; el('organizar').hidden = true; Inicio.pintar(); }
+  function cerrarOrganizar() { borrado = null; el('organizar').hidden = true; Inicio.pintar(); Salidas.enviar(); }
 
   const recientes = () => leer('recientes', []).filter(l => l.oficial || !esParada(l)).map(alDia);
   function usar(p) { if (tiene('lugar', p)) contar('lugar', p); guardar('recientes', [p, ...recientes().filter(x => x.nombre !== p.nombre)].slice(0, 6).map(guardarLugar)); }
-  return { lista, tiene, estrella, nuevo, abrir, masUsados, organizar, cerrarOrganizar, recientes, usar, idLugar };
+  /** Abre el favorito de un enlace del widget o de una notificación. */
+  function abrirId(id) { const f = masUsados(99).find(f => idCorto(f.t, f.x) === id); if (f) abrir(f.t, f.x); else organizar(); }
+  return { idCorto, abrirId, lista, tiene, estrella, nuevo, abrir, masUsados, organizar, cerrarOrganizar, recientes, usar, idLugar };
 })();
