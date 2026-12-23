@@ -13,7 +13,28 @@ function crearVagones(base) {
     }
     return !!seguras.get(e);
   }
+  const donde = i => { const m = partir(i), t = !m && base.paradas[i][4] >= 0 && base.paradas[i][0].match(/\sT-?(\d+)\s?([A-H]?)\.?$/); return m ? (seguraEn(base.paradas[i][4]) ? m.letra : '') : t ? 'T' + t[1] + t[2] : ''; };
+  const RUMBOS = ['norte', 'oriente', 'sur', 'occidente'], rumbo = (x, y) => Math.abs(y) >= Math.abs(x) ? y > 0 ? 0 : 2 : x > 0 ? 1 : 3;
+  /** Los vagones (o plataformas T de un portal) de una estación, en orden: [{nombre, extremo, lat, lon, lados: [{parada, hacia}]}].
+   *  extremo: en qué punta de la estación queda. hacia: para dónde salen los buses de ese lado. patrones: recorridos, con sus paradas en [1]. */
+  function deEstacion(e, patrones) {
+    const v = new Map();
+    base.paradas.forEach((p, i) => { const d = p[4] === e && donde(i); if (d) { v.has(d) || v.set(d, { nombre: d, lados: [] }); v.get(d).lados.push({ parada: i, x: 0, y: 0 }); } });
+    const lado = new Map([...v.values()].flatMap(u => u.lados.map(l => [l.parada, l])));
+    if (!lado.size) return [];
+    for (const p of patrones) p[1].forEach((s, k) => { const l = lado.get(s), sig = l && base.paradas[p[1][k + 1]]; if (sig) { const x = (sig[2] - base.paradas[s][2]) * KX, y = (sig[1] - base.paradas[s][1]) * KY, m = Math.hypot(x, y) || 1; l.x += x / m; l.y += y / m; } });
+    const r = [...v.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true })), letras = r.every(u => u.nombre.length === 1);
+    for (const u of r) {
+      u.lat = u.lados.reduce((t, l) => t + base.paradas[l.parada][1], 0) / u.lados.length; u.lon = u.lados.reduce((t, l) => t + base.paradas[l.parada][2], 0) / u.lados.length; u.extremo = '';
+      // El eje de los buses en este vagón sale de todos sus lados juntos; cada lado va para una punta o para la otra.
+      const eje = u.lados.reduce((t, l) => { const q = l.x * t[0] + l.y * t[1] < 0 ? -1 : 1; return [t[0] + q * l.x, t[1] + q * l.y]; }, [0, 0]), k = rumbo(...eje);
+      for (const l of u.lados) { const d = l.x * eje[0] + l.y * eje[1]; l.hacia = letras && d ? RUMBOS[d > 0 ? k : (k + 2) % 4] : ''; }
+    }
+    if (letras && r.length > 1) { const a = r[0], b = r[r.length - 1], k = rumbo((a.lon - b.lon) * KX, (a.lat - b.lat) * KY); a.extremo = RUMBOS[k]; b.extremo = RUMBOS[(k + 2) % 4]; }
+    return r;
+  }
   /** {nombre, letra}: el nombre sin el punto de parada, y la letra del vagón o '' si no es seguro. null si la parada no es de este tipo. */
-  return i => { const m = partir(i); return m && { nombre: m.nombre, letra: seguraEn(base.paradas[i][4]) ? m.letra : '' }; };
+  const vagon = i => { const m = partir(i); return m && { nombre: m.nombre, letra: seguraEn(base.paradas[i][4]) ? m.letra : '' }; };
+  vagon.deEstacion = deEstacion; return vagon;
 }
 if (typeof module === 'object') module.exports = crearVagones;

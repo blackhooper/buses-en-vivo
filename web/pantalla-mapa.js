@@ -1,7 +1,7 @@
 // Mapa completo del sistema, ficha de cada parada o estación, y horario de cada ruta.
 const Mapa = (() => {
   const el = id => document.getElementById(id);
-  let yo = null, porAbrir = [], plan, vivo, espera, futuras, capa, puntual, nombres, abierta = null, foco = null, marcados, tiendas, clase = '', errorTiendas = '';
+  let yo = null, porAbrir = [], plan, vivo, espera, futuras, capa, puntual, nombres, abierta = null, foco = null, letras = null, marcados, tiendas, clase = '', errorTiendas = '';
   const lienzo = L.canvas({ padding: .3, tolerance: 8 });
   const ahoraT = () => { const f = Viaje.bogota(); return { fecha: f.slice(0, 10), t: (+f.slice(11, 13) * 3600 + +f.slice(14, 16) * 60 + +f.slice(17, 19)) / 10 }; };
   const limpia = s => s.replace(/\.$/, '');
@@ -144,7 +144,7 @@ const Mapa = (() => {
 
   function hoja(...n) { const h = el('ficha'), y = h.scrollTop; h.replaceChildren(...n); h.hidden = false; document.body.classList.add('con-viaje'); h.scrollTop = y; }
   function cerrar() {
-    abierta = null; el('ficha').hidden = true; if (foco) { foco.remove(); foco = null; }
+    abierta = null; el('ficha').hidden = true; if (foco) { foco.remove(); foco = null; } if (letras) { letras.remove(); letras = null; }
     if (modo !== 'viaje') document.body.classList.remove('con-viaje');
   }
   function cabecera(titulo, estrella) { const c = nodo('div', 'cabviaje'), x = nodo('button', '', 'Cerrar'); x.onclick = cerrar; c.append(nodo('span', '', titulo)); if (estrella) c.append(estrella); c.append(x); return c; }
@@ -159,7 +159,9 @@ const Mapa = (() => {
     cerrar(); abierta = { ...lugar }; el('ficha').scrollTop = 0; if (clase && !alDia()) consultar(); ficha();
     const p = lugar.estacion >= 0 ? base.estaciones[lugar.estacion] : base.paradas[lugar.parada];
     foco = L.circleMarker([p[1], p[2]], { radius: 13, color: '#0b57b7', weight: 4, fill: false, interactive: false }).addTo(mapa);
-    const z = Math.max(mapa.getZoom(), 16), alto = mapa.getSize().y, abajo = el('ficha').offsetHeight + 60, arriba = document.querySelector('header').offsetHeight;
+    const vs = lugar.estacion >= 0 ? Viaje.vagonesDe(lugar.estacion).filter(v => v.nombre.length === 1) : [];
+    if (vs.length > 1) letras = L.layerGroup(vs.map(v => L.marker([v.lat, v.lon], { icon: L.divIcon({ className: 'letra-vagon', html: v.nombre, iconSize: [30, 30] }), title: `Vagón ${v.nombre}`, zIndexOffset: 900 }).on('click', () => { abierta.vista = 'vagones'; el('ficha').scrollTop = 0; ficha(); }))).addTo(mapa);
+    const z = Math.max(mapa.getZoom(), vs.length > 1 ? 17 : 16), alto = mapa.getSize().y, abajo = el('ficha').offsetHeight + 60, arriba = document.querySelector('header').offsetHeight;
     mapa.setView(mapa.unproject(mapa.project([p[1], p[2]], z).add([0, (abajo - arriba) / 2]), z), z, { animate: false });
   }
 
@@ -177,6 +179,13 @@ const Mapa = (() => {
     const cod = esEst ? '' : Viaje.codigo(p), acc = nodo('div', 'acciones'), lugar = { nombre: limpia(p[0]), lat: p[1], lon: p[2], tipo: esEst ? 'Estación de TransMilenio' : cod ? `Parada ${cod}` : 'Parada', ...(esEst ? { estacion } : { parada }) };
     for (const [k, txt] of [['desde', 'Salir de aquí'], ['hasta', 'Ir hasta aquí']]) { const b = nodo('button', '', txt); b.onclick = () => { cambiarModo('viaje'); Viaje.poner(k, lugar); }; acc.append(b); }
     const n = [cabecera(lugar.nombre, Favoritos.estrella('lugar', lugar)), nodo('small', 'aviso', `${lugar.tipo} · ${new Set(filas.map(f => f.ruta + f.letrero)).size} rutas`), acc, ...Mas.en(esEst ? [base.estaciones[estacion][3]] : [p[5]]), ...Avisos.deParada(esEst ? [base.estaciones[estacion][3], ...plan.estacion(estacion).map(i => base.paradas[i][5])] : [p[5]])];
+    const vs = esEst ? Viaje.vagonesDe(estacion) : [], portal = vs.some(v => v.nombre.length > 1);
+    if (vs.length) {
+      const d = nodo('div', 'filtros'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Qué ver');
+      for (const [k, txt] of [['', 'Próximos buses'], ['vagones', portal ? 'Plataformas' : 'Vagones']]) { const b = nodo('button', '', txt); b.setAttribute('aria-pressed', k === (abierta.vista || '')); b.onclick = () => { abierta.vista = k; ficha(); }; d.append(b); }
+      n.push(d);
+      if (abierta.vista === 'vagones') { hoja(...n, ...vs.map(v => cajaVagon(v, filas, t))); return; }
+    }
     for (const f of filas) {
       const b = nodo('button', 'paso'), tx = nodo('span', 'txt', destino(f.r, f.letrero)), c = nodo('span', 'cuando');
       const hoy = f.primero === undefined ? 'Hoy no pasa' : `${Viaje.reloj(f.primero)} a ${Viaje.reloj(f.ultimo)}${f.cada ? ` · cada ${f.cada} min aprox.` : ''}`;
@@ -191,6 +200,21 @@ const Mapa = (() => {
       b.onclick = () => { ruta = f.r; cambiarModo('rutas'); }; n.push(b);
     }
     hoja(...n);
+  }
+
+  /** Un vagón con las rutas de cada lado. Las que no pasan en las próximas dos horas van aparte. */
+  function cajaVagon(v, filas, t) {
+    const d = nodo('section', 'vagon'), tt = nodo('h3', '', v.nombre.length === 1 ? `Vagón ${v.nombre}` : v.nombre), luego = [], vistas = new Set(), unicas = l => l.filter((f, i) => l.findIndex(o => o.letrero === f.letrero) === i);
+    if (v.extremo) tt.append(nodo('small', '', `lado ${v.extremo}`)); d.append(tt);
+    const insignia = f => { const b = nodo('button', 'placa'); Colores.pintar(b, f.r, f.letrero); b.setAttribute('aria-label', `${f.letrero} hacia ${destino(f.r, f.letrero)}`); b.onclick = () => { ruta = f.r; cambiarModo('rutas'); }; return b; };
+    const grupo = l => { const p = nodo('div', 'placas'); p.append(...l.map(insignia)); return p; }, orden = (a, b) => a.letrero.localeCompare(b.letrero, 'es', { numeric: true });
+    for (const h of new Set(v.lados.map(l => l.hacia))) {
+      const ps = v.lados.filter(l => l.hacia === h).map(l => l.parada), mias = filas.filter(f => ps.includes(f.parada)).sort(orden), ya = mias.filter(f => f.vivos.length || f.siguientes[0] - t <= 720); luego.push(...mias.filter(f => !ya.includes(f)));
+      if (ya.length) { if (h) d.append(nodo('small', 'aviso', `Hacia el ${h}`)); d.append(grupo(unicas(ya))); ya.forEach(f => vistas.add(f.letrero)); }
+    }
+    const resto = unicas(luego).filter(f => !vistas.has(f.letrero)).sort(orden);
+    if (resto.length) { const g = grupo(resto); g.classList.add('luego'); d.append(nodo('small', 'aviso', 'Ahora no pasan'), g); }
+    return d;
   }
 
   const frase = s => s.replace(/m\.\./g, 'm.');

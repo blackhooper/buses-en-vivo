@@ -325,7 +325,7 @@ const Viaje = (() => {
     conUbicacion(si) { conGps = si; },
     /** Llegó una lectura nueva de los buses. */
     lectura() { if (modo === 'viaje' && resultado && !elegida && !cuando && !el('viaje').hidden) opciones(true); },
-    alerta, sitio, cerrarPaneles() { for (const id of ['guardar', 'punto', 'hora']) if (!el(id).hidden) { el(id).hidden = true; return true; } return false; },
+    alerta, sitio, vagonesDe: e => vagones.deEstacion(e, plan.P), cerrarPaneles() { for (const id of ['guardar', 'punto', 'hora']) if (!el(id).hidden) { el(id).hidden = true; return true; } return false; },
     rutas: () => new Set(elegida ? elegida.buses.map(b => rutaDe(b)[0]) : []),
     inicio,
     mostrar() { capa.addTo(mapa); if (resultado) { document.body.classList.add('con-viaje'); el('viaje').hidden = false; } else inicio(); },

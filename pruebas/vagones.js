@@ -16,4 +16,11 @@ const est = new Map(); base.paradas.forEach((p, i) => { const m = vagon(i); if (
 console.log('coinciden', bien, 'distintos', distintos, '| estaciones con vagón', [...est.values()].filter(Boolean).length, 'de', est.size); // las rutas cambian de vagón de vez en cuando
 assert(bien >= 60 && distintos.length <= 3);
 for (const e of ['Calle 187', 'Terminal', 'Calle 142']) base.paradas.forEach((p, i) => { if (p[4] >= 0 && base.estaciones[p[4]][0] === e && vagon(i)) assert.equal(vagon(i).letra, ''); });
+
+// Terreros, según lo que Juan vio en la estación (2026-12-22), y el sentido de cada lado.
+const P = JSON.parse(require('fs').readFileSync(__dirname + '/../web/viajes.json')).patrones, de = n => vagon.deEstacion(base.estaciones.findIndex(e => e[0].startsWith(n)), P);
+const rutas = i => new Set(P.filter(p => p[1].includes(i)).map(p => base.rutas[p[0]][1])), tiene = (v, r) => v.lados.some(l => rutas(l.parada).has(r));
+const [A, B, C] = de('Terreros'); for (const [v, l] of [[A, 'K43 L41'], [B, 'E48 G45'], [C, 'B46 E42']]) for (const r of l.split(' ')) assert(tiene(v, r) || r === 'G45' && tiene(v, 'S45'), r);
+for (const e of ['Terreros', 'Calle 53', 'Ricaurte', 'Portal Sur', 'Universidades']) console.log(e, de(e).map(v => `${v.nombre}${v.extremo && ' ' + v.extremo}: ${v.lados.map(l => `[${l.hacia}] ${[...rutas(l.parada)].join(' ')}`).join(' / ')}`));
+let sin = 0, con = 0; base.estaciones.forEach((e, i) => vagon.deEstacion(i, P).forEach(v => v.nombre.length === 1 && v.lados.length > 1 && (v.lados.every(l => l.hacia) ? con++ : sin++))); console.log('vagones con los dos sentidos claros', con, 'sin', sin);
 console.log('bien');

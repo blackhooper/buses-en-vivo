@@ -1,9 +1,9 @@
 {
- "version": "1.7",
- "numero": 19,
+ "version": "1.8",
+ "numero": 20,
  "nativo": 2,
  "archivos": {
-  "app.css": "cae8805512d887db034513a4c0ec1382e22fbc2fef6bf7a0d87dbd4fed1f7d26",
+  "app.css": "ca07f33191b3587b64448394e7625474d74da5ca3a9820fc3f7d4643a34c348e",
   "app.js": "3a5b39c9757842247660d41dd7b2abcc3a29722947f9c531503335e9d70cac81",
   "colores.js": "d20303ab8a450e975e82e17be28aa861df201c2a41ae5f227549f8d6aa6762e2",
   "direcciones.js": "55fae2fe5b9e75035a58da6a8fcdb0a78f0076132a2588fc95b25b42336a6f70",
@@ -19,15 +19,15 @@
   "licencias.txt": "666fca7e591d9a5abd016e2d27162c495e3adf1b5c2c401929247ee407d437a3",
   "llegadas.js": "41cd94553cdabed3f04d00290e0e9a7c3253b3bbab555515ce3fb911a95f8ec7",
   "pantalla-avisos.js": "7d064503400e760a9fbb9460e0343f419daf4665fdcdcf897f2a7f7c2c8edbd1",
-  "pantalla-mapa.js": "dea2f3c8fd688baee08eddf74ed55348f41a0f05f844178295eb3bd249ce7acc",
+  "pantalla-mapa.js": "33ec6c653c6dda29787d0f1019c79ee9a6590cb5290670bb6613883be5242287",
   "pantalla-mas.js": "83c4c98d4594e94e5e6c36c01f693f8d623c2533ebe2dd62e62ed111ec3f31d0",
   "pantalla-tarjeta.js": "6953c51eea64e410dd380842c20fce120f64346f24c017d89604dfe0cc0632a8",
-  "pantalla-viaje.js": "bf70542433b2ac624f191ae41b3264d6d2ce9667f617a4561c0b923aebe2908b",
+  "pantalla-viaje.js": "a3fb5dbfac0397a1ed04d2125aaa8e95147759ebebdeebcd52698bbee7b37e55",
   "rutas.json": "4f9aff1599b041efe96b175f64c0b425d90b2d231f469df9820747d9122b6a97",
   "servicios.json": "223cc0f01dc8fa77ea140845c5f6c0fb2783ef885750a447c7855ea72e71d7c4",
   "tiendas.js": "3653ad93f3ba2afe9046ead37c727d591de9910747ececf29cd8f29373dc3709",
   "tullave.js": "9b401a2ec40aecca027a0aef9cc0531d48e4b67dfe4873654423f010687aec50",
-  "vagones.js": "7e75a9916739ec2c56676b44b29c678ac508ed806cb5073a2e4608da0c97bda6",
+  "vagones.js": "c685a55b209309675f2c18d27f993096403b3ee3424399dea1bb7c778bd6e1d8",
   "viajes.js": "90fbb6b13af60ec6ec4d69c70285df66d625ebd7fa1daf53158ad6186cece644",
   "viajes.json": "da334f2725a612ed2c27ba59b180d801a35f0dd0fba76b6cf8dee1e2be744e69"
  }
