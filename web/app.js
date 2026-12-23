@@ -1,5 +1,4 @@
 const CADA = 30, BUS_VIEJO = 300, FEED_VIEJO = 180; // segundos
-const COLOR = { 1: '#c4161c', 6: '#7a3fa0', 3: '#1f5fbf', 2: '#1b7f46', 4: '#a85b00', 5: '#a85b00', 7: '#b0106a' };
 const TIPO = { 1: 'TransMilenio troncal', 6: 'Dual', 3: 'SITP urbano', 2: 'Alimentador', 4: 'SITP complementario', 5: 'SITP especial', 7: 'TransMiCable' };
 const $ = id => document.getElementById(id), ahora = () => Date.now() / 1000;
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -31,13 +30,20 @@ const CERCA = 15; // acercamiento desde el que el mapa muestra todos los buses
 const quietos = () => modo === 'avisos' || modo === 'mas';
 const enPantalla = b => mapa.getZoom() >= CERCA && mapa.getBounds().contains([b.lat, b.lon]);
 const deRuta = id => feed ? feed.buses.filter(b => b.ruta === id && reciente(b)) : [];
-const nombre = r => r[2].replace(/\s*\|\|\s*/g, ' ↔ ');
+// TransMilenio escribe los destinos de muchas formas ("P.SUBA", "PElDorado"): aquí quedan iguales.
+const PORTALES = { norte: 'Norte', suba: 'Suba', sur: 'Sur', usme: 'Usme', tunal: 'Tunal', américas: 'Américas', eldorado: 'El Dorado', 80: '80', '20 de julio': '20 de Julio' };
+function limpiarDestino(s) {
+  const m = s.trim().match(/^P(?:ortal|\.|(?= |ElD))\s*(.+?)( Ciclovía)?$/i), p = m && PORTALES[m[1].toLowerCase()];
+  return p ? `Portal ${p}${m[2] || ''}` : { UNIVERSIDADES: 'Universidades', Aguas: 'Las Aguas', 'G. Santander': 'General Santander', Quintaparedes: 'Quinta Paredes' }[s] || s;
+}
+const partesDe = r => r[2].split('||').map(s => { const t = s.trim(), l = r[6].find(x => t.startsWith(x + ' ')); return l ? `${l} ${limpiarDestino(t.slice(l.length + 1))}` : limpiarDestino(t); });
+const nombre = r => partesDe(r).join(' ↔ ');
 const letrero = r => r[6].join('/'); // lo que dice el bus, por ejemplo H116/C116
 
 function elegir(id) {
   ruta = porId[id]; guardar('ruta', id);
-  const color = COLOR[ruta[3]];
-  $('placaRuta').textContent = letrero(ruta); $('placaRuta').style.background = color; $('nombreRuta').textContent = nombre(ruta);
+  const color = Colores.de(ruta);
+  $('placaRuta').textContent = letrero(ruta); Colores.pintar($('placaRuta'), ruta); $('nombreRuta').textContent = nombre(ruta);
   capaRuta.clearLayers();
   const linea = L.polyline(decodificar(ruta[4]), { color, weight: 5, opacity: .75 }).addTo(capaRuta);
   for (const i of ruta[5]) {
@@ -57,7 +63,7 @@ function pintar() {
       vistos.add(b.id);
       let m = marcas.get(b.id);
       if (!m) {
-        m = L.marker([b.lat, b.lon], { zIndexOffset: 1000, title: 'Bus', icon: L.divIcon({ className: '', iconSize: [tam, tam], html: `<div class="bus" style="width:${tam}px;height:${tam}px;background:${COLOR[r[3]]}"><svg viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.7V21h-3v-2H8v2H5v-2.3A2 2 0 0 1 4 17V5a2 2 0 0 1 2-2zm0 3v6h12V6zm1.5 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></div>` }) });
+        m = L.marker([b.lat, b.lon], { zIndexOffset: 1000, title: 'Bus', icon: L.divIcon({ className: '', iconSize: [tam, tam], html: `<div class="bus" style="width:${tam}px;height:${tam}px;background:${Colores.de(r)}"><svg style="fill:${Colores.tinta(Colores.de(r))}" viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.7V21h-3v-2H8v2H5v-2.3A2 2 0 0 1 4 17V5a2 2 0 0 1 2-2zm0 3v6h12V6zm1.5 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></div>` }) });
         m.bindPopup(() => { const d = nodo('div'), x = m.bus; d.append(nodo('b', '', `${letrero(r)} · bus ${x.etiqueta || x.placa || x.id}`)); if (x.placa && x.placa !== x.etiqueta) d.append(nodo('div', '', `Placa ${x.placa}`)); d.append(nodo('div', '', `Posición de las ${hora(x.hora)} (${hace(ahora() - x.hora)})`)); return d; });
         m.addTo(capaBuses); marcas.set(b.id, m);
       }
@@ -113,7 +119,7 @@ function mostrarMas(n = cuentas) {
   cuentas = n;
   $('resultados').append(...encontradas.slice(mostradas, mostradas += 60).map(r => {
     const li = nodo('li'), ir = nodo('button', 'ir'), p = nodo('span', 'placa', letrero(r)), t = nodo('span', 'txt', nombre(r));
-    p.style.background = COLOR[r[3]];
+    Colores.pintar(p, r);
     t.append(nodo('small', '', TIPO[r[3]] + (feed ? ` · ${n[r[0]] || 0} ${n[r[0]] === 1 ? 'bus' : 'buses'} ahora` : '')));
     ir.append(p, t); ir.onclick = () => { $('lista').hidden = true; elegir(r[0]); };
     const f = nodo('button', 'fav', favs.has(r[0]) ? '★' : '☆'); f.setAttribute('aria-label', `Favorita ${r[1]} ${nombre(r)}`); f.setAttribute('aria-pressed', favs.has(r[0]));

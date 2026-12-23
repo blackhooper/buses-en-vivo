@@ -7,10 +7,26 @@ const Mapa = (() => {
   const limpia = s => s.replace(/\.$/, '');
 
   function dibujar() { // lo fijo: troncales, cable y estaciones
-    for (const r of base.rutas) if (r[3] === 1 || r[3] === 7) L.polyline(decodificar(r[4]), { renderer: lienzo, interactive: false, color: r[3] === 1 ? '#d9484c' : COLOR[7], weight: 4 }).addTo(capa);
+    // Cada tramo de troncal lleva el color de la estación más cercana. Muchas rutas comparten calle: cada pedazo se dibuja una vez.
+    const zonas = base.estaciones.map((e, i) => [e[1], e[2], Colores.deZona(Colores.zona(i))]), hechos = new Set(), porColor = {};
+    for (const r of base.rutas) {
+      if (r[3] === 7) L.polyline(decodificar(r[4]), { renderer: lienzo, interactive: false, color: Colores.de(r), weight: 4 }).addTo(capa);
+      if (r[3] !== 1) continue;
+      const p = decodificar(r[4]); let tramo = null, antes = '';
+      for (let i = 1; i < p.length; i++) {
+        const a = p[i - 1], b = p[i], k = [a, b].map(x => x.map(v => v.toFixed(4)).join()).sort().join('|');
+        if (hechos.has(k)) { tramo = null; continue; }
+        hechos.add(k);
+        const la = (a[0] + b[0]) / 2, lo = (a[1] + b[1]) / 2; let d = 9, c = '';
+        for (const z of zonas) { const x = (z[0] - la) ** 2 + (z[1] - lo) ** 2; if (x < d) { d = x; c = z[2]; } }
+        if (!tramo || c !== antes) { tramo = [a]; (porColor[c] = porColor[c] || []).push(tramo); antes = c; }
+        tramo.push(b);
+      }
+    }
+    for (const c in porColor) L.polyline(porColor[c], { renderer: lienzo, interactive: false, color: c, weight: 4 }).addTo(capa);
     base.estaciones.forEach((e, i) => {
       if (!plan.estacion(i).length) return;
-      const m = L.circleMarker([e[1], e[2]], { renderer: lienzo, radius: 6, color: '#8f1015', weight: 2, fillColor: '#fff', fillOpacity: 1 }).addTo(capa);
+      const m = L.circleMarker([e[1], e[2]], { renderer: lienzo, radius: 6, color: Colores.deZona(Colores.zona(i)), weight: 3, fillColor: '#fff', fillOpacity: 1 }).addTo(capa);
       m.on('click', () => abrir({ estacion: i }));
     });
   }
@@ -21,7 +37,7 @@ const Mapa = (() => {
     if (z >= 14) base.estaciones.forEach((e, i) => { if (plan.estacion(i).length && b.contains([e[1], e[2]])) L.marker([e[1], e[2]], { interactive: false, opacity: 0, icon: L.divIcon({ className: '', iconSize: [0, 0] }) }).bindTooltip(nodo('span', '', e[0].split(' - ')[0]), { permanent: true, direction: 'right', offset: [8, 0], className: 'nombre-estacion' }).addTo(nombres); });
     if (z >= CERCA) base.paradas.forEach((s, i) => {
       if (s[4] >= 0 || !b.contains([s[1], s[2]]) || !plan.conServicio(i)) return;
-      L.circleMarker([s[1], s[2]], { renderer: lienzo, radius: 6, color: COLOR[3], weight: 2, fillColor: '#fff', fillOpacity: 1 }).on('click', () => abrir({ parada: i })).addTo(puntual);
+      L.circleMarker([s[1], s[2]], { renderer: lienzo, radius: 6, color: '#00608b', weight: 2, fillColor: '#fff', fillOpacity: 1 }).on('click', () => abrir({ parada: i })).addTo(puntual);
     });
     pintar();
   }
@@ -32,8 +48,8 @@ const Mapa = (() => {
     if (modo !== 'viaje') document.body.classList.remove('con-viaje');
   }
   function cabecera(titulo, estrella) { const c = nodo('div', 'cabviaje'), x = nodo('button', '', 'Cerrar'); x.onclick = cerrar; c.append(nodo('span', '', titulo)); if (estrella) c.append(estrella); c.append(x); return c; }
-  function placa(r, letra) { const p = nodo('span', 'placa', letra); p.style.background = COLOR[r[3]]; return p; }
-  function destino(r, letra) { const partes = r[2].split('||').map(s => s.trim()), m = partes.find(s => s.startsWith(letra + ' ')); return m ? m.slice(letra.length + 1) : partes.join(' ↔ '); }
+  function placa(r, letra) { const p = nodo('span', 'placa', letra); return Colores.pintar(p, r, letra); }
+  function destino(r, letra) { const partes = partesDe(r), m = partes.find(s => s.startsWith(letra + ' ')); return m ? m.slice(letra.length + 1) : partes.join(' ↔ '); }
 
   /** lugar: {estacion} o {parada} */
   function abrir(lugar) {

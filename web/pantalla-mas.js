@@ -85,10 +85,10 @@ const Mas = (() => {
       if (w) v.push(`Baño: ${datos.banos.horarios[w[1]]}`); if (b) v.push(`Cicloparqueadero: ${cupos(b)}`);
       return v.map(s => nodo('small', 'aviso', s));
     },
-    /** Lo que cuesta un viaje. u: tiempo entre subirse al primer y al último bus, en unidades de 10 s. */
-    pasaje(buses, u) {
+    /** Lo que cuesta un viaje. pagos: veces que se valida la tarjeta. u: tiempo entre subirse al primer y al último bus, en unidades de 10 s. */
+    pasaje(buses, pagos, u) {
       const t = datos.tarifa, x = vieja() ? ` (tarifa de ${t.desde.slice(0, 4)}, puede haber cambiado)` : '';
-      if (buses < 2) return `Pasaje: ${pesos(t.pasaje)}${x}.`;
+      if (pagos < 2) return `Pasaje: ${pesos(t.pasaje)}${x}.${buses > 1 ? ' Pagas uno solo: cambias de bus sin salir de la estación.' : ''}`;
       if (u > t.ventana * 6) return `Pasaje: ${pesos(t.pasaje)}${x}. Este viaje pasa de los ${t.ventana} minutos de transbordo gratis, así que te pueden cobrar otro.`;
       return `Pasaje: ${pesos(t.pasaje)}${x}, con transbordos gratis si tu TuLlave está personalizada. Si no, pagas cada bus en el que valides.`;
     }

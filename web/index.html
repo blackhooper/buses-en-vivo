@@ -14,7 +14,8 @@
       <button id="hasta"><small>Hasta</small><span>¿A dónde vas?</span></button>
     </div>
     <button id="invertir" aria-label="Invertir origen y destino">⇅</button>
-    <div class="opciones"><button id="cuando">Salir ahora</button><select id="prefiere" aria-label="Preferencia"><option value="rapido">Más rápido</option><option value="transbordos">Menos transbordos</option><option value="pie">Menos caminata</option></select></div>
+    <button id="cuando" class="cuando-viajas"><span id="cuandoTexto">Hoy, salir ahora</span><small id="cuandoDia"></small><b>Cambiar</b></button>
+    <div id="guardaPrefiere" hidden><select id="prefiere" aria-label="Preferencia"><option value="rapido">Más rápido</option><option value="transbordos">Menos transbordos</option><option value="pie">Menos caminata</option></select></div>
   </div>
   <div id="sobreMapa" class="sobremapa"><button id="buscarParada">Buscar parada o estación</button><button id="cerca" hidden>Cerca de mí</button></div>
   <button id="elegir" class="ruta-actual"><span id="placaRuta" class="placa">?</span><span id="nombreRuta">Elige una ruta</span><span class="cambiar">Cambiar</span></button>
@@ -48,9 +49,14 @@
 </section>
 <section id="hora" class="panel" hidden>
   <div class="cab"><h2>¿Cuándo viajas?</h2><button id="cerrarHora">Cerrar</button></div>
-  <button id="ahoraMismo" class="fila">Salir ahora</button>
-  <label class="campo">Fecha y hora<input id="fechaHora" type="datetime-local"></label>
-  <button id="salirA" class="principal">Salir a esa hora</button><button id="llegarA" class="principal claro">Llegar antes de esa hora</button>
+  <button id="ahoraMismo" class="principal claro">Salir ahora mismo</button>
+  <p class="grupo">Día</p>
+  <div id="dias" class="chips" role="group" aria-label="Día del viaje"></div>
+  <label class="campo">Otra fecha<input id="fechaViaje" type="date"></label>
+  <p id="tipoDia" class="aviso" aria-live="polite"></p>
+  <label class="campo">Hora<input id="horaViaje" type="time"></label>
+  <div id="sentidoHora" class="chips" role="group" aria-label="Salir o llegar"><button data-llegar="">Salir a esa hora</button><button data-llegar="1">Llegar antes de esa hora</button></div>
+  <button id="usarHora" class="principal">Buscar con esta fecha y hora</button>
 </section>
 <section id="lista" class="panel" hidden>
   <div class="cab"><input id="buscar" type="search" placeholder="Busca tu ruta: B13, F19, Suba…" autocomplete="off" aria-label="Buscar ruta"><button id="cerrarLista">Cerrar</button></div>
@@ -64,5 +70,5 @@
   <button id="actualizar" class="principal">Actualizar ahora</button>
   <p class="nota">Prototipo independiente, no es una app oficial. Posiciones, rutas y paradas: TRANSMILENIO S.A. Mapa: © OpenStreetMap. Con la app abierta se descargan datos cada 30 segundos, así que gasta datos móviles; si puedes, úsala con wifi.</p>
 </section>
-<script src="leaflet.js"></script><script src="feed.js"></script><script src="viajes.js"></script><script src="favoritos.js"></script><script src="pantalla-avisos.js"></script><script src="pantalla-mas.js"></script><script src="llegadas.js"></script><script src="pantalla-mapa.js"></script><script src="pantalla-viaje.js"></script><script src="app.js"></script>
+<script src="leaflet.js"></script><script src="feed.js"></script><script src="colores.js"></script><script src="viajes.js"></script><script src="favoritos.js"></script><script src="pantalla-avisos.js"></script><script src="pantalla-mas.js"></script><script src="llegadas.js"></script><script src="pantalla-mapa.js"></script><script src="pantalla-viaje.js"></script><script src="app.js"></script>
 </body></html>

@@ -38,9 +38,20 @@ function crearPlaneador(base, datos) {
   }
 
   const perfiles = P.map(p => p[3].map(d => d && Object.fromEntries(Object.entries(d[1]).map(([f, s]) => [f, crecientes(s)]))));
-  const festivos = new Set(datos.festivos);
+  // El archivo oficial solo trae los festivos del año en curso; los demás se calculan con la Ley 51 de 1983, más el 9 de julio, festivo desde 2026.
+  const festivos = new Set(datos.festivos), calculados = {}, anosOficiales = new Set(datos.festivos.map(f => Math.floor(f / 10000)));
+  function festivosDe(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), x = h + l - 7 * m + 114;
+    const pascua = Date.UTC(y, Math.floor(x / 31) - 1, x % 31 + 1), D = 864e5, lunes = t => t + (8 - new Date(t).getUTCDay()) % 7 * D;
+    return [...[[1, 1], [5, 1], [7, 20], [8, 7], [12, 8], [12, 25]].map(([m, d]) => Date.UTC(y, m - 1, d)), pascua - 3 * D, pascua - 2 * D,
+      ...[[1, 6], [3, 19], [6, 29], [7, 9], [8, 15], [10, 12], [11, 1], [11, 11]].map(([m, d]) => lunes(Date.UTC(y, m - 1, d))), pascua + 43 * D, pascua + 64 * D, pascua + 71 * D].map(t => +new Date(t).toISOString().slice(0, 10).replace(/-/g, ''));
+  }
+  function esFestivo(fecha) {
+    const y = fecha.getUTCFullYear(), k = y * 10000 + (fecha.getUTCMonth() + 1) * 100 + fecha.getUTCDate();
+    return anosOficiales.has(y) ? festivos.has(k) : (calculados[y] = calculados[y] || new Set(festivosDe(y))).has(k);
+  }
   function tipoDia(fecha) { // 0 hábil, 1 sábado, 2 domingo o festivo
-    if (festivos.has(fecha.getUTCFullYear() * 10000 + (fecha.getUTCMonth() + 1) * 100 + fecha.getUTCDate())) return 2;
+    if (esFestivo(fecha)) return 2;
     return [2, 0, 0, 0, 0, 0, 1][fecha.getUTCDay()];
   }
   // Horario de un día, con la madrugada que viene del día anterior y el comienzo del siguiente.
@@ -237,6 +248,6 @@ function crearPlaneador(base, datos) {
   }
   const estacion = e => hijas.get(e) || [];
   const conServicio = s => pasan[s].length > 0;
-  return { planear, servicios, horario, tiempos, letrero, estacion, conServicio, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
+  return { planear, servicios, horario, tiempos, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
 }
 if (typeof module === 'object') module.exports = crearPlaneador;

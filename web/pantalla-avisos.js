@@ -52,7 +52,7 @@ const Avisos = (() => {
     if (f) d.append(nodo('small', '', f));
     if (completa) {
       const ps = nodo('div', 'placas'), rs = v.rutas.map(x => porId[x]).filter((r, i, t) => r && t.findIndex(o => o && o[3] === r[3] && letrero(o) === letrero(r)) === i), ss = v.paradas.map(paradaDe).filter(Boolean), resto = Math.max(0, rs.length - 24) + Math.max(0, ss.length - 12);
-      for (const r of rs.slice(0, 24)) { const b = nodo('button', 'placa', letrero(r)); b.style.background = COLOR[r[3]]; b.setAttribute('aria-label', `Ver ruta ${letrero(r)}`); b.onclick = () => { ruta = r; cambiarModo('rutas'); }; ps.append(b); }
+      for (const r of rs.slice(0, 24)) { const b = nodo('button', 'placa', letrero(r)); Colores.pintar(b, r); b.setAttribute('aria-label', `Ver ruta ${letrero(r)}`); b.onclick = () => { ruta = r; cambiarModo('rutas'); }; ps.append(b); }
       for (const [n, l] of ss.slice(0, 12)) { const b = nodo('button', 'parada', n); b.onclick = () => Mapa.abrir(l); ps.append(b); }
       if (resto) ps.append(nodo('small', '', `y ${resto} más`));
       if (ps.childNodes.length) d.append(ps);
