@@ -18,5 +18,6 @@ await p.evaluate(()=>Favoritos.cerrarOrganizar());await p.evaluate(id=>alNativo(
 await toca('#viaje .fila','Te aviso');await toca('#contenidoSalida .fila','Apagar');await w(3500);assert.deepEqual(ultimo('salidas').salidas,[]);assert(/Avisarme antes de salir/.test(await p.$eval('#viaje',x=>x.innerText)));
 await p.evaluate(()=>alNativo({tipo:'abrir',que:'favoritos'}));await w(300);assert(!await p.$eval('#organizar',x=>x.hidden));await p.evaluate(()=>alNativo({tipo:'abrir',que:'fav/noexiste'}));assert(await p.evaluate(()=>atras()));
 // con el instalador anterior no se ofrece nada de esto
-nativo=6;const n=pedidos.length;await p.reload();await w(3500);await toca('.mis-favoritos');assert.equal((await p.$$('.campana')).length,0);assert(!pedidos.slice(n).some(x=>['salidas','widget'].includes(x[0])));
+nativo=6;await p.reload();const n=pedidos.length; // lo que mandó la página de antes no cuenta
+await w(3500);await toca('.mis-favoritos');assert.equal((await p.$$('.campana')).length,0);assert(!pedidos.slice(n).some(x=>['salidas','widget'].includes(x[0])));
 console.log('errores',e);await b.close();srv.close()})().catch(e=>{console.error(e);process.exit(1)});

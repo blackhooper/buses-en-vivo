@@ -73,10 +73,17 @@ const Viaje = (() => {
     pide = p; el('buscarPunto').value = ''; el('buscarPunto').placeholder = p.hint; el('avisoPunto').hidden = !p.aviso; el('avisoPunto').textContent = p.aviso || '';
     el('enMapa').hidden = !!p.paradas; el('miUbicacion').hidden = !!p.paradas || !!p.sinMi;
     el('miUbicacion').disabled = !conGps; el('miUbicacion').querySelector('small').textContent = conGps ? '' : 'Necesita el instalador 0.5';
-    if (!p.paradas) cargarDirecciones();
+    el('dictar').hidden = !(Nativo.estado && Nativo.estado.dictado); if (!p.paradas) cargarDirecciones();
     listarLugares(); el('punto').hidden = false; el('punto').scrollTop = 0;
   }
   function escogido(p) { el('punto').hidden = true; pide.al(p); }
+  /** Lo que la persona dijo, escrito por el celular en hasta tres versiones. Se queda la primera que encuentra algo, y quien oye sigue en ese resultado. */
+  function dictado({ textos }) {
+    if (el('punto').hidden) return; const a = el('avisoPunto'), primero = () => el('lugares').querySelector('.ir'); a.hidden = !!textos;
+    if (!textos) { a.textContent = 'No te entendí. Toca Dictar otra vez o escríbelo.'; return Lector.decir(a.textContent, true); }
+    for (const t of [...textos, textos[0]]) { el('buscarPunto').value = t; listarLugares(); if (primero()) return Lector.ir(primero()); }
+    Lector.decir(el('lugares').textContent, true);
+  }
   function abrirPunto(k, aviso) {
     if (k === 'desde' && buscandome) { buscandome = 0; campo('desde'); }
     pedirPunto({ hint: { desde: 'Origen: dirección, lugar o estación', hasta: 'Destino: dirección, lugar o estación' }[k], aviso, viaje: true, al: p => poner(k, p) });
@@ -384,7 +391,7 @@ const Viaje = (() => {
       plan = plan_; vagones = crearVagones(base, accesos); capa = L.layerGroup(); prepararLugares();
       for (const k of ['desde', 'hasta']) el(k).onclick = () => abrirPunto(k);
       el('invertir').onclick = () => { buscandome = 0; [puntos.desde, puntos.hasta] = [puntos.hasta, puntos.desde]; campo('desde'); campo('hasta'); calcular(); };
-      el('buscarPunto').oninput = listarLugares; el('cerrarPunto').onclick = () => { el('punto').hidden = true; };
+      el('dictar').onclick = () => Nativo.pedir('dictar').catch(() => {}); Nativo.al('dictado', dictado); el('buscarPunto').oninput = listarLugares; el('cerrarPunto').onclick = () => { el('punto').hidden = true; };
       el('miUbicacion').onclick = () => { if (pide.sinUbicar) return escogido(AQUI()); const s = el('miUbicacion').querySelector('small'), mio = pide; s.textContent = 'Buscando tu ubicación…'; dondeEstoy(p => { if (pide === mio && !el('punto').hidden) escogido(aqui(p)); }, t => { s.textContent = t; }); };
       el('enMapa').onclick = () => { el('punto').hidden = true; if (modo !== 'viaje') { deInicio = true; const p = pide; cambiarModo('viaje'); pide = p; } if (mapa.getZoom() < 15) mapa.setZoom(15); apuntar(true); };
       el('cancelarPunto').onclick = () => apuntar(false);

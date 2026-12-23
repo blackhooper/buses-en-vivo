@@ -4,6 +4,7 @@ const { spawn } = require('child_process'), path = require('path'), os = require
 const web = path.resolve(process.argv[2] || path.join(__dirname, '../../web')), fotos = path.resolve(process.argv[3] || path.join(os.tmpdir(), 'accesible'));
 const PRUEBAS = [
   ['Letra del celular al doble, 360 px: nada cortado', 'recorrido.js', web, fotos + '/letra-doble', '360:2'],
+  ['Las dos cosas a la vez, 360 px: nada cortado', 'recorrido.js', web, fotos + '/las-dos', '360:2:1.9'],
   ['Tamaño Enorme en la app, 411 px: nada cortado', 'recorrido.js', web, fotos + '/enorme', '411:1:1.9'],
   ['Tamaño normal: sin errores ni botones sin nombre', 'recorrido.js', web, fotos + '/normal', '411:1'],
   ['Al cerrar o volver, el foco regresa a su sitio', 'volver.js', web],
