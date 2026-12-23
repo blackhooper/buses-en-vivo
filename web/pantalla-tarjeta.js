@@ -12,7 +12,7 @@ const Nativo = (() => {
 
 const Tarjeta = (() => {
   const el = id => document.getElementById(id), pesos = n => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('es-CO');
-  let paso = 'inicio', datos = null, falla = null, aviso = '', editando = false, ver = 4, mostrada = '';
+  let paso = 'inicio', datos = null, falla = null, aviso = '', editando = false, ver = 4, mostrada = '', vista = 'leer';
   const cuando = f => new Date(f + ':00Z').toLocaleString('es-CO', { timeZone: 'UTC', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   // Se guardan en el celular el último saldo y el número, por tarjeta. No salen de él.
   const guardadas = () => leer('tarjetas', []);
@@ -65,6 +65,8 @@ const Tarjeta = (() => {
   function pintar(escrito) {
     if (el('tarjeta').hidden) return;
     const n = [], e = Nativo.estado, y = el('tarjeta').scrollTop, p = Mas.valorPasaje();
+    el('tituloTarjeta').textContent = vista === 'recargar' ? 'Recargar' : 'Mi tarjeta';
+    if (vista === 'recargar') { n.push(...bloqueNumero(mostrada || (guardadas()[0] || {}).numero || leer('numeroTarjeta', '')), ...Mas.recarga()); el('contenidoTarjeta').replaceChildren(...n); el('tarjeta').scrollTop = y; if (typeof escrito === 'string') el('contenidoTarjeta').querySelector('input').value = escrito; return; }
     if (paso === 'esperando') {
       const d = nodo('div', 'acerca'); d.append(nodo('span', 'onda'), nodo('b', '', falla ? 'Inténtalo otra vez' : 'Acerca la tarjeta'), nodo('p', '', 'Ponla quieta contra la parte de atrás del celular, sin la funda si es gruesa.')); n.push(d);
       if (falla) { n.push(nodo('p', 'aviso ojo', falla.texto)); if (falla.codigo) n.push(nodo('p', 'aviso', `Código para reportarlo: ${falla.codigo}`)); }
@@ -97,9 +99,10 @@ const Tarjeta = (() => {
     el('contenidoTarjeta').replaceChildren(...n); el('tarjeta').scrollTop = y;
     const i = el('contenidoTarjeta').querySelector('input'); if (i && typeof escrito === 'string') i.value = escrito;
   }
-  function abrir() { el('tarjeta').hidden = false; el('tarjeta').scrollTop = 0; paso = 'inicio'; falla = null; aviso = ''; editando = false; datos = null; mostrada = ''; Nativo.revisar().then(pintar); }
-  function cerrar() { if (el('tarjeta').hidden) return false; parar(); datos = null; el('tarjeta').hidden = true; return true; }
+  /** que: 'leer' o 'recargar'. */
+  function abrir(que = 'leer') { vista = que; el('tarjeta').hidden = false; el('tarjeta').scrollTop = 0; paso = 'inicio'; falla = null; aviso = ''; editando = false; datos = null; mostrada = ''; pintar(); if (que === 'leer') empezar(); else Nativo.revisar().then(() => pintar()); }
+  function cerrar() { if (el('tarjeta').hidden) return false; parar(); datos = null; el('tarjeta').hidden = true; Inicio.pintar(); return true; }
   Nativo.al('tarjeta', llego);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (paso === 'esperando') paso = 'inicio'; } else if (!el('tarjeta').hidden) Nativo.revisar().then(() => pintar()); });
-  return { abrir, cerrar };
+  return { abrir, cerrar, ultimo: () => { const t = guardadas()[0]; return t && `Último saldo: ${pesos(t.saldo)}`; } };
 })();

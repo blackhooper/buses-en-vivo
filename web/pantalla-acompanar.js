@@ -10,7 +10,7 @@ const Acompanar = (() => {
   function empezar() { falla = ''; nuevo = true; Nativo.pedir('viaje/seguir', { d: JSON.stringify({ clave, ...armar() }) }).catch(() => { falla = 'no'; pintar(); }); }
   function pintar() {
     if (!caja) return; const v = actual(), n = [];
-    if (!v && !armar && caja.isConnected) { caja = null; Viaje.inicio(); return; }
+    if (!v && !armar && caja.isConnected) { caja = null; Inicio.pintar(); return; }
     if (v && (v.clave === clave || !armar)) {
       const t = nodo('span'); t.append(nodo('b', '', v.titulo), nodo('small', '', v.texto)); n.push(t, boton('Terminar', terminar));
       if (v.clave === clave && nuevo) n.push(nodo('small', 'todo', 'Puedes apagar la pantalla o usar otra app. El celular suena y vibra antes de cada bajada.'));

@@ -34,7 +34,7 @@ const Avisos = (() => {
     } catch (e) { falla = e.message; }
     pidiendo = false;
     el('cuentaAvisos').textContent = lista.filter(vigente).length || '';
-    if (modo === 'avisos') pantalla(); if (modo === 'rutas' && ruta) enRuta(ruta[0]);
+    if (modo === 'avisos') pantalla(); Inicio.avisos(); if (modo === 'rutas' && ruta) enRuta(ruta[0]);
   }
   const dia = s => new Date(s * 1000).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   function fecha(v) {
@@ -60,7 +60,7 @@ const Avisos = (() => {
     }
     return d;
   }
-  const mia = v => v.rutas.some(r => favs.has(r)) || Favoritos.lista('lugar').some(l => l.oficial && v.paradas.includes(l.oficial));
+  const mia = v => v.rutas.some(r => favs.has(r)) || [...Favoritos.lista('parada'), ...Favoritos.lista('lugar')].some(l => l.oficial && v.paradas.includes(l.oficial));
   function pantalla() {
     const n = [], grupo = (t, v) => { if (v.length) n.push(nodo('p', 'grupo', t), ...v.map(x => tarjeta(x, true))); };
     if (horaDatos) n.push(semaforo(nodo('button'), 'avisos', horaDatos, 3600, 21600));
@@ -78,18 +78,30 @@ const Avisos = (() => {
     Nativo.pedir('seguir', { d: JSON.stringify({ avisos: leer('avisarme', false), cada: 30, wifi: leer('soloWifi', false), rutas: rs }) }).catch(() => {});
   }
   function encender(si) {
-    if (!si) { guardar('avisarme', false); nota = ''; seguir(); return Mas.pantalla(); }
+    if (!si) { guardar('avisarme', false); nota = ''; seguir(); return Inicio.avisos(); }
     Nativo.pedir('permiso/avisos').catch(() => {});
   }
-  Nativo.al('permisoAvisos', o => { guardar('avisarme', o.si); nota = o.si ? '' : 'Android no dio permiso para avisarte. Puedes darlo en los ajustes de la app.'; Nativo.revisar().then(() => { seguir(); if (modo === 'mas') Mas.pantalla(); }); });
-  function ajustes() {
-    const e = Nativo.estado, n = [nodo('h3', '', 'Avisos en tu celular')], aviso = (t, c = 'aviso') => nodo('p', c, t); if (!e) return [...n, aviso('Para recibir avisos y poner el widget necesitas el instalador 1.0.')];
-    const si = leer('avisarme', false), cuantas = favs.size;
-    n.push(aviso('Te avisa si hay un desvío, un cierre u otra novedad en tus rutas favoritas, aunque la app esté cerrada.'), Mas.opciones([[true, 'Encendidos'], [false, 'Apagados']], si, encender, 'Avisos en tu celular'));
+  Nativo.al('permisoAvisos', o => { guardar('avisarme', o.si); nota = o.si ? '' : 'Android no dio permiso para avisarte. Puedes darlo en los ajustes de la app.'; Nativo.revisar().then(() => { seguir(); Inicio.avisos(); }); });
+  function interruptor(texto, si, al) { const b = nodo('button', 'interruptor'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', si); b.append(nodo('span', '', texto), nodo('i')); b.onclick = () => al(!si); return b; }
+  /** Avisos en el celular y con qué conexión revisar. */
+  function interruptores() {
+    const e = Nativo.estado, si = leer('avisarme', false), n = [], aviso = (t, c = 'aviso') => nodo('p', c, t); if (!e) return n;
+    n.push(interruptor('Avisarme de mis buses en el celular', si, encender));
     if (nota || si && !e.puedeAvisar) { const b = nodo('button', 'fila', 'Abrir los ajustes de la app'); b.onclick = () => Nativo.pedir('abrir', { q: 'ajustes' }); n.push(aviso(nota || 'Android tiene bloqueados los avisos de esta app.', 'aviso ojo'), b); }
-    if (!cuantas) n.push(aviso('Todavía no tienes rutas favoritas. Márcalas con la estrella en la lista de rutas.', 'aviso ojo')); else n.push(aviso(`Rutas favoritas: ${[...favs].map(id => porId[id]).filter(Boolean).map(letrero).slice(0, 20).join(', ')}.`));
-    if (si || e.widget) n.push(Mas.opciones([[false, 'Con datos o wifi'], [true, 'Solo con wifi']], leer('soloWifi', false), k => { guardar('soloWifi', k); seguir(); Mas.pantalla(); }, 'Conexión para revisar'), aviso('Pueden tardar unos 30 minutos en llegarte.'));
-    n.push(aviso('Para poner el widget: mantén el dedo en un espacio vacío de la pantalla de inicio, toca Widgets y busca Buses en vivo.')); return n;
+    if (si || e.widget) n.push(interruptor('Revisar solo con wifi', leer('soloWifi', false), k => { guardar('soloWifi', k); seguir(); Inicio.avisos(); }));
+    if (si) n.push(favs.size ? aviso('Te avisa de tus buses favoritos aunque la app esté cerrada. Puede tardar unos 30 minutos.') : aviso('Marca tus buses con la estrella en Rutas y paradas para que te avise de ellos.', 'aviso ojo'));
+    return n;
+  }
+  /** Los primeros avisos en una línea, los de tus favoritos primero. Al tocarlos se ven completos. */
+  function cortos(cuantos) {
+    const hoy = lista.filter(vigente), orden = [...hoy.filter(mia), ...hoy.filter(v => !mia(v))], ver = () => cambiarModo('avisos');
+    const n = orden.slice(0, cuantos).map(v => {
+      const b = nodo('button', 'aviso-corto'), rs = v.rutas.map(x => porId[x]).filter((r, i, t) => r && t.findIndex(o => o && letrero(o) === letrero(r)) === i);
+      b.append(...rs.slice(0, 2).map(r => Colores.pintar(nodo('span', 'placa', letrero(r)), r)), ...(rs.length > 2 ? [nodo('small', '', `y ${rs.length - 2} más`)] : []), nodo('span', 'txt', v.titulo)); b.onclick = ver; return b;
+    });
+    if (!n.length) n.push(nodo('p', 'aviso', horaDatos || horaArchivo ? 'No hay avisos por ahora.' : falla ? 'No se pudieron cargar los avisos.' : 'Buscando avisos…'));
+    if (orden.length > cuantos || lista.some(futuro)) { const b = nodo('button', 'fila', lista.length > cuantos ? `Ver los ${lista.length} avisos` : 'Ver todos'); b.onclick = ver; n.push(b); }
+    return n;
   }
 
   const activos = () => lista.filter(vigente);
@@ -98,7 +110,7 @@ const Avisos = (() => {
   const nodos = v => v.slice(0, 3).map(x => tarjeta(x, false));
   function enRuta(r) { const n = deRuta(r).length, b = el('avisoRuta'), fin = Mapa.corteRuta(r); b.hidden = !n && !fin; b.textContent = [fin, n ? n === 1 ? '1 aviso en esta ruta' : `${n} avisos en esta ruta` : ''].filter(Boolean).join(' '); b.onclick = () => Mapa.fichaRuta(); }
   return {
-    pantalla, seguir, ajustes, deRuta, deParadas, nodos,
+    pantalla, seguir, cortos, interruptores, deRuta, deParadas, nodos,
     nodosDeRuta: r => nodos(deRuta(r)), deParada: p => nodos(deParadas(p)),
     enRuta,
     cadaTanto() { if (!ultimo || ahora() - ultimo > (falla ? 60 : CADA_AVISOS)) consultar(); },

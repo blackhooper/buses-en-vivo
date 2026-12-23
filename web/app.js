@@ -9,7 +9,7 @@ let version = '…', nativo = 0, avisoVersion = '', ultimaBusqueda = 0, tocada =
 const GRUPOS = { todas: null, tm: [1, 6], sitp: [3, 4, 5], alim: [2, 7] };
 
 const mapa = L.map('mapa', { zoomControl: false }).setView([4.65, -74.1], 12);
-L.tileLayer('tiles/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap', updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 1 }).addTo(mapa);
+const calles = L.tileLayer('tiles/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap', updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 1 }); // se agrega al abrir la primera pantalla con mapa
 mapa.attributionControl.setPrefix('');
 const capaRuta = L.layerGroup().addTo(mapa), capaBuses = L.layerGroup().addTo(mapa), marcas = new Map();
 
@@ -24,7 +24,8 @@ function decodificar(s) {
 }
 const ubicado = b => b.lat > 3.7 && b.lat < 5.3 && b.lon > -74.9 && b.lon < -73.5;
 const reciente = b => ubicado(b) && b.hora && feed.hora - b.hora <= BUS_VIEJO;
-let modo = leer('modo', 'viaje'); if (modo === 'avisos' || modo === 'mas') modo = 'viaje';
+let modo = 'inicio'; // inicio, viaje, mapa, buscar, rutas (una sola) o avisos
+const conMapa = () => modo === 'viaje' || modo === 'mapa' || modo === 'rutas';
 /** Una misma ruta puede venir con varios códigos: los últimos buses de la noche, ciclovía, un solo sentido. Son la misma si comparten letrero, servicio y al menos la mitad de las paradas. */
 const familias = new Map();
 function familia(id) {
@@ -36,7 +37,7 @@ function familia(id) {
 }
 const rutasVisibles = () => modo === 'mapa' || quietos() ? new Set() : modo === 'rutas' ? new Set(ruta ? familia(ruta[0]) : []) : Viaje.rutas();
 const CERCA = 15; // acercamiento desde el que el mapa muestra todos los buses
-const quietos = () => modo === 'avisos' || modo === 'mas' || modo === 'mapa' && Mapa.sinBuses();
+const quietos = () => !conMapa() || modo === 'mapa' && Mapa.sinBuses();
 const TODOS = 16; // y desde el que salen también los del SITP y los simulados
 const enPantalla = b => (mapa.getZoom() >= TODOS || mapa.getZoom() >= CERCA && [1, 6].includes(porId[b.ruta][3])) && mapa.getBounds().contains([b.lat, b.lon]);
 const deRuta = id => feed ? feed.buses.filter(b => b.ruta === id && reciente(b)) : [];
@@ -60,7 +61,7 @@ function elegir(id) {
     const p = base.paradas[i];
     L.circleMarker([p[1], p[2]], { radius: 5, color, weight: 2, fillColor: '#fff', fillOpacity: 1 }).bindPopup(() => Mapa.globo(i)).addTo(capaRuta);
   }
-  mapa.fitBounds(linea.getBounds(), { paddingTopLeft: [20, 130], paddingBottomRight: [20, 110] });
+  mapa.fitBounds(linea.getBounds(), { paddingTopLeft: [20, 130], paddingBottomRight: [20, 50] });
   Avisos.enRuta(id); pintar();
 }
 
@@ -112,7 +113,7 @@ function globoBus(x) {
   return d;
 }
 function pintar() {
-  if (base) {
+  if (base && (conMapa() || marcas.size)) {
     if (modo === 'rutas' && ruta) Avisos.enRuta(ruta[0]);
     const cuadro = mapa.getBounds().pad(.15), fuera = m => modo === 'mapa' && !cuadro.contains(m.getLatLng());
     const vistos = new Set(), rs = rutasVisibles(), tam = modo === 'mapa' ? 28 : 36;
@@ -227,20 +228,26 @@ function listar() {
   const g = GRUPOS[filtro];
   encontradas = base.rutas.filter(r => (!g || g.includes(r[3])) && (!q || plano(r[1] + ' ' + r[2]).includes(q))).sort((a, b) =>
     punt(a) - punt(b) || favs.has(b[0]) - favs.has(a[0]) || (orden[a[3]] ?? 4) - (orden[b[3]] ?? 4) || a[1].localeCompare(b[1], 'es', { numeric: true }));
+  if (q) { // con algo escrito, también estaciones y paradas: después de las rutas que se llaman así
+    const ps = filtro === 'alim' ? [] : Viaje.paradas(q).filter(l => filtro === 'todas' || (l.estacion >= 0) === (filtro === 'tm')), i = encontradas.findIndex(r => punt(r) === 2), k = i < 0 ? encontradas.length : i, n = encontradas.length, corte = ps.length > 8 && k < n ? 8 : 60;
+    if (ps.length) encontradas = [...encontradas.slice(0, k), 'Estaciones y paradas', ...ps.slice(0, corte), ...(k < n ? ['Rutas con ese destino'] : []), ...encontradas.slice(k)];
+  }
   mostradas = 0; $('resultados').replaceChildren(); $('lista').scrollTop = 0;
   for (const b of document.querySelectorAll('#filtros button')) b.setAttribute('aria-pressed', b.dataset.g === filtro);
-  $('cuantas').textContent = encontradas.length === 1 ? '1 ruta' : `${encontradas.length.toLocaleString('es-CO')} rutas`;
-  if (!encontradas.length) $('resultados').append(nodo('li', 'vacio', 'No encontré esa ruta aquí. Prueba con el código o el destino, o toca Todas.'));
+  const total = encontradas.filter(r => Array.isArray(r)).length; $('cuantas').textContent = total === 1 ? '1 ruta' : `${total.toLocaleString('es-CO')} rutas`;
+  if (!encontradas.length) $('resultados').append(nodo('li', 'vacio', 'No encontré rutas ni paradas con ese nombre. Prueba con el código o el destino, o toca Todas.'));
   mostrarMas(n);
 }
 let cuentas = {};
 function mostrarMas(n = cuentas) {
   cuentas = n;
   $('resultados').append(...encontradas.slice(mostradas, mostradas += 60).map(r => {
+    if (typeof r === 'string') return nodo('li', 'grupo', r);
+    if (!Array.isArray(r)) { const { busca, codigo, ...l } = r, li = nodo('li'), b = nodo('button', 'ir'), t = nodo('span', 'txt', l.nombre); t.append(nodo('small', '', l.tipo)); b.append(t); b.onclick = () => Mapa.abrir(l); li.append(b, Favoritos.estrella('parada', l)); return li; }
     const li = nodo('li'), ir = nodo('button', 'ir'), p = nodo('span', 'placa', letrero(r)), t = nodo('span', 'txt', nombre(r));
     Colores.pintar(p, r);
     t.append(nodo('small', '', TIPO[r[3]] + (alDia() ? ` · ${n[r[0]] || 0} ${n[r[0]] === 1 ? 'bus' : 'buses'} ahora` : '')));
-    ir.append(p, t); ir.onclick = () => { $('lista').hidden = true; elegir(r[0]); };
+    ir.append(p, t); ir.onclick = () => { ruta = r; cambiarModo('rutas'); };
     const f = nodo('button', 'fav', favs.has(r[0]) ? '★' : '☆'); f.setAttribute('aria-label', `Favorita ${r[1]} ${nombre(r)}`); f.setAttribute('aria-pressed', favs.has(r[0]));
     f.onclick = () => { favs.has(r[0]) ? favs.delete(r[0]) : favs.add(r[0]); guardar('favoritas', [...favs]); Avisos.seguir(); const on = favs.has(r[0]); f.textContent = on ? '★' : '☆'; f.setAttribute('aria-pressed', on); };
     li.append(ir, f); return li;
@@ -264,7 +271,7 @@ async function buscarVersion() {
 }
 
 async function consultar() {
-  if (pidiendo || document.hidden || base && modo === 'mapa' && Mapa.sinDescarga()) return;
+  if (pidiendo || document.hidden || modo === 'inicio' || base && modo === 'mapa' && Mapa.sinDescarga()) return;
   pidiendo = true; ultimoIntento = ahora();
   const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 40000);
   try {
@@ -272,7 +279,7 @@ async function consultar() {
     if (!r.ok) throw Error(r.status === 599 ? 'no hay internet o TransMilenio no responde' : `TransMilenio respondió error ${r.status}`);
     const primera = !feed;
     feed = leerFeed(await r.arrayBuffer()); error = ''; anotarPosicion(); Mapa.lectura(feed);
-    if (primera && !$('lista').hidden) listar();
+    if (primera && modo === 'buscar' && !$('lista').scrollTop) listar();
   } catch (e) { error = e.name === 'AbortError' ? 'TransMilenio tardó demasiado' : e.message; }
   clearTimeout(reloj); pidiendo = false; pintar();
 }
@@ -284,9 +291,9 @@ function dondeEstoy(bien, mal) {
   gps.getCurrentPosition(listo, e => e.code === 1 ? mal(texto(e)) : gps.getCurrentPosition(listo, e => mal(texto(e)), { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }), { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
 }
 
-function abrirLista() { $('lista').hidden = false; $('buscar').value = ''; listar(); }
-$('elegir').onclick = () => base && abrirLista();
-$('cerrarLista').onclick = () => { $('lista').hidden = true; };
+function abrirLista() { $('buscar').value = ''; listar(); }
+$('elegir').onclick = () => cambiarModo('buscar');
+$('cercaLista').onclick = () => { cambiarModo('mapa'); Mapa.cercaDeMi(); };
 $('buscar').oninput = listar;
 $('lista').onscroll = () => { const l = $('lista'); if (mostradas < encontradas.length && l.scrollTop + l.clientHeight > l.scrollHeight - 600) mostrarMas(); };
 for (const b of document.querySelectorAll('#filtros button')) b.onclick = () => { filtro = b.dataset.g; guardar('filtro', filtro); listar(); };
@@ -299,7 +306,7 @@ for (const id of ['muestraVivo', 'muestraSimulado', 'muestraHorario']) $(id).app
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
 $('actualizar').onclick = () => { consultar(); buscarVersion(); };
 // La tecla Atrás de Android llama a esto; devuelve true si cerró algo.
-window.atras = () => { if (Tarjeta.cerrar() || Viaje.cerrarPaneles()) return true; if ((modo === 'avisos' || modo === 'mas') && $('datos').hidden) { cambiarModo('viaje'); return true; } if ( $('datos').hidden && $('lista').hidden && Mapa.atras()) return true; if (modo === 'viaje' && Viaje.atras()) return true; for (const id of ['datos', 'lista']) if (!$(id).hidden) { $(id).hidden = true; return true; } return false; };
+window.atras = () => { if (!$('guardar').hidden && Viaje.cerrarPaneles() || Tarjeta.cerrar() || Viaje.cerrarPaneles()) return true; if (!$('organizar').hidden) { Favoritos.cerrarOrganizar(); return true; } if (!$('datos').hidden) { $('datos').hidden = true; return true; } if (modo === 'viaje' && Viaje.atras()) return true; if (Mapa.atras()) return true; return volver() || Inicio.cerrar(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { consultar(); if (ahora() - ultimaBusqueda > 60) buscarVersion(); } });
 let latidos = 0;
 setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else if (!document.hidden && base && ++latidos % 15 === 0) pintar(); else estado(); mover(); Avisos.cadaTanto(); if (!document.hidden && ultimaBusqueda && ahora() - ultimaBusqueda > 300) buscarVersion(); }, 1000);
@@ -307,31 +314,37 @@ setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else if (!
 /** Lo que se tocó en una notificación o en el widget. */
 function irA(que) {
   if (que === 'avisos') cambiarModo('avisos');
-  else if (que === 'viaje') cambiarModo('viaje');
+  else if (que === 'viaje') cambiarModo(Viaje.hayViaje() ? 'viaje' : 'inicio');
   else if (/^ruta\//.test(que) && porId[que.slice(5)]) { ruta = porId[que.slice(5)]; cambiarModo('rutas'); }
 }
 
-function cambiarModo(m) {
-  if (m !== modo) { capaBuses.clearLayers(); marcas.clear(); }
-  Mapa.cerrar(); modo = m; guardar('modo', m); document.body.dataset.modo = m;
-  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.modo === m);
-  $('lista').hidden = true; $('avisos').hidden = m !== 'avisos'; $('mas').hidden = m !== 'mas';
-  if (m === 'avisos') Avisos.pantalla(); if (m === 'mas') Mas.pantalla();
-  m === 'viaje' ? Viaje.mostrar() : Viaje.ocultar();
+const camino = []; let vistaMapa = null; // pantallas por las que se pasó, para la flecha y la tecla Atrás
+function cambiarModo(m, atras) {
+  if (!base) return; const antes = modo, otra = m !== antes;
+  if (otra) {
+    capaBuses.clearLayers(); marcas.clear(); if (antes === 'mapa') vistaMapa = Mapa.recordar(); Inicio.cerrar();
+    if (!atras) { const i = camino.indexOf(m); if (i >= 0) camino.length = i; else camino.push(antes); } if (m === 'inicio') camino.length = 0;
+  }
+  Mapa.cerrar(); modo = m; document.body.dataset.modo = m;
+  if (conMapa()) { mapa.invalidateSize({ animate: false }); if (!mapa.hasLayer(calles)) calles.addTo(mapa); if (feed && !error && ahora() - ultimoIntento > FEED_VIEJO) { feed = null; error = ''; } } // lo que se descargó hace rato no se muestra
+  $('lista').hidden = m !== 'buscar'; $('avisos').hidden = m !== 'avisos';
+  if (m === 'avisos') Avisos.pantalla(); if (m === 'buscar' && !atras) abrirLista(); if (m === 'inicio') Inicio.pintar();
+  Viaje.ponerReloj(); m === 'viaje' ? Viaje.mostrar() : Viaje.ocultar();
   m === 'mapa' ? Mapa.mostrar() : Mapa.ocultar();
-  if (m === 'rutas') { capaRuta.addTo(mapa); ruta ? elegir(ruta[0]) : abrirLista(); } else capaRuta.remove();
+  if (m === 'rutas') { capaRuta.addTo(mapa); if (ruta) elegir(ruta[0]); } else capaRuta.remove();
+  if (atras && m === 'mapa' && vistaMapa) Mapa.volverA(vistaMapa);
   pintar();
 }
-for (const b of document.querySelectorAll('nav button')) b.onclick = () => base && cambiarModo(b.dataset.modo);
+/** Vuelve a la pantalla anterior. false si ya está en el inicio. */
+function volver() { if (modo === 'inicio') return false; cambiarModo(camino.pop() || 'inicio', true); return true; }
+for (const b of document.querySelectorAll('.volver:not(#verAjustes)')) b.onclick = () => { if (!(modo === 'viaje' && Viaje.atras())) volver(); };
 
 Promise.all(['rutas.json', 'viajes.json', 'servicios.json', 'futuras.json', 'accesos.json'].map(u => fetch(u).then(r => r.json()))).then(([d, horarios, servicios, futuras, accesos]) => {
   base = d; for (const r of d.rutas) porId[r[0]] = r;
   ruta = porId[leer('ruta', null)] || null;
   const plan = crearPlaneador(base, horarios);
-  Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan, accesos); Mapa.iniciar(plan, futuras);
-  cambiarModo(modo);
-  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { Avisos.seguir(); if (modo === 'mas') Mas.pantalla(); if (Acompanar.actual()) Viaje.inicio(); });
-  consultar();
-  fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; });
-  fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); Mas.conUbicacion(nativo >= 3); $('cerca').hidden = nativo < 3; }).catch(() => {}).then(buscarVersion);
+  Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan, accesos); Mapa.iniciar(plan, futuras); Inicio.iniciar(); Inicio.pintar(); Viaje.ponerReloj();
+  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { Avisos.seguir(); Inicio.pintar(); });
+  fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; Inicio.pintar(); });
+  fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); $('cerca').hidden = $('cercaLista').hidden = nativo < 3; }).catch(() => {}).then(buscarVersion);
 });
