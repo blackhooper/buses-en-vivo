@@ -1,6 +1,6 @@
 {
- "version": "1.5",
- "numero": 17,
+ "version": "1.6",
+ "numero": 18,
  "nativo": 2,
  "archivos": {
   "app.css": "cae8805512d887db034513a4c0ec1382e22fbc2fef6bf7a0d87dbd4fed1f7d26",
@@ -22,7 +22,7 @@
   "pantalla-mapa.js": "483a89f0872dadac4b250794d8585c319ee0f446b0615adf1df383cbcc48c60a",
   "pantalla-mas.js": "83c4c98d4594e94e5e6c36c01f693f8d623c2533ebe2dd62e62ed111ec3f31d0",
   "pantalla-tarjeta.js": "6953c51eea64e410dd380842c20fce120f64346f24c017d89604dfe0cc0632a8",
-  "pantalla-viaje.js": "da6546597e9e476f2fcffce741510767ea2cd765ee327b7b4ea47261a2fa6744",
+  "pantalla-viaje.js": "a790669b02961e50e13e8a82fd32aa57bb7d726d774a834fc2c4ba8d4f0d3f6b",
   "rutas.json": "4f9aff1599b041efe96b175f64c0b425d90b2d231f469df9820747d9122b6a97",
   "servicios.json": "223cc0f01dc8fa77ea140845c5f6c0fb2783ef885750a447c7855ea72e71d7c4",
   "tiendas.js": "3653ad93f3ba2afe9046ead37c727d591de9910747ececf29cd8f29373dc3709",

@@ -133,10 +133,10 @@ const Viaje = (() => {
   }
   function placa(b) { const l = letreroDe(b); return Colores.pintar(nodo('span', 'placa', l), rutaDe(b), l); }
 
-  // "Calle 100 C - 2 ó 5" es estación, vagón y puertas; "PORTAL SUR T6" es portal y plataforma.
+  // "Calle 100 C - 2 ó 5" es estación y punto de parada. No se encontró fuente oficial que explique la letra y los números: se muestran tal cual, sin llamarlos vagón ni puerta.
   function sitio(i) {
     const p = base.paradas[i], n = nombreParada(i), v = p[4] >= 0 && n.match(/^(.*?)\s+([A-H])\s*-\s*(\d[\dó ]*)/), t = p[4] >= 0 && n.match(/^(.*?)\s+(T-?\d+\w?)$/), cod = codigo(p);
-    const s = v ? { lugar: v[1], vagon: v[2], donde: `vagón ${v[2]}, puerta ${v[3].trim().replace(/ ó /, '\u00a0o\u00a0')}` } : t ? { lugar: t[1], vagon: t[2], donde: t[2] } : { lugar: n, donde: cod && `paradero ${cod}` };
+    const s = v ? { lugar: v[1], donde: n.slice(v[1].length).trim().replace(/ /g, '\u00a0') } : t ? { lugar: t[1], donde: t[2] } : { lugar: n, donde: cod && `paradero ${cod}` };
     if (p[4] >= 0 && s.lugar === s.lugar.toUpperCase()) s.lugar = limpiarDestino(s.lugar) === s.lugar ? base.estaciones[p[4]][0].split(' - ')[0] : limpiarDestino(s.lugar);
     s.completo = s.donde ? `${s.lugar} (${s.donde})` : s.lugar; return s;
   }
@@ -148,9 +148,9 @@ const Viaje = (() => {
   }
   /** Cómo se hace el cambio entre dos buses. u: tiempo a pie. */
   function comoCambiar(baja, sube, u) {
-    const a = sitio(baja), b = sitio(sube), pie = u >= 3 ? `, ${minutos(u)} a pie` : '';
-    if (baja === sube) return base.paradas[baja][4] >= 0 ? 'Espera ahí mismo, en la misma puerta. No salgas de la estación.' : 'Espera en el mismo paradero.';
-    if (mismaEstacion(baja, sube)) return a.vagon && a.vagon === b.vagon ? `Espera ahí mismo, en el ${b.donde}. No salgas de la estación.` : a.vagon && b.vagon ? /^T/.test(a.vagon + b.vagon) ? `Ve de ${a.vagon} a ${b.vagon}${pie}.` : `Pasa del vagón ${a.vagon} al vagón ${b.vagon}${pie}. No salgas de la estación.` : `Ve a ${b.completo}${pie}.`;
+    const b = sitio(sube), pie = u >= 3 ? `, ${minutos(u)} a pie` : '';
+    if (baja === sube) return base.paradas[baja][4] >= 0 ? 'Espera ahí mismo. No salgas de la estación.' : 'Espera en el mismo paradero.';
+    if (mismaEstacion(baja, sube)) return `Ve a ${b.donde || b.lugar}${pie}. No salgas de la estación.`;
     return `${base.paradas[baja][4] >= 0 ? 'Sal de la estación y ve' : 'Ve'} a ${b.completo}${pie}.`;
   }
 
