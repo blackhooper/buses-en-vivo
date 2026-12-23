@@ -188,7 +188,7 @@ const Mapa = (() => {
     const n = [cabecera(lugar.nombre, Favoritos.estrella('parada', lugar)), nodo('small', 'aviso', `${lugar.tipo} · ${new Set(filas.map(f => plan.juntas(f.ruta)[0] + f.letrero)).size} rutas`), acc, ...Mas.en(esEst ? [base.estaciones[estacion][3]] : [p[5]]), ...Avisos.deParada(esEst ? [base.estaciones[estacion][3], ...plan.estacion(estacion).map(i => base.paradas[i][5])] : [p[5]])];
     const vs = esEst ? Viaje.vagonesDe(estacion) : [], portal = vs.some(v => v.nombre.length > 1);
     if (vs.length) {
-      const d = nodo('div', 'filtros'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Qué ver');
+      const d = nodo('div', 'partes'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Qué ver');
       for (const [k, txt] of [['', 'Próximos buses'], ['vagones', portal ? 'Plataformas' : 'Vagones']]) { const b = nodo('button', '', txt); b.setAttribute('aria-pressed', k === (abierta.vista || '')); b.onclick = () => { abierta.vista = k; ficha(); }; d.append(b); }
       n.push(d);
       if (abierta.vista === 'vagones') { hoja(...n, ...vs.flatMap((v, i) => [...(i === 0 ? entrada(vs, 0) : []), cajaVagon(v, filas, t), ...entrada(vs, i + 1)])); return; }

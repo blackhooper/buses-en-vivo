@@ -47,7 +47,7 @@ const Inicio = (() => {
   function ajustes() {
     const fila = (t, sub, al) => { const b = nodo('button', 'fila', t); if (sub) b.append(nodo('small', '', sub)); b.onclick = al; return b; };
     const w = fila('Poner el widget', comoWidget ? 'Mantén el dedo en un espacio vacío de la pantalla de inicio del celular, toca Widgets y busca Buses en vivo.' : '', () => { comoWidget = !comoWidget; ajustes(); });
-    el('ajustes').replaceChildren(nodo('b', '', 'Apariencia'), Mas.apariencia(ajustes), ...(Nativo.estado ? [w] : []), fila(`Versión ${version}`, 'Datos y licencias', () => { $('datos').hidden = false; detalle(); }));
+    el('ajustes').replaceChildren(nodo('b', '', 'Apariencia'), ...Mas.apariencia(ajustes), ...(Nativo.estado ? [w] : []), fila(`Versión ${version}`, 'Datos y licencias', () => { $('datos').hidden = false; detalle(); }));
   }
   function pintar() {
     if (!base || modo !== 'inicio') return; const y = el('inicio').scrollTop;

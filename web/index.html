@@ -15,10 +15,10 @@
     <div id="reloj" class="reloj desplega"><button id="cuando" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="txt"><span id="cuandoTexto">Salir ahora</span><small id="cuandoDia"></small></span><span class="flecha"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
       <div class="pliegue"><div><div class="dentro">
         <p class="pregunta">¿Cuándo viajas?</p>
-        <div id="dias" class="chips" role="group" aria-label="Día del viaje"></div>
+        <div id="dias" class="partes" role="group" aria-label="Día del viaje"></div>
         <div class="dos"><label>Otra fecha<input id="fechaViaje" type="date"></label><label>Hora<input id="horaViaje" type="time"></label></div>
         <p id="tipoDia" class="aviso" aria-live="polite"></p>
-        <div id="sentidoHora" class="chips" role="group" aria-label="Salir o llegar"><button data-llegar="">Salir a esa hora</button><button data-llegar="1">Llegar antes</button></div>
+        <div id="sentidoHora" class="partes" role="group" aria-label="Salir o llegar"><button data-llegar="">Salir a esa hora</button><button data-llegar="1">Llegar antes</button></div>
         <button id="ahoraMismo" class="enlace" hidden>Volver a salir ahora</button>
       </div></div></div>
     </div>
@@ -69,7 +69,7 @@
 <section id="guardar" class="panel" hidden>
   <div class="cab"><h2 id="tituloGuardar">Guardar</h2><button id="cerrarGuardar">Cerrar</button></div>
   <label class="campo">Nombre<input id="nombreFavorito" type="text" maxlength="40" autocomplete="off"></label>
-  <div id="nombresComunes" class="chips"></div>
+  <div id="nombresComunes" class="partes"></div>
   <button id="hacerFavorito" class="principal">Guardar</button>
 </section>
 <section id="organizar" class="panel" hidden>
@@ -79,7 +79,7 @@
 <section id="lista" class="panel" hidden>
   <div class="cab"><button class="volver" aria-label="Volver"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><input id="buscar" type="search" placeholder="Ruta, estación o paradero" autocomplete="off" aria-label="Buscar ruta o parada"></div>
   <button id="cercaLista" class="fila" hidden>Paradas cerca de mí</button>
-  <div id="filtros" role="group" aria-label="Tipo de ruta"><button data-g="todas">Todas</button><button data-g="tm">TransMilenio</button><button data-g="sitp">SITP</button><button data-g="alim">Alimentadores</button></div>
+  <div id="filtros" class="partes" role="group" aria-label="Tipo de ruta"><button data-g="todas">Todas</button><button data-g="tm">TransMilenio</button><button data-g="sitp">SITP</button><button data-g="alim" aria-label="Alimentadores">Alim.</button></div>
   <p class="linea"><span id="cuantas"></span></p>
   <ul id="resultados"></ul>
 </section>

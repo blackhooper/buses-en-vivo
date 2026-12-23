@@ -1,7 +1,7 @@
 // Tarifa, recarga, servicios del mapa (recargas, baños y bicis) y apariencia.
 const Mas = (() => {
   const el = id => document.getElementById(id);
-  const TEMAS = { claro: 'Clara', oscuro: 'Oscura', noche: 'Oscura de noche', celular: 'Como el celular' };
+  const TEMAS = { claro: ['Clara'], oscuro: ['Oscura'], noche: ['De noche', 'Oscura solo de noche.'], celular: ['Celular', 'La misma que tenga el celular.'] };
   const notaTiendas = () => { const r = Tiendas.resumen(); return r ? `${r.ubicadas.toLocaleString('es-CO')} tiendas y cajeros, además de las estaciones.` : 'También recargan miles de tiendas, papelerías y droguerías.'; };
   /** "09:24-18:02" → "9:24 a. m. a 6:02 p. m." */
   const horas = h => h ? h.split('-').map(x => { const [a, b] = x.split(':'); return Viaje.reloj((+a * 60 + +b) * 6); }).join(' a ') : 'Sin servicio';
@@ -33,7 +33,7 @@ const Mas = (() => {
   const distancia = m => m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} km`;
 
   function opciones(lista, actual, al, nombre) {
-    const d = nodo('div', 'chips'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', nombre);
+    const d = nodo('div', 'partes'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', nombre);
     for (const [k, t] of lista) { const b = nodo('button', '', t); b.setAttribute('aria-pressed', k === actual); b.onclick = () => al(k); d.append(b); }
     return d;
   }
@@ -52,7 +52,8 @@ const Mas = (() => {
       nodo('h3', '', 'TransMiPass'), nodo('p', '', `${pesos(t.pase)} por ${t.viajesPase} viajes, máximo ${t.maximoDia} al día.`),
       nodo('h3', '', 'Tarifa'), nodo('p', '', `${pesos(t.pasaje)} en TransMilenio, SITP (TransMiZonal) y TransMiCable, desde el ${dia(t.desde)}.`), enlace('Ver la tarifa en la página de la Alcaldía', t.fuente)];
   }
-  const apariencia = luego => opciones(Object.entries(TEMAS).filter(([k]) => k !== 'celular' || Nativo.estado), leer('tema', 'claro'), k => { guardar('tema', k); tema(); luego(); }, 'Apariencia');
+  /** Un selector en una fila y, si la elegida lo necesita, qué hace. */
+  const apariencia = luego => [opciones(Object.entries(TEMAS).filter(([k]) => k !== 'celular' || Nativo.estado).map(([k, [t]]) => [k, t]), leer('tema', 'claro'), k => { guardar('tema', k); tema(); luego(); }, 'Apariencia'), ...[(TEMAS[leer('tema', 'claro')] || [])[1]].filter(Boolean).map(s => aviso(s))];
 
   return {
     tarifa, recarga, apariencia, tema, transbordos: () => ({ ventana: datos.tarifa.ventana, maximo: datos.tarifa.transbordos }), distancia, horas,

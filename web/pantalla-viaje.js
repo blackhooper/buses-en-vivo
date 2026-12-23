@@ -238,10 +238,10 @@ const Viaje = (() => {
     return une ? alerta(conecta, sinDoble(`Sale ${reloj(une.b.sale)}.`)) : alerta(sinDoble(`El último ${letreroDe(pronto.b)} pasa a las ${reloj(pronto.ultimo)}.`));
   }
 
-  const FILTROS = [['todos', 'Combinado'], ['tm', 'Solo TransMilenio'], ['sitp', 'Solo SITP']];
+  const FILTROS = [['todos', 'Combinado'], ['tm', 'TransMilenio'], ['sitp', 'SITP']];
   function ponerServicio(k) { servicio = k; guardar('servicio', k); calcular(); }
   function filtros() {
-    const d = nodo('div', 'filtros'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Servicios');
+    const d = nodo('div', 'partes'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Servicios');
     for (const [k, t] of FILTROS) { const b = nodo('button', '', t); b.setAttribute('aria-pressed', k === servicio); b.onclick = () => k !== servicio && ponerServicio(k); d.append(b); }
     return d;
   }
@@ -340,7 +340,7 @@ const Viaje = (() => {
     const f = cuando ? cuando.fecha : bogota(), hoy = bogota().slice(0, 10), dia = f.slice(0, 10), llegar = !!cuando && cuando.llegar;
     el('cuandoTexto').textContent = cuando ? `${nombreDia(dia, true)}, ${llegar ? 'llegar antes de las' : 'salir a las'} ${reloj((+f.slice(11, 13) * 60 + +f.slice(14, 16)) * 6)}` : 'Salir ahora';
     el('cuandoDia').textContent = cuando ? servicioDe(dia) : '';
-    el('dias').replaceChildren(...[0, 1, 2, 3].map(n => { const x = sumar(hoy, n), b = nodo('button', '', nombreDia(x) + (plan.esFestivo(x) ? ' (festivo)' : '')); b.setAttribute('aria-pressed', x === dia); b.onclick = () => ponerHora({ dia: x }); return b; }));
+    el('dias').replaceChildren(...[0, 1, 2, 3].map(n => { const x = sumar(hoy, n), b = nodo('button', '', nombreDia(x)); if (plan.esFestivo(x)) b.append(nodo('small', '', 'festivo')); b.setAttribute('aria-pressed', x === dia); b.onclick = () => ponerHora({ dia: x }); return b; }));
     el('fechaViaje').min = hoy; el('fechaViaje').value = dia; el('horaViaje').value = f.slice(11, 16);
     el('tipoDia').textContent = `${servicioDe(dia)}.${dia > sumar(hoy, 30) ? ' Falta más de un mes y las rutas pueden cambiar.' : ''}`;
     for (const b of document.querySelectorAll('#sentidoHora button')) b.setAttribute('aria-pressed', !!b.dataset.llegar === llegar);
