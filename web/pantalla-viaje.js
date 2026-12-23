@@ -4,6 +4,8 @@ const Viaje = (() => {
   let plan, vagones, puntos = { desde: null, hasta: null }, cuando = null, pide = {}, buscandome = 0, prefiere, servicio = 'todos', resultado = null, elegida = null, conGps = false, capa, turno = 0, calculado = 0, mostradas = null;
   const bogota = (ms = Date.now()) => new Date(ms - 5 * 3600e3).toISOString(); // Bogotá siempre es UTC-5
   const reloj = u => { const m = ((Math.round(u / 6) % 1440) + 1440) % 1440, h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')}\u00a0${h < 12 ? 'a.\u00a0m.' : 'p.\u00a0m.'}`; };
+  /** "5:00 a 9:00 a. m.", sin repetir a. m. o p. m. */
+  const entre = (a, b) => { const x = reloj(a), y = reloj(b); return x === y ? x : `${x.slice(-5) === y.slice(-5) && b - a < 4320 ? x.slice(0, x.indexOf('\u00a0')) : x} a ${y}`; };
   const minutos = u => { const m = Math.max(1, Math.round(u / 6)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
   const codigo = s => /^\d+[A-Z]\d+$/i.test(s[3]) ? s[3] : ''; // el que está pintado en el paradero, como 126A05
   const nombreParada = i => base.paradas[i][0].replace(/\.$/, '');
@@ -61,7 +63,7 @@ const Viaje = (() => {
     }
     if (!pide.paradas && mios.length) r = [...mios.map((l, i) => i ? l : { ...l, grupo: 'Tus lugares' }), ...r];
     el('lugares').replaceChildren(...(falta ? [nodo('li', 'vacio', falta)] : []), ...r.flatMap(l => {
-      const li = nodo('li'), b = nodo('button', 'ir'), t = nodo('span', 'txt', l.nombre); t.append(nodo('small', '', l.tipo)); b.append(t);
+      const li = nodo('li'), b = nodo('button', 'ir'), t = nodo('span', 'txt', l.nombre); t.append(nodo('small', '', l.tipo)); b.append(l.tipo === 'gps' ? '' : Colores.lugar(l), t);
       b.onclick = () => { const { busca, grupo, ...p } = l; escogido(p); }; li.append(b); if (!pide.paradas) li.append(Favoritos.estrella('lugar', (({ busca, grupo, ...x }) => x)(l), listarLugares)); return l.grupo ? [nodo('li', 'grupo', l.grupo), li] : [li];
     }));
     if (q && !r.length && !falta) el('lugares').append(nodo('li', 'vacio', 'No encontré ese lugar. También puedes elegir el punto en el mapa.'));
@@ -92,11 +94,11 @@ const Viaje = (() => {
     if (modo !== 'viaje') cambiarModo('viaje'); if (!puntos.desde) buscandome = 1; campo('hasta'); calcular(); puntos.desde ? campo('desde') : ubicar('desde');
   }
   function nuevo() { pedirPunto({ hint: '¿A dónde vas? Dirección, lugar o estación', sinMi: true, viaje: true, al: p => ir(p) }); }
-  function nuevoLugar() { pedirPunto({ hint: 'Busca el lugar que quieres guardar', sinMi: true, al: p => Favoritos.nuevo('lugar', p, Inicio.pintar) }); }
-  function nuevaRuta() {
+  function nuevoLugar(luego = Inicio.pintar) { pedirPunto({ hint: 'Busca el lugar que quieres guardar', sinMi: true, al: p => Favoritos.nuevo('lugar', p, luego) }); }
+  function nuevaRuta(luego = Inicio.pintar) {
     pedirPunto({ hint: '¿Desde dónde sales?', sinUbicar: true, al: desde => pedirPunto({ hint: '¿A dónde llegas?', sinUbicar: true, al: hasta => {
       if (Favoritos.idLugar(desde) === Favoritos.idLugar(hasta)) return pedirPunto({ ...pide, aviso: 'Ese es el mismo punto de salida. Elige otro.' });
-      Favoritos.nuevo('viaje', { nombre: `${corto(desde)} a ${corto(hasta)}`, desde, hasta }, Inicio.pintar);
+      Favoritos.nuevo('viaje', { nombre: `${corto(desde)} a ${corto(hasta)}`, desde, hasta }, luego);
     } }) });
   }
   let deInicio = false;
@@ -124,6 +126,25 @@ const Viaje = (() => {
     const gps = ['desde', 'hasta'].find(k => v[k].tipo === 'gps'); buscandome = 0; resultado = elegida = null;
     puntos.desde = gps === 'desde' ? null : v.desde; puntos.hasta = gps === 'hasta' ? null : v.hasta;
     if (modo !== 'viaje') cambiarModo('viaje'); campo('desde'); campo('hasta'); calcular(); if (gps) ubicar(gps);
+  }
+  const planes = new Map(); let aca = null;
+  /** Cuándo pasa el primer bus de una ruta guardada, saliendo ahora: al({letrero, ruta, cuando, vivo}), o null si no se sabe.
+   *  Con "Mi ubicación", solo si ya se había dado el permiso: el inicio nunca lo pide. */
+  function proximo(v, al) {
+    const gps = [v.desde, v.hasta].some(p => p.tipo === 'gps');
+    if (gps && !(aca && Date.now() - aca.hora < 3e5)) {
+      if (!conGps || !leer('ubicado', false)) return al(null);
+      return dondeEstoy(p => { aca = { ...p, hora: Date.now() }; proximo(v, al); }, () => al(null));
+    }
+    const de = p => p.tipo === 'gps' ? { ...p, ...aca } : p, desde = de(v.desde), hasta = de(v.hasta), f = bogota(), { t } = Mapa.ahoraT(), k = [desde.lat, desde.lon, hasta.lat, hasta.lon, prefiere.value, servicio].join();
+    let g = planes.get(k);
+    if (!g || Date.now() - g.hora > 3e5 || g.dia !== f.slice(0, 10) || g.todas.length && Math.min(...g.todas.map(o => o.sale)) < t - 6) {
+      const pide = s => plan.planear(desde, hasta, f.slice(0, 10), +f.slice(11, 13) * 60 + +f.slice(14, 16), { prefiere: prefiere.value, servicio: s, ligera: true }).opciones;
+      if (planes.size > 12) planes.clear(); planes.set(k, g = { hora: Date.now(), dia: f.slice(0, 10), todas: pide(servicio) });
+    }
+    const vivas = Mapa.conEspera(g.todas, prefiere.value, desde.estacion >= 0), o = (vivas && vivas.length ? vivas : g.todas)[0]; if (!o) return al(null);
+    const b = o.buses[0], r = b.falta !== undefined && Mapa.rango(b.falta);
+    al({ letrero: letreroDe(b), ruta: rutaDe(b), vivo: !!r, cuando: r ? r[1] <= 2 ? 'llegando' : `en ${r[0]} a ${r[1]} min` : `${b.sale >= 8640 ? 'mañana ' : ''}${reloj(b.sale)}` });
   }
   function abrirHoja() { el('viaje').hidden = false; el('viaje').scrollTop = 0; }
   function marca(p, k) { L.circleMarker([p.lat, p.lon], { radius: 9, weight: 4, color: '#16803c', className: k === 'desde' ? '' : 'a-pie', fillColor: '#fff', fillOpacity: 1 }).bindPopup(nodo('b', '', (k === 'desde' ? 'Origen: ' : 'Destino: ') + p.nombre)).addTo(capa); }
@@ -334,12 +355,12 @@ const Viaje = (() => {
   }
 
   return {
-    poner, reloj, minutos, bogota, codigo,
+    poner, reloj, entre, minutos, bogota, codigo,
     /** Elegir una estación o parada. */
     buscar(fn) { pedirPunto({ paradas: true, hint: 'Nombre o código de la parada', al: fn }); },
     /** Salir de aquí: falta decir a dónde. */
     salir(p) { puntos.hasta = null; campo('hasta'); poner('desde', p); abrirPunto('hasta'); },
-    paradas, nuevo, ir, cargar, nuevoLugar, nuevaRuta,
+    paradas, nuevo, ir, cargar, proximo, nuevoLugar, nuevaRuta,
     iniciar(plan_, accesos) {
       plan = plan_; vagones = crearVagones(base, accesos); capa = L.layerGroup(); prepararLugares();
       for (const k of ['desde', 'hasta']) el(k).onclick = () => abrirPunto(k);

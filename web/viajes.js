@@ -1,6 +1,6 @@
 // Calcula viajes con los horarios oficiales, en el celular (algoritmo RAPTOR). Tiempo en unidades de 10 segundos.
-function crearPlaneador(base, datos) {
-  const DIA = 8640, INF = 1e9, RONDAS = 4, ABORDAR = 6; // 4 buses como máximo; 1 minuto para abordar
+function crearPlaneador(base, datos, juntas = r => [r]) { // juntas: los códigos que son la misma ruta, con el principal de primero
+  const DIA = 8640, HUECO = 720, INF = 1e9, RONDAS = 4, ABORDAR = 6; // 4 buses como máximo; 1 minuto para abordar
   const RODEO = 1.3, PASO = 12;                          // la calle es 1,3 veces la línea recta; 12 m cada 10 s
   const KX = Math.cos(4.65 * Math.PI / 180) * 111320, KY = 110574;
   const S = base.paradas, NS = S.length, P = datos.patrones, NP = P.length;
@@ -175,7 +175,7 @@ function crearPlaneador(base, datos) {
 
   /** desde y hasta: {lat, lon, parada?, estacion?}. fecha: 'AAAA-MM-DD'. minuto: minutos desde medianoche.
    *  op.llegar: el minuto es la hora límite de llegada. op.prefiere: 'rapido', 'transbordos' o 'pie'. */
-  function planear(desde, hasta, fecha, minuto, op = {}) {
+  function planear(desde, hasta, fecha, minuto, op = {}) { // op.ligera: solo la mejor, sin buscar alternativas
     armar(new Date(fecha + 'T00:00:00Z'));
     const sv = op.servicio, permite = k => !SERVICIO[sv] || SERVICIO[sv].includes(tipoDe(k)), todos = Array.from({ length: NP }, (_, k) => permite(k));
     let ini = acceso(desde, 1000, sv), fin = acceso(hasta, 1000, sv);
@@ -194,21 +194,21 @@ function crearPlaneador(base, datos) {
     const ag = k => base.rutas[P[k][0]][3];
     const probar = sirve => {
       const lista = buscar(ini, fin, t0, todos.map((v, k) => v && sirve(k))).map(b => ajustar(b, ini, fin, t0));
-      for (const v of lista) { const c = v.buses.map(b => P[b.p][0]).join(); if (!vistos.has(c)) { vistos.add(c); res.push(v); } }
+      for (const v of lista) { const c = v.buses.map(b => juntas(P[b.p][0])[0]).join(); if (!vistos.has(c)) { vistos.add(c); res.push(v); } }
     };
     const solo = {
       todo: () => probar(() => true),
       tm: () => probar(k => [1, 2, 6, 7].includes(ag(k))),
       sitp: () => probar(k => ![1, 6].includes(ag(k)))
     };
-    solo.todo(); if (!SERVICIO[sv]) { solo.tm(); solo.sitp(); }
+    solo.todo(); if (!SERVICIO[sv] && !op.ligera) { solo.tm(); solo.sitp(); }
     if (op.prefiere === 'pie') { const a = ini, b = fin; ini = acceso(desde, 350, sv); fin = acceso(hasta, 350, sv); solo.todo(); ini = a; fin = b; }
     // Otras opciones: repetir sin la ruta principal de las mejores.
     const quitadas = new Set();
-    for (let n = 0; n < (op.candidatas ? 5 : 3) && res.length; n++) {
-      const m = res.filter(v => !v.buses.some(b => quitadas.has(P[b.p][0]))).sort((a, b) => a.costo - b.costo)[0]; if (!m) break;
-      quitadas.add(P[m.buses.reduce((a, b) => b.llega - b.sale > a.llega - a.sale ? b : a).p][0]);
-      probar(k => !quitadas.has(P[k][0]));
+    for (let n = 0; n < (op.ligera ? 0 : op.candidatas ? 5 : 3) && res.length; n++) {
+      const m = res.filter(v => !v.buses.some(b => quitadas.has(juntas(P[b.p][0])[0]))).sort((a, b) => a.costo - b.costo)[0]; if (!m) break;
+      quitadas.add(juntas(P[m.buses.reduce((a, b) => b.llega - b.sale > a.llega - a.sale ? b : a).p][0])[0]);
+      probar(k => !quitadas.has(juntas(P[k][0])[0]));
     }
     res.sort((a, b) => a.costo - b.costo);
     const pie = recto * RODEO <= 2000 ? caminar(recto) : 0;
@@ -232,22 +232,39 @@ function crearPlaneador(base, datos) {
     const g = new Map();
     for (const s of ps) for (let x = 0; x < pasan[s].length; x += 2) {
       const p = pasan[s][x], i = pasan[s][x + 1], v = V[p]; if (i === P[p][1].length - 1) continue; // ahí termina
-      const k = P[p][0] + '|' + letrero(p, i) + '|' + s;
-      if (!g.has(k)) g.set(k, { ruta: P[p][0], letrero: letrero(p, i), parada: s, en: [], hoy: [], todos: [] });
+      const k = juntas(P[p][0])[0] + '|' + letrero(p, i) + '|' + s;
+      if (!g.has(k)) g.set(k, { ruta: P[p][0], letrero: letrero(p, i), parada: s, en: [], hoy: [], todos: [], pronto: INF });
       const f = g.get(k); f.en.push([p, i]);
-      for (let n = 0; n < v.sale.length; n++) { const h = paso(v, n, i); f.todos.push(h); if (!v.dia[n]) f.hoy.push(h); }
+      for (let n = 0; n < v.sale.length; n++) { const h = paso(v, n, i); f.todos.push(h); if (!v.dia[n]) f.hoy.push(h); if (h >= t && h < f.pronto) { f.pronto = h; f.ruta = P[p][0]; } } // de sus códigos, el del próximo bus
     }
     return [...g.values()].map(f => {
       f.hoy.sort((a, b) => a - b); f.todos.sort((a, b) => a - b);
-      return { ruta: f.ruta, letrero: f.letrero, parada: f.parada, en: f.en, siguientes: f.todos.filter(h => h >= t).slice(0, 3), corte: corte(f.todos, t), primero: f.hoy[0], ultimo: f.hoy[f.hoy.length - 1], cada: ritmo(f.todos.filter(h => Math.abs(h - t) <= 360)) };
+      return { ruta: f.ruta, letrero: f.letrero, parada: f.parada, en: f.en, siguientes: f.todos.filter(h => h >= t).slice(0, 3), corte: corte(f.todos, t), primero: f.hoy[0], ultimo: f.hoy[f.hoy.length - 1], franjas: partir(f.hoy).map(v => [v[0], v[v.length - 1]]), cada: ritmo(f.todos.filter(h => Math.abs(h - t) <= 360)) };
     });
   }
-  /** Horario de una ruta por tipo de día: [hábil, sábado, domingo o festivo], cada uno {primero, ultimo, cada} o null. */
-  function horario(r) {
-    return [0, 1, 2].map(d => {
-      const o = P.flatMap(p => p[0] === r && p[3][d] ? crecientes(p[3][d][0]) : []).sort((a, b) => a - b);
-      return o.length ? { primero: o[0], ultimo: o[o.length - 1], cada: ritmo(o), buses: o.length } : null;
+  /** Parte las horas de salida o de paso, en orden, donde hay más de 2 horas sin bus: [[horas de la mañana], [horas de la tarde]]. */
+  const partir = o => { const v = []; for (const x of o) { const u = v[v.length - 1]; u && x - u[u.length - 1] <= HUECO ? u.push(x) : v.push([x]); } return v; };
+  const deRuta = new Map(); P.forEach((p, k) => { deRuta.has(p[0]) ? deRuta.get(p[0]).push(k) : deRuta.set(p[0], [k]); });
+  const horarios = new Map();
+  /** Horario de una ruta, con todos sus códigos, por tipo de día: [hábil, sábado, domingo o festivo], cada uno null o {primero, ultimo, cada, franjas, dura}.
+   *  franjas: [{primero, ultimo, cada}], más de una si a mitad del día deja de salir. dura: lo que se demora el recorrido más largo. sola: sin sus otros códigos. */
+  function horario(r, sola) {
+    const rs = sola ? [r] : juntas(r), k = `${rs[0]}|${!!sola}`; if (horarios.has(k)) return horarios.get(k);
+    const inicio = base.rutas[rs[0]][5][0], ps = rs.flatMap(x => deRuta.get(x) || []);
+    const h = [0, 1, 2].map(d => {
+      const salen = f => ps.flatMap(p => P[p][3][d] && f(P[p]) ? crecientes(P[p][3][d][0]) : []).sort((a, b) => a - b), o = salen(() => true); if (!o.length) return null;
+      const unos = rs.length > 1 ? salen(p => p[1].slice(0, -1).includes(inicio)) : o, cada = (a, b) => { const v = unos.filter(x => x >= a && x <= b); return ritmo(v.length ? v : o.filter(x => x >= a && x <= b)); }; // cada cuánto pasa se cuenta en una parada: ida y vuelta pueden venir con códigos distintos
+      const primero = o[0], ultimo = o[o.length - 1];
+      return { primero, ultimo, cada: cada(primero, ultimo), buses: o.length, franjas: partir(o).map(v => ({ primero: v[0], ultimo: v[v.length - 1], cada: cada(v[0], v[v.length - 1]) })), dura: Math.max(...ps.filter(p => P[p][3][d]).flatMap(p => Object.values(perfiles[p][d]).map(q => q[q.length - 1]))) };
     });
+    horarios.set(k, h); return h;
+  }
+  /** Si la ruta está en la calle en el momento t: {pasa, hasta, vuelve: {dias, u}}. hasta: última salida de esta franja, si ya no sale es null. vuelve: la próxima franja, dentro de cuántos días y a qué hora. */
+  function ahora(r, fecha, t) {
+    const h = horario(r), dia = n => h[tipoDia(new Date(Date.parse(fecha + 'T00:00:00Z') + n * 864e5))], res = { pasa: false, hasta: null, vuelve: null };
+    for (const n of [-1, 0]) { const d = dia(n), u = t - n * DIA; for (const f of d ? d.franjas : []) if (u >= f.primero && u <= f.ultimo + d.dura) { res.pasa = true; if (u <= f.ultimo) res.hasta = f.ultimo + n * DIA; } }
+    for (let n = 0; n < 9 && !res.vuelve; n++) { const f = (dia(n) ? dia(n).franjas : []).find(f => f.primero + n * DIA > t); if (f) res.vuelve = { dias: n, u: f.primero }; }
+    return res;
   }
   /** Minutos típicos (en unidades de 10 s) desde el comienzo hasta cada parada de la variante, a esa hora. */
   function tiempos(p, fecha, t) {
@@ -258,8 +275,8 @@ function crearPlaneador(base, datos) {
   }
   /** Recorridos de una ruta que pasan por sube y después por baja: [variante, posición, posición]. */
   function variantes(r, sube, baja) {
-    const v = [];
-    for (let x = 0; x < pasan[sube].length; x += 2) { const p = pasan[sube][x], i = pasan[sube][x + 1]; if (P[p][0] !== r) continue; const j = P[p][1].indexOf(baja, i + 1); if (j > 0) v.push([p, i, j]); }
+    const v = [], rs = juntas(r);
+    for (let x = 0; x < pasan[sube].length; x += 2) { const p = pasan[sube][x], i = pasan[sube][x + 1]; if (!rs.includes(P[p][0])) continue; const j = P[p][1].indexOf(baja, i + 1); if (j > 0) v.push([p, i, j]); }
     return v;
   }
   /** Primer bus del horario que pasa por i desde el momento t y que sale de su punto de partida después de salida. */
@@ -271,14 +288,14 @@ function crearPlaneador(base, datos) {
   /** Mira si el servicio está por cortarse. pases: horas de paso en orden. Un corte es más de 2 horas sin bus.
    *  Devuelve {ultimo, vuelve, es}: el último antes del corte, cuándo vuelve y si el de la hora x ya es el último. null si no pasa nada pronto. */
   function corte(pases, x) {
-    const HUECO = 720, i = pases.findIndex(h => h >= x - 30); if (i < 0 || pases[i] - x > HUECO) return null;
+    const i = pases.findIndex(h => h >= x - 30); if (i < 0 || pases[i] - x > HUECO) return null;
     let j = i; while (j + 1 < pases.length && pases[j + 1] - pases[j] <= HUECO) j++;
     return { ultimo: pases[j], vuelve: j + 1 < pases.length ? pases[j + 1] : null, es: pases[j] <= x + 6 };
   }
-  /** Horas de paso de una ruta por la parada sube, contando solo los buses que después llegan a baja (o a cualquiera, si no se da). */
-  function pases(r, sube, baja, fecha) {
-    armar(new Date(fecha + 'T00:00:00Z')); const h = new Set();
-    for (let x = 0; x < pasan[sube].length; x += 2) { const p = pasan[sube][x], i = pasan[sube][x + 1]; if (P[p][0] !== r || (baja === undefined ? i === P[p][1].length - 1 : P[p][1].indexOf(baja, i + 1) < 0)) continue; const v = V[p]; for (let n = 0; n < v.sale.length; n++) h.add(paso(v, n, i)); }
+  /** Horas de paso de una ruta por la parada sube, contando solo los buses que después llegan a baja (o a cualquiera, si no se da). sola: sin sus otros códigos. */
+  function pases(r, sube, baja, fecha, sola) {
+    armar(new Date(fecha + 'T00:00:00Z')); const h = new Set(), rs = sola ? [r] : juntas(r);
+    for (let x = 0; x < pasan[sube].length; x += 2) { const p = pasan[sube][x], i = pasan[sube][x + 1]; if (!rs.includes(P[p][0]) || (baja === undefined ? i === P[p][1].length - 1 : P[p][1].indexOf(baja, i + 1) < 0)) continue; const v = V[p]; for (let n = 0; n < v.sale.length; n++) h.add(paso(v, n, i)); }
     return [...h].sort((a, b) => a - b);
   }
   /** Para cada bus del viaje: el último antes del corte y si es el último que todavía alcanza los que siguen.
@@ -297,7 +314,7 @@ function crearPlaneador(base, datos) {
   }
   /** Cómo va el servicio de una ruta en cada parada, en el momento t: {ultimo} si todavía pasa, {paso} si ya pasó el último, {} si aún no empieza. */
   function porParada(r, fecha, t) {
-    return base.rutas[r][5].slice(0, -1).map(s => {
+    return base.rutas[juntas(r)[0]][5].slice(0, -1).map(s => {
       const h = pases(r, s, undefined, fecha), c = corte(h, t + 30), antes = h.filter(x => x < t && x > t - DIA / 2);
       return { s, ...(c ? { ultimo: c.ultimo } : antes.length ? { paso: antes[antes.length - 1] } : {}), sigue: h.find(x => x >= t && (!c || x > c.ultimo)) };
     });
@@ -334,6 +351,6 @@ function crearPlaneador(base, datos) {
   }
   const estacion = e => hijas.get(e) || [];
   const conServicio = s => pasan[s].length > 0;
-  return { planear, ordenar, variantes, pasaDesde, corte, pases, limites, porParada, servicios, horario, tiempos, enLaCalle, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
+  return { juntas, planear, ordenar, variantes, pasaDesde, corte, pases, limites, porParada, servicios, horario, ahora, tiempos, enLaCalle, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
 }
 if (typeof module === 'object') module.exports = crearPlaneador;

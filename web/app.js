@@ -31,10 +31,18 @@ const familias = new Map();
 function familia(id) {
   if (!familias.has(id)) {
     const r = porId[id], mias = new Set(r[5]), clase = x => x[3] === 6 ? 1 : x[3];
-    familias.set(id, base.rutas.filter(x => x === r || clase(x) === clase(r) && x[6].some(l => r[6].includes(l)) && new Set(x[5].filter(p => mias.has(p))).size >= Math.min(mias.size, new Set(x[5]).size) / 2).map(x => x[0]));
+    familias.set(id, base.rutas.filter(x => x === r || hermanas(id).includes(x[0]) || clase(x) === clase(r) && x[6].some(l => r[6].includes(l)) && new Set(x[5].filter(p => mias.has(p))).size >= Math.min(mias.size, new Set(x[5]).size) / 2).map(x => x[0]));
   }
   return familias.get(id);
 }
+/** Los códigos que se muestran como una sola ruta, con el principal de primero. Ver grupos.js. */
+let grupos = [], lugarDe = new Map();
+const hermanas = id => lugarDe.has(id) ? grupos[lugarDe.get(id)].map(i => base.rutas[i][0]) : [id], principal = id => porId[hermanas(id)[0]];
+const esFavorita = id => hermanas(id).some(x => favs.has(x));
+const favoritas = () => [...new Set([...favs].filter(id => porId[id]).map(principal))];
+function guardarFavs(ids) { favs = new Set(ids); guardar('favoritas', [...favs]); Avisos.seguir(); }
+/** Abre la ruta con el código que está saliendo a esta hora: de ahí salen sus paradas y sus vagones. */
+function abrirRuta(r) { ruta = Mapa.vigente(r); cambiarModo('rutas'); }
 const rutasVisibles = () => modo === 'mapa' || quietos() ? new Set() : modo === 'rutas' ? new Set(ruta ? familia(ruta[0]) : []) : Viaje.rutas();
 const CERCA = 15; // acercamiento desde el que el mapa muestra todos los buses
 const quietos = () => !conMapa() || modo === 'mapa' && Mapa.sinBuses();
@@ -48,7 +56,12 @@ function limpiarDestino(s) {
   return p ? `Portal ${p}${m[2] || ''}` : { UNIVERSIDADES: 'Universidades', Aguas: 'Las Aguas', 'G. Santander': 'General Santander', Quintaparedes: 'Quinta Paredes' }[s] || s;
 }
 const partesDe = r => r[2].split('||').map(s => { const t = s.trim(), l = r[6].find(x => t.startsWith(x + ' ')); return l ? `${l} ${limpiarDestino(t.slice(l.length + 1))}` : limpiarDestino(t); });
-const nombre = r => partesDe(r).join(' ↔ ');
+const nombre = r => partesDe(r).map(s => hermanas(r[0]).length > 1 ? s.replace(/ (Ciclovía|Festivo|Extensión|AM|PM)$/, '') : s).join(' ↔ ');
+/** "7 de Agosto → San Mateo" en las troncales, donde la ida y la vuelta son rutas distintas. */
+function recorrido(r) {
+  const e = base.paradas[r[5][0]][4], n = nombre(r); if (![1, 6].includes(r[3]) || e < 0 || n.includes('↔')) return n;
+  const de = limpiarDestino(base.estaciones[e][0].split(/ [-–] /)[0]); return plano(de) === plano(n) ? n : `${de} → ${n}`;
+}
 const letrero = r => r[6].join('/'); // lo que dice el bus, por ejemplo H116/C116
 
 function elegir(id) {
@@ -61,6 +74,7 @@ function elegir(id) {
     const p = base.paradas[i];
     L.circleMarker([p[1], p[2]], { radius: 5, color, weight: 2, fillColor: '#fff', fillOpacity: 1 }).bindPopup(() => Mapa.globo(i)).addTo(capaRuta);
   }
+  for (const o of Mapa.otras(ruta)) L.polyline(decodificar(o[4]), { color, weight: 5, opacity: .45 }).addTo(capaRuta);
   mapa.fitBounds(linea.getBounds(), { paddingTopLeft: [20, 130], paddingBottomRight: [20, 50] });
   Avisos.enRuta(id); pintar();
 }
@@ -227,8 +241,9 @@ function listar() {
   const orden = { 1: 0, 6: 1, 3: 2, 2: 3 };
   const punt = r => { const c = plano(r[1]); return q && c === q ? 0 : q && c.startsWith(q) ? 1 : 2; };
   const g = GRUPOS[filtro];
-  encontradas = base.rutas.filter(r => (!g || g.includes(r[3])) && (!q || plano(r[1] + ' ' + r[2]).includes(q))).sort((a, b) =>
-    punt(a) - punt(b) || favs.has(b[0]) - favs.has(a[0]) || (orden[a[3]] ?? 4) - (orden[b[3]] ?? 4) || a[1].localeCompare(b[1], 'es', { numeric: true }));
+  const dice = r => hermanas(r[0]).some(id => plano(porId[id][1] + ' ' + porId[id][2]).includes(q));
+  encontradas = base.rutas.filter(r => principal(r[0]) === r && (!g || g.includes(r[3])) && (!q || dice(r))).sort((a, b) =>
+    punt(a) - punt(b) || esFavorita(b[0]) - esFavorita(a[0]) || (orden[a[3]] ?? 4) - (orden[b[3]] ?? 4) || a[1].localeCompare(b[1], 'es', { numeric: true }));
   if (q) { // con algo escrito, también estaciones y paradas: después de las rutas que se llaman así
     const ps = filtro === 'alim' ? [] : Viaje.paradas(q).filter(l => filtro === 'todas' || (l.estacion >= 0) === (filtro === 'tm')), i = encontradas.findIndex(r => punt(r) === 2), k = i < 0 ? encontradas.length : i, n = encontradas.length, corte = ps.length > 8 && k < n ? 8 : 60;
     if (ps.length) encontradas = [...encontradas.slice(0, k), 'Estaciones y paradas', ...ps.slice(0, corte), ...(k < n ? ['Rutas con ese destino'] : []), ...encontradas.slice(k)];
@@ -244,13 +259,15 @@ function mostrarMas(n = cuentas) {
   cuentas = n;
   $('resultados').append(...encontradas.slice(mostradas, mostradas += 60).map(r => {
     if (typeof r === 'string') return nodo('li', 'grupo', r);
-    if (!Array.isArray(r)) { const { busca, codigo, ...l } = r, li = nodo('li'), b = nodo('button', 'ir'), t = nodo('span', 'txt', l.nombre); t.append(nodo('small', '', l.tipo)); b.append(t); b.onclick = () => Mapa.abrir(l); li.append(b, Favoritos.estrella('parada', l)); return li; }
-    const li = nodo('li'), ir = nodo('button', 'ir'), p = nodo('span', 'placa', letrero(r)), t = nodo('span', 'txt', nombre(r));
+    if (!Array.isArray(r)) { const { busca, codigo, ...l } = r, li = nodo('li'), b = nodo('button', 'ir'), t = nodo('span', 'txt', l.nombre); t.append(nodo('small', '', l.tipo)); b.append(Colores.lugar(l), t); b.onclick = () => Mapa.abrir(l); li.append(b, Favoritos.estrella('parada', l)); return li; }
+    const li = nodo('li'), ir = nodo('button', 'ir'), p = nodo('span', 'placa', letrero(r)), t = nodo('span', 'txt', recorrido(r)), van = hermanas(r[0]).reduce((s, id) => s + (n[id] || 0), 0);
     Colores.pintar(p, r);
-    t.append(nodo('small', '', TIPO[r[3]] + (alDia() ? ` · ${n[r[0]] || 0} ${n[r[0]] === 1 ? 'bus' : 'buses'} ahora` : '')));
-    ir.append(p, t); ir.onclick = () => { ruta = r; cambiarModo('rutas'); };
-    const f = nodo('button', 'fav', favs.has(r[0]) ? '★' : '☆'); f.setAttribute('aria-label', `Favorita ${r[1]} ${nombre(r)}`); f.setAttribute('aria-pressed', favs.has(r[0]));
-    f.onclick = () => { favs.has(r[0]) ? favs.delete(r[0]) : favs.add(r[0]); guardar('favoritas', [...favs]); Avisos.seguir(); const on = favs.has(r[0]); f.textContent = on ? '★' : '☆'; f.setAttribute('aria-pressed', on); };
+    const c = Mapa.cuandoPasa(r);
+    t.append(nodo('small', '', TIPO[r[3]] + (alDia() && (c.pasa || van) ? ` · ${van} ${van === 1 ? 'bus' : 'buses'} ahora` : '')));
+    if (c.texto && !(van && !c.pasa)) t.append(nodo('small', c.pasa ? '' : 'fin', c.texto));
+    ir.append(p, t); ir.onclick = () => abrirRuta(r);
+    const f = nodo('button', 'fav', esFavorita(r[0]) ? '★' : '☆'); f.setAttribute('aria-label', `Favorita ${r[1]} ${nombre(r)}`); f.setAttribute('aria-pressed', esFavorita(r[0]));
+    f.onclick = () => { const on = !esFavorita(r[0]); guardarFavs([...favs].filter(id => !hermanas(r[0]).includes(id)).concat(on ? r[0] : [])); f.textContent = on ? '★' : '☆'; f.setAttribute('aria-pressed', on); };
     li.append(ir, f); return li;
   }));
 }
@@ -272,7 +289,7 @@ async function buscarVersion() {
 }
 
 async function consultar() {
-  if (pidiendo || document.hidden || modo === 'inicio' || base && modo === 'mapa' && Mapa.sinDescarga()) return;
+  if (pidiendo || document.hidden || modo === 'inicio' && (!Inicio.esperaBus() || ahora() - ultimoIntento < 60) || base && modo === 'mapa' && Mapa.sinDescarga()) return;
   pidiendo = true; ultimoIntento = ahora();
   const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 40000);
   try {
@@ -288,7 +305,7 @@ async function consultar() {
 /** Ubicación del celular. Bajo techo el GPS puede no contestar: ahí sirve la aproximada, por wifi y antenas. */
 function dondeEstoy(bien, mal) {
   const gps = navigator.geolocation, texto = e => e.code === 1 ? 'No diste permiso de ubicación. Puedes activarlo en los ajustes de la app.' : 'No pude ubicarte. Revisa que la ubicación del celular esté encendida.';
-  const listo = g => { const { latitude: lat, longitude: lon, accuracy } = g.coords; lat < 4 || lat > 5.2 || lon < -74.6 || lon > -73.7 ? mal('Parece que no estás en Bogotá. Elige una parada o un punto en el mapa.') : bien({ lat, lon, error: Math.round(accuracy) }); };
+  const listo = g => { const { latitude: lat, longitude: lon, accuracy } = g.coords; lat < 4 || lat > 5.2 || lon < -74.6 || lon > -73.7 ? mal('Parece que no estás en Bogotá. Elige una parada o un punto en el mapa.') : (guardar('ubicado', true), bien({ lat, lon, error: Math.round(accuracy) })); };
   gps.getCurrentPosition(listo, e => e.code === 1 ? mal(texto(e)) : gps.getCurrentPosition(listo, e => mal(texto(e)), { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }), { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
 }
 
@@ -317,7 +334,7 @@ setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else if (!
 function irA(que) {
   if (que === 'avisos') cambiarModo('avisos');
   else if (que === 'viaje') cambiarModo(Viaje.hayViaje() ? 'viaje' : 'inicio');
-  else if (/^ruta\//.test(que) && porId[que.slice(5)]) { ruta = porId[que.slice(5)]; cambiarModo('rutas'); }
+  else if (/^ruta\//.test(que) && porId[que.slice(5)]) abrirRuta(porId[que.slice(5)]);
 }
 
 const camino = []; let vistaMapa = null; // pantallas por las que se pasó, para la flecha y la tecla Atrás
@@ -344,7 +361,8 @@ for (const b of document.querySelectorAll('.volver:not(#verAjustes)')) b.onclick
 Promise.all(['rutas.json', 'viajes.json', 'servicios.json', 'futuras.json', 'accesos.json'].map(u => fetch(u).then(r => r.json()))).then(([d, horarios, servicios, futuras, accesos]) => {
   base = d; for (const r of d.rutas) porId[r[0]] = r;
   ruta = porId[leer('ruta', null)] || null;
-  const plan = crearPlaneador(base, horarios);
+  grupos = crearGrupos(base.rutas, partesDe); lugarDe = new Map(base.rutas.map((r, i) => [r[0], i]));
+  const plan = crearPlaneador(base, horarios, i => grupos[i]);
   Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan, accesos); Mapa.iniciar(plan, futuras); Inicio.iniciar(); Inicio.pintar(); Viaje.ponerReloj();
   irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { Avisos.seguir(); Inicio.pintar(); });
   fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; Inicio.pintar(); });

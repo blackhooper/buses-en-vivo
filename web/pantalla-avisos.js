@@ -53,14 +53,14 @@ const Avisos = (() => {
     if (f) d.append(nodo('small', '', f));
     if (completa) {
       const ps = nodo('div', 'placas'), rs = v.rutas.map(x => porId[x]).filter((r, i, t) => r && t.findIndex(o => o && o[3] === r[3] && letrero(o) === letrero(r)) === i), ss = v.paradas.map(paradaDe).filter(Boolean), resto = Math.max(0, rs.length - 24) + Math.max(0, ss.length - 12);
-      for (const r of rs.slice(0, 24)) { const b = nodo('button', 'placa', letrero(r)); Colores.pintar(b, r); b.setAttribute('aria-label', `Ver ruta ${letrero(r)}`); b.onclick = () => { ruta = r; cambiarModo('rutas'); }; ps.append(b); }
+      for (const r of rs.slice(0, 24)) { const b = nodo('button', 'placa', letrero(r)); Colores.pintar(b, r); b.setAttribute('aria-label', `Ver ruta ${letrero(r)}`); b.onclick = () => abrirRuta(r); ps.append(b); }
       for (const [n, l] of ss.slice(0, 12)) { const b = nodo('button', 'parada', n); b.onclick = () => Mapa.abrir(l); ps.append(b); }
       if (resto) ps.append(nodo('small', '', `y ${resto} más`));
       if (ps.childNodes.length) d.append(ps);
     }
     return d;
   }
-  const mia = v => v.rutas.some(r => favs.has(r)) || [...Favoritos.lista('parada'), ...Favoritos.lista('lugar')].some(l => l.oficial && v.paradas.includes(l.oficial));
+  const mia = v => v.rutas.some(esFavorita) || [...Favoritos.lista('parada'), ...Favoritos.lista('lugar')].some(l => l.oficial && v.paradas.includes(l.oficial));
   function pantalla() {
     const n = [], grupo = (t, v) => { if (v.length) n.push(nodo('p', 'grupo', t), ...v.map(x => tarjeta(x, true))); };
     if (horaDatos) n.push(semaforo(nodo('button'), 'avisos', horaDatos, 3600, 21600));
@@ -105,7 +105,7 @@ const Avisos = (() => {
   }
 
   const activos = () => lista.filter(vigente);
-  const deRuta = r => activos().filter(v => v.rutas.includes(r));
+  const deRuta = r => { const ids = hermanas(r); return activos().filter(v => v.rutas.some(x => ids.includes(x))); };
   const deParadas = p => activos().filter(v => v.paradas.some(x => p.includes(x)));
   const nodos = v => v.slice(0, 3).map(x => tarjeta(x, false));
   function enRuta(r) { const n = deRuta(r).length, b = el('avisoRuta'), fin = Mapa.corteRuta(r); b.hidden = !n && !fin; b.textContent = [fin, n ? n === 1 ? '1 aviso en esta ruta' : `${n} avisos en esta ruta` : ''].filter(Boolean).join(' '); b.onclick = () => Mapa.fichaRuta(); }

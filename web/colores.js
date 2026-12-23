@@ -34,5 +34,21 @@ const Colores = (() => {
     b.style.background = cs.length > 1 ? `linear-gradient(90deg, ${cs[0]} 50%, ${cs[1]} 50%)` : cs[0]; b.style.color = tinta(...cs);
     el.classList.remove('tm', 'calle'); el.classList.add(forma); el.style.setProperty('--c', cs[0]); el.replaceChildren(a, b); return el;
   }
-  return { de, deZona, zona, zonaRuta, tinta, pintar, servicio, nombre: z => NOMBRE[z], orden: 'ABCDEFGHJKLMPSZ' };
+  // Qué servicios pasan por cada paradero de la calle.
+  let porParada = null;
+  function deParada(i) {
+    if (!porParada) { porParada = new Map(); for (const r of base.rutas) for (const p of r[5]) { if (!porParada.has(p)) porParada.set(p, new Set()); porParada.get(p).add(r[3]); } }
+    const s = porParada.get(i) || new Set(); return s.size && [...s].every(t => t === 2) ? 2 : s.size && [...s].every(t => t === 7) ? 7 : 3;
+  }
+  const ALFILER = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>';
+  /** Marca de un lugar: la estación lleva TM con la letra y el color de su zona; el paradero, el servicio que para ahí; una dirección o un punto, un alfiler. */
+  function lugar(l) {
+    const el = document.createElement('span'); el.className = 'marca';
+    if (!(l.estacion >= 0 || l.parada >= 0)) { el.classList.add('sitio'); el.innerHTML = ALFILER; el.firstChild.setAttribute('aria-hidden', 'true'); return el; }
+    const p = document.createElement('span'), a = document.createElement('i'), z = l.estacion >= 0 && zona(l.estacion), t = l.estacion >= 0 ? 1 : deParada(l.parada), [marca, forma, largo] = SERVICIO[t] || ['SITP', 'calle', 'SITP'], c = l.estacion >= 0 ? deZona(z) : TIPOS[t];
+    p.className = `placa ${forma}`; p.style.setProperty('--c', c); a.textContent = marca; a.title = largo; p.append(a);
+    if (z) { const b = document.createElement('b'); b.textContent = z; b.title = NOMBRE[z] || ''; b.style.background = c; b.style.color = tinta(c); p.append(b); } else if (forma === 'calle') { a.style.background = c; a.style.color = tinta(c); }
+    el.append(p); return el;
+  }
+  return { lugar, de, deZona, zona, zonaRuta, tinta, pintar, servicio, nombre: z => NOMBRE[z], orden: 'ABCDEFGHJKLMPSZ' };
 })();

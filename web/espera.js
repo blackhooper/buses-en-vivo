@@ -4,12 +4,12 @@ function crearEspera(base, plan, vivo) {
 
   /** El primer bus que alcanzas a tomar de esa ruta entre dos paradas, si estás listo en el momento listo. */
   function siguiente(b, listo, porRuta, fecha, t, ahora) {
-    const r = plan.P[b.p][0], buses = porRuta.get(base.rutas[r][0]) || [];
+    const r = plan.P[b.p][0], buses = plan.juntas(r).flatMap(x => porRuta.get(base.rutas[x][0]) || []);
     // Si la ruta reporta buses y se sabe dónde va cada uno, un bus del horario que ya debería ir en camino y no aparece, no se cuenta.
     const seVe = buses.length > 0 && buses.every(x => vivo.ubicar(x) !== null);
     let mejor = null;
     for (const [p, i, j] of plan.variantes(r, b.sube, b.baja)) {
-      const x = buses.length && vivo.hacia(p, i, buses, fecha, t, ahora).find(x => t + x.u >= listo && x.u <= MAX);
+      const suyos = porRuta.get(base.rutas[plan.P[p][0]][0]) || [], x = suyos.length && vivo.hacia(p, i, suyos, fecha, t, ahora).find(x => t + x.u >= listo && x.u <= MAX);
       if (x) { const q = plan.tiempos(p, fecha, t + x.u), sale = t + x.u; if (q && (!mejor || sale < mejor.sale)) mejor = { p, i, j, sale, llega: sale + q[j] - q[i], vivo: true, falta: x.u, bus: x.bus.id }; }
       const h = plan.pasaDesde(p, i, j, fecha, listo, seVe ? t - GRACIA : -Infinity);
       if (h && (!mejor || h.sale < mejor.sale)) mejor = { p, i, j, ...h, vivo: false };

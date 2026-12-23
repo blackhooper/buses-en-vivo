@@ -177,15 +177,15 @@ const Mapa = (() => {
     const { fecha, t } = ahoraT(), filas = plan.servicios(esEst ? plan.estacion(estacion) : [parada], fecha, t), viejo = !alDia();
     const porRuta = {}; if (!viejo) for (const b of feed.buses) if (reciente(b)) (porRuta[b.ruta] = porRuta[b.ruta] || []).push(b);
     for (const f of filas) {
-      f.r = base.rutas[f.ruta]; const buses = porRuta[f.r[0]] || [], vistos = new Set(); f.vivos = [];
-      for (const [q, i] of f.en) for (const x of vivo.hacia(q, i, buses, fecha, t, ahora())) if (!vistos.has(x.bus.id) && x.u <= 270) { vistos.add(x.bus.id); f.vivos.push(x); }
+      f.r = base.rutas[f.ruta]; const vistos = new Set(); f.vivos = [];
+      for (const [q, i] of f.en) for (const x of vivo.hacia(q, i, porRuta[base.rutas[plan.P[q][0]][0]] || [], fecha, t, ahora())) if (!vistos.has(x.bus.id) && x.u <= 270) { vistos.add(x.bus.id); f.vivos.push(x); }
       f.vivos.sort((a, b) => a.u - b.u);
       f.orden = f.vivos.length ? f.vivos[0].u : f.siguientes.length ? 1000 + f.siguientes[0] - t : 1e6;
     }
     filas.sort((a, b) => a.orden - b.orden);
     const cod = esEst ? '' : Viaje.codigo(p), acc = nodo('div', 'acciones'), lugar = { nombre: limpia(p[0]), lat: p[1], lon: p[2], tipo: esEst ? 'Estación de TransMilenio' : cod ? `Parada ${cod}` : 'Parada', ...(esEst ? { estacion } : { parada }) };
     for (const [k, txt] of [['desde', 'Salir de aquí'], ['hasta', 'Ir hasta aquí']]) { const b = nodo('button', '', txt); b.onclick = () => { if (k === 'hasta') return Viaje.ir(lugar, true); cambiarModo('viaje'); Viaje.salir(lugar); }; acc.append(b); }
-    const n = [cabecera(lugar.nombre, Favoritos.estrella('parada', lugar)), nodo('small', 'aviso', `${lugar.tipo} · ${new Set(filas.map(f => f.ruta + f.letrero)).size} rutas`), acc, ...Mas.en(esEst ? [base.estaciones[estacion][3]] : [p[5]]), ...Avisos.deParada(esEst ? [base.estaciones[estacion][3], ...plan.estacion(estacion).map(i => base.paradas[i][5])] : [p[5]])];
+    const n = [cabecera(lugar.nombre, Favoritos.estrella('parada', lugar)), nodo('small', 'aviso', `${lugar.tipo} · ${new Set(filas.map(f => plan.juntas(f.ruta)[0] + f.letrero)).size} rutas`), acc, ...Mas.en(esEst ? [base.estaciones[estacion][3]] : [p[5]]), ...Avisos.deParada(esEst ? [base.estaciones[estacion][3], ...plan.estacion(estacion).map(i => base.paradas[i][5])] : [p[5]])];
     const vs = esEst ? Viaje.vagonesDe(estacion) : [], portal = vs.some(v => v.nombre.length > 1);
     if (vs.length) {
       const d = nodo('div', 'filtros'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Qué ver');
@@ -195,7 +195,7 @@ const Mapa = (() => {
     }
     for (const f of filas) {
       const b = nodo('button', 'paso'), tx = nodo('span', 'txt', destino(f.r, f.letrero)), c = nodo('span', 'cuando');
-      const hoy = f.primero === undefined ? 'Hoy no pasa' : `${Viaje.reloj(f.primero)} a ${Viaje.reloj(f.ultimo)}${f.cada ? ` · cada ${f.cada} min aprox.` : ''}`;
+      const hoy = f.primero === undefined ? 'Hoy no pasa' : `${f.franjas.map(v => Viaje.entre(...v)).join(' y ')}${f.cada ? ` · cada ${f.cada} min aprox.` : ''}`;
       if (f.corte && f.corte.ultimo - t <= 180) tx.append(nodo('small', 'fin', `Último: ${Viaje.reloj(f.corte.ultimo)}`));
       if (Avisos.deRuta(f.r[0]).length) tx.append(nodo('small', 'ojo', 'Tiene un aviso'));
       tx.append(nodo('small', '', (esEst && Viaje.sitio(f.parada).donde ? `${Viaje.sitio(f.parada).donde.replace('vagón', 'Vagón')} · ` : '') + hoy));
@@ -226,7 +226,7 @@ const Mapa = (() => {
   }
 
   const frase = s => s.replace(/m\.\./g, 'm.');
-  const nombreDe = i => { const p = base.paradas[i]; return p[4] >= 0 ? base.estaciones[p[4]][0].split(' - ')[0] : limpia(p[0]); };
+  const nombreDe = i => { const p = base.paradas[i]; return p[4] >= 0 ? base.estaciones[p[4]][0].split(/ [-–] /)[0] : limpia(p[0]); };
   /** La ruta ya no pasa por sus primeras paradas, pero sí por las que siguen. null si no es el caso. */
   function terminando(r) {
     const { fecha, t } = ahoraT(), v = plan.porParada(r, fecha, t), k = v.findIndex(x => x.ultimo !== undefined);
@@ -237,28 +237,48 @@ const Mapa = (() => {
   function corteRuta(id) {
     const r = base.rutas.indexOf(porId[id]); if (!plan || r < 0) return '';
     const fin = terminando(r); if (fin) { const n = fin.ya.length, que = porId[id][3] === 1 ? ['la primera estación', 'estaciones'] : ['la primera parada', 'paradas']; return frase(`La ${letrero(porId[id])} está terminando por ${fin.hoy ? 'hoy' : 'ahora'}. Ya no pasa por ${n === 1 ? que[0] : `las primeras ${n} ${que[1]}`}. En ${nombreDe(fin.aun[0].s)} el último pasa a las ${Viaje.reloj(fin.aun[0].ultimo)}.`); }
-    const { fecha, t } = ahoraT(), salidas = [...new Set(plan.P.filter(p => p[0] === r).map(p => p[1][0]))].map(s => { const h = plan.pases(r, s, undefined, fecha); const sigue = h.find(x => x >= t), empezo = sigue - t <= 180 || h.some(x => x < t && x > t - 720); return { s, c: empezo ? plan.corte(h, t) : null, sigue }; }).filter(x => x.c || x.sigue !== undefined);
+    const { fecha, t } = ahoraT(), salidas = [...new Set(plan.P.filter(p => plan.juntas(r).includes(p[0])).map(p => p[1][0]))].map(s => { const h = plan.pases(r, s, undefined, fecha); const sigue = h.find(x => x >= t), empezo = sigue - t <= 180 || h.some(x => x < t && x > t - 720); return { s, c: empezo ? plan.corte(h, t) : null, sigue }; }).filter(x => x.c || x.sigue !== undefined);
     const cuando = u => `${Viaje.reloj(u)}${u >= 8640 ? ' de mañana' : ''}`, activas = salidas.filter(x => x.c), pronto = activas.filter(x => x.c.ultimo - t <= 270);
     if (!activas.length) return salidas.length ? frase(`Ahora no está saliendo. El próximo sale a las ${cuando(Math.min(...salidas.map(x => x.sigue)))}.`) : 'Ahora no está saliendo.';
     return pronto.length ? frase(`Está por dejar de salir. ${pronto.map(x => `El último sale a las ${cuando(x.c.ultimo)} de ${Viaje.sitio(x.s).lugar}`).join('. ')}.`) : '';
   }
+  /** De los códigos de una ruta con el mismo destino, el del próximo bus que sale. */
+  function vigente(r) {
+    if (!plan) return r; const g = plan.juntas(base.rutas.indexOf(r)), { fecha, t } = ahoraT(), cuantos = i => partesDe(base.rutas[i]).length; let mejor = g[0], sale = Infinity;
+    for (const i of g) if (cuantos(i) === cuantos(g[0])) for (const s of new Set(plan.P.filter(p => p[0] === i).map(p => p[1][0]))) { const h = plan.pases(i, s, undefined, fecha, true).find(x => x >= t); if (h < sale) { sale = h; mejor = i; } }
+    return base.rutas[mejor];
+  }
+  /** Códigos de la misma ruta que van por otro lado, como la ida y la vuelta. */
+  const otras = r => hermanas(r[0]).filter(id => id !== r[0] && partesDe(porId[id]).length === partesDe(r).length).map(id => porId[id]).filter(o => { const s = new Set(r[5]); return o[5].filter(i => s.has(i)).length < Math.min(o[5].length, s.size) / 2; });
+  /** Cuando la ruta sale de otra estación o usa otro vagón según la hora, a qué horas pasa eso, en el próximo día con servicio. */
+  function segunHora(r) {
+    if (![1, 6].includes(r[3])) return []; const { fecha, t } = ahoraT(), i = base.rutas.indexOf(r), v = plan.ahora(i, fecha, t).vuelve, hoy = plan.tipoDia(fecha), h = plan.horario(i), d = h[hoy] ? hoy : v ? plan.tipoDia(new Date(Date.parse(fecha + 'T00:00:00Z') + v.dias * 864e5).toISOString().slice(0, 10)) : hoy;
+    const cods = plan.juntas(i).filter(k => partesDe(base.rutas[k]).length === partesDe(r).length && !otras(r).includes(base.rutas[k])).map(k => ({ ps: base.rutas[k][5], h: plan.horario(k, true)[d] })).filter(c => c.h); if (cods.length < 2) return [];
+    const est = p => base.paradas[p][4], vagon = (c, e) => c.ps.filter(p => est(p) === e).map(p => Viaje.sitio(p).vagon).filter(Boolean).join(' y '), todas = [...new Set(cods.flatMap(c => c.ps.map(est)))].filter(e => e >= 0), distintas = todas.filter(e => new Set(cods.map(c => vagon(c, e)).filter(Boolean)).size > 1), salidas = new Set(cods.map(c => est(c.ps[0]))).size > 1;
+    const filas = cods.sort((a, b) => a.h.primero - b.h.primero).map(c => {
+      const que = [...(salidas ? [`sale de ${nombreDe(c.ps[0])}`] : []), ...distintas.slice(0, 3).map(e => vagon(c, e) && `${base.estaciones[e][0].split(/ [-–] /)[0]}, vagón ${vagon(c, e)}`).filter(Boolean)];
+      if (!que.length) return null; const p = nodo('div', 'franja'); p.append(nodo('b', '', c.h.franjas.map(f => Viaje.entre(f.primero, f.ultimo)).join(' y ')), nodo('span', '', que.join(' · ').replace(/^s/, 'S'))); return p;
+    }).filter(Boolean);
+    return filas.length > 1 ? [nodo('b', '', `Según la hora, ${['de lunes a viernes', 'los sábados', 'domingos y festivos'][d]}`), ...filas] : [];
+  }
   function fichaRuta() {
     cerrar(); abierta = { ruta: true }; el('ficha').scrollTop = 0;
-    const r = ruta, h = plan.horario(base.rutas.indexOf(r)), tb = nodo('table', 'horario'), fin = corteRuta(r[0]), n = [cabecera(nombre(r)), ...(fin ? [Viaje.alerta(fin)] : []), ...Avisos.nodosDeRuta(r[0])];
+    const r = ruta, h = plan.horario(base.rutas.indexOf(r)), tb = nodo('table', 'horario'), fin = corteRuta(r[0]), n = [cabecera(recorrido(r)), ...(fin ? [Viaje.alerta(fin)] : []), ...Avisos.nodosDeRuta(r[0])];
     ['Lunes a viernes', 'Sábado', 'Domingo y festivo'].forEach((d, i) => {
-      const tr = nodo('tr'); tr.append(nodo('th', '', d), nodo('td', '', h[i] ? `${Viaje.reloj(h[i].primero)} a ${Viaje.reloj(h[i].ultimo)}` : 'No opera'), nodo('td', '', h[i] && h[i].cada ? `cada ${h[i].cada} min` : '')); tb.append(tr);
+      (h[i] ? h[i].franjas : [null]).forEach((f, k, v) => { const tr = nodo('tr', k < v.length - 1 ? 'sigue' : ''); tr.append(nodo('th', '', k ? '' : d), nodo('td', '', f ? Viaje.entre(f.primero, f.ultimo) : 'No opera'), nodo('td', '', f && f.cada ? `cada ${f.cada} min` : '')); tb.append(tr); });
     });
-    n[0].prepend(placa(r));
+    n[0].prepend(placa(r)); const cambia = segunHora(r);
     const acaba = terminando(base.rutas.indexOf(r));
     if (acaba) {
       const fila = (x, txt) => { const b = nodo('button', 'fila hora', nombreDe(x.s)); b.append(nodo('span', '', txt)); b.onclick = () => abrir({ parada: x.s }); return b; }, d = nodo('details', 'yano');
       d.append(nodo('summary', '', 'Donde ya no pasa'), ...acaba.ya.map(x => fila(x, `pasó ${Viaje.reloj(x.paso)}`)));
       n.push(nodo('b', '', 'Todavía pasa por aquí. Último bus:'), ...acaba.aun.map(x => fila(x, Viaje.reloj(x.ultimo))), d);
       if (acaba.sigue !== undefined) n.push(nodo('p', 'aviso', `${acaba.hoy ? 'Mañana vuelve' : 'Vuelve'} a salir a las ${Viaje.reloj(acaba.sigue)}`));
-      n.push(tb); hoja(...n); return;
+      n.push(tb, ...cambia); hoja(...n); return;
     }
-    n.push(tb, nodo('b', '', `${r[5].length} paradas`));
-    for (const i of r[5]) { const b = nodo('button', 'fila', Viaje.sitio(i).lugar), c = Viaje.codigo(base.paradas[i]); if (c) b.append(nodo('small', '', `Parada ${c}`)); b.onclick = () => abrir({ parada: i }); n.push(b); }
+    n.push(tb, ...cambia, nodo('b', '', `${r[5].length} paradas`));
+    const paradas = r => { for (const i of r[5]) { const b = nodo('button', 'fila', Viaje.sitio(i).lugar), c = Viaje.codigo(base.paradas[i]); if (c) b.append(nodo('small', '', `Parada ${c}`)); b.onclick = () => abrir({ parada: i }); n.push(b); } };
+    paradas(r); for (const o of otras(r)) { n.push(nodo('b', '', `Otro recorrido, ${o[5].length} paradas`)); paradas(o); }
     hoja(...n);
   }
 
@@ -268,7 +288,13 @@ const Mapa = (() => {
     /** Lo que se estaba viendo, para volver igual con Atrás. */
     recordar: () => ({ centro: mapa.getCenter(), z: mapa.getZoom(), lugar: abierta && !abierta.ruta ? { ...abierta } : null }),
     volverA(r) { mapa.setView(r.centro, r.z, { animate: false }); if (r.lugar) abrir(r.lugar); },
-    abrir, cerrar, fichaRuta, ahoraT, servicios, corteRuta, tipoDia: f => plan.tipoDia(f),
+    /** Para la lista: cuándo vuelve una ruta que ahora no pasa, o hasta qué hora sale si funciona por franjas. '' si no hace falta decirlo. */
+    cuandoPasa(r) {
+      if (!plan) return { pasa: true, texto: '' }; const { fecha, t } = ahoraT(), i = base.rutas.indexOf(r), a = plan.ahora(i, fecha, t), v = a.vuelve, h = plan.horario(i)[plan.tipoDia(fecha)], partida = h && h.franjas.length > 1;
+      const dia = v && (v.dias > 1 ? `el ${new Date(Date.parse(fecha + 'T00:00:00Z') + v.dias * 864e5).toLocaleDateString('es-CO', { weekday: 'long', timeZone: 'UTC' })} ` : v.dias ? 'mañana ' : ''), a_ = u => `a la${/^1:/.test(Viaje.reloj(u)) ? '' : 's'} ${Viaje.reloj(u)}`;
+      return { pasa: a.pasa, texto: !a.pasa ? v ? `Vuelve ${dia}${a_(v.u)}` : 'No está pasando' : partida ? a.hasta !== null ? `Pasa ahora. Sale hasta ${a_(a.hasta).slice(2)}` : v ? `Terminando. Vuelve ${dia}${a_(v.u)}` : '' : '' };
+    },
+    abrir, cerrar, vigente, otras, fichaRuta, ahoraT, servicios, corteRuta, tipoDia: f => plan.tipoDia(f),
     /** Se están viendo recargas, baños o bicis: los buses no se dibujan. Solo se descargan si hay una estación abierta. */
     sinBuses: () => !!clase, sinDescarga: () => !!clase && !(abierta && !abierta.ruta),
     tienda(p) { cambiarModo('mapa'); marcar('recarga'); mapa.setView([p.lat, p.lon], 16, { animate: false }); fichaTienda(p); },
@@ -280,7 +306,7 @@ const Mapa = (() => {
     /** Opciones de viaje con las horas de ahora. null si no hay datos en vivo recientes. */
     conEspera(opciones, prefiere, desdeEstacion) { if (!vivo || !alDia()) return null; const { fecha, t } = ahoraT(); return espera.ordenar(opciones, { buses: feed.buses.filter(reciente), fecha, t, ahora: ahora(), prefiere, desdeEstacion }); },
     rango: u => vivo.rango(u),
-    lectura(f) { if (vivo) vivo.anotar(f); Viaje.lectura(); if (abierta && !abierta.ruta) ficha(); },
+    lectura(f) { if (vivo) vivo.anotar(f); Viaje.lectura(); Inicio.llegadas(); if (abierta && !abierta.ruta) ficha(); },
     iniciar(p, f) {
       plan = p; futuras = f; el('verTroncales').onclick = fichaTroncales; vivo = crearLlegadas(base, plan, decodificar); espera = crearEspera(base, plan, vivo); capa = L.layerGroup(); puntual = L.layerGroup(); nombres = L.layerGroup(); marcados = L.layerGroup(); tiendas = L.layerGroup(); dibujar();
       for (const b of document.querySelectorAll('[data-capa]')) b.onclick = () => { if (clase === b.dataset.capa) { marcar(''); cerrar(); } else servicios(b.dataset.capa, yo && { nombre: 'tu ubicación', lat: yo.getLatLng().lat, lon: yo.getLatLng().lng }); }; marcar('');

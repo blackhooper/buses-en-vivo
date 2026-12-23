@@ -9,7 +9,7 @@ await b.defaultBrowserContext().overridePermissions('http://localhost:8191',['ge
 // favoritos guardados con la 1.15: una estación, una dirección, un viaje y dos rutas
 const E=base.estaciones.findIndex(x=>/^San Mateo/.test(x[0])),x=base.estaciones[E];
 await p.evaluateOnNewDocument((l,d,r)=>{if(!localStorage.lugaresFavoritos){localStorage.lugaresFavoritos=JSON.stringify([l,d]);localStorage.viajesFavoritos=JSON.stringify([{nombre:'Al trabajo',desde:d,hasta:l}]);localStorage.favoritas=JSON.stringify(r);localStorage.tarjetas=JSON.stringify([{numero:'1010000000000000',saldo:18200,leido:Date.now()}])}},{nombre:x[0],lat:x[1],lon:x[2],estacion:E,oficial:x[3],tipo:'Estación de TransMilenio'},{nombre:'Casa',lat:4.6584,lon:-74.0935,tipo:'Dirección'},['B16','F19'].map(n=>base.rutas.find(r=>r[1]===n)[0]));
-await p.goto('http://localhost:8191/');await w(2500);await foto(1);console.log(await T('#inicio'));assert.equal(pos,0);assert.equal(tiles,0);assert.equal(await p.$eval('#cuentaAvisos',x=>x.textContent),'4');
+await p.goto('http://localhost:8191/');await w(2500);await foto(1);console.log(await T('#inicio'));assert.equal(pos,1);assert.equal(await p.$$eval('#preferidos .mis-favoritos',x=>x.length),1);assert(/Al trabajo.*\d/.test(await T('.tira')),'la ruta guardada dice cuándo pasa su bus');assert.equal(tiles,0);assert.equal(await p.$eval('#cuentaAvisos',x=>x.textContent),'4');
 assert.deepEqual(await p.evaluate(()=>[Favoritos.lista('lugar').map(x=>x.nombre),Favoritos.lista('parada').length,Favoritos.lista('viaje').length,favs.size]),[['Casa'],1,1,2]);
 // desplegar
 await toca('#verTarjeta');await foto(2);console.log('tarjeta:',await T('#miTarjeta'));await toca('#verAvisos');await foto(3);console.log('avisos:',await T('#misAvisos'));assert.equal(await p.$eval('#verTarjeta',x=>x.getAttribute('aria-expanded')),'false');
@@ -17,21 +17,23 @@ await toca('#verAjustes');await foto(4);console.log('ajustes:',await T('#ajustes
 // relojito
 await toca('#cuando');await foto(5);await toca('#dias button','Mañana');await hora('#horaViaje','07:00');await toca('#sentidoHora button','Llegar');console.log('reloj:',await T('#cuando'));assert(/^Mañana, llegar antes de las 7:00 a. m./.test((await T('#cuando')).replace(/\u00a0/g,' ')));await foto(6);
 // un lugar: sale desde la ubicación actual, con la misma hora
-await toca('.tira button','Casa');await w(1500);assert.equal(await M(),'viaje');console.log('viaje:',await T('#planear'),'|',(await T('#viaje')).slice(0,160));assert(/Mi ubicación/.test(await T('#desde')));assert(await p.$('#viaje .opcion'));await foto(7);
+await toca('.atajo','Casa');await w(1500);assert.equal(await M(),'viaje');console.log('viaje:',await T('#planear'),'|',(await T('#viaje')).slice(0,160));assert(/Mi ubicación/.test(await T('#desde')));assert(await p.$('#viaje .opcion'));await foto(7);
 await toca('#cuando');await foto(8);await toca('#ahoraMismo');await w(1300);console.log('ahora:',await T('#cuando'),(await T('#viaje')).slice(0,90));await toca('#cuando');
 await toca('.estrella.larga');await toca('#nombresComunes button','A la casa');await foto(9);await toca('#hacerFavorito');assert(/guardada/.test(await T('.estrella.larga')));
 await toca('#viaje .opcion');await foto(10);await toca('#planear .volver');assert.equal(await M(),'viaje');await toca('#planear .volver');assert.equal(await M(),'inicio');console.log('rutas:',await T('#preferidos'));
 // una ruta guardada
-await toca('.tira button','Al trabajo');await w(1200);console.log('ruta:',await T('#planear'));assert(await p.$('#viaje .opcion'));assert(await atras());assert.equal(await M(),'inicio');
+await toca('.atajo','Al trabajo');await w(1200);console.log('ruta:',await T('#planear'));assert(await p.$('#viaje .opcion'));assert(await atras());assert.equal(await M(),'inicio');
 // guardar un lugar y una ruta nuevos
-await toca('.tira .mas');await p.type('#buscarPunto','calle 72 10 34');await w(2500);await foto(11);await toca('#lugares .ir');await toca('#nombresComunes button','Trabajo');await toca('#hacerFavorito');
-await p.evaluate(()=>document.querySelectorAll('.tira .mas')[1].click());await w(400);await toca('#miUbicacion');await p.type('#buscarPunto','terreros');await w(400);await toca('#lugares .ir');await p.$eval('#nombreFavorito',x=>x.value='A la universidad');await toca('#hacerFavorito');console.log(await T('#preferidos'));await foto(12);
-await toca('.tira button','A la universidad');await w(1500);console.log('ruta con ubicación:',await T('#planear'));assert(await p.$('#viaje .opcion'));await atras();
+await toca('.mis-favoritos');await foto(23);await toca('.agrega','lugar');await p.type('#buscarPunto','calle 72 10 34');await w(2500);await foto(11);await toca('#lugares .ir');await toca('#nombresComunes button','Trabajo');await toca('#hacerFavorito');
+assert(!await p.$eval('#organizar',x=>x.hidden));await toca('.agrega','ruta');await toca('#miUbicacion');await p.type('#buscarPunto','terreros');await w(400);await toca('#lugares .ir');await p.$eval('#nombreFavorito',x=>x.value='A la universidad');await toca('#hacerFavorito');await foto(12);console.log(await T('#listaOrganizar'));
+await toca('#organizar .fila','A la universidad');await w(1500);console.log('ruta con ubicación:',await T('#planear'));assert(await p.$('#viaje .opcion'));await atras();
 // un lugar desde un punto del mapa vuelve al inicio
-await toca('.tira .mas');await toca('#enMapa');await w(400);assert.equal(await M(),'viaje');await toca('#usarPunto');assert.equal(await M(),'inicio');await toca('#hacerFavorito');assert.equal(await p.evaluate(()=>Favoritos.lista('lugar').length),3);
+await toca('.mis-favoritos');await toca('.agrega','lugar');await toca('#enMapa');await w(400);assert.equal(await M(),'viaje');await toca('#usarPunto');assert.equal(await M(),'inicio');await toca('#hacerFavorito');assert.equal(await p.evaluate(()=>Favoritos.lista('lugar').length),3);
 // ordenar, renombrar, borrar y deshacer
-await toca('.preferidos-cab button','Editar');await foto(13);const L=()=>p.evaluate(()=>Favoritos.lista('lugar').map(x=>x.nombre));await p.click('[aria-label="Subir Trabajo"]');await w(200);assert.deepEqual((await L()).slice(0,2),['Trabajo','Casa']);await p.click('[aria-label="Borrar Casa"]');await w(200);assert(!(await L()).includes('Casa'));await toca('.orden .enlace');assert((await L()).includes('Casa'));
+await toca('#editarFavoritos');await foto(13);const L=()=>p.evaluate(()=>Favoritos.lista('lugar').map(x=>x.nombre));await p.click('[aria-label="Subir Trabajo"]');await w(200);assert.deepEqual((await L()).slice(0,2),['Trabajo','Casa']);await p.click('[aria-label="Borrar Casa"]');await w(200);assert(!(await L()).includes('Casa'));await toca('.orden .enlace');assert((await L()).includes('Casa'));
 await toca('.orden .fila','Trabajo');await p.$eval('#nombreFavorito',x=>x.value='Oficina');await toca('#hacerFavorito');assert((await L()).includes('Oficina'));assert(await atras());console.log(await T('#preferidos'));
+// los más usados van primero
+await p.evaluate(()=>{for(let i=0;i<4;i++)Favoritos.usar(Favoritos.lista('lugar').find(x=>x.nombre==='Casa'))});await p.evaluate(()=>Inicio.pintar());assert(/^Casa/.test(await T('.atajo')));
 // buscador único
 await toca('#irBuscar');await w(300);await foto(14);await p.type('#buscar','portal');await w(300);console.log('buscar:',(await T('#resultados')).slice(0,200));await foto(15);await toca('#resultados .ir','Estación');await w(800);assert.equal(await M(),'mapa');await foto(16);await toca('#ficha .paso');await w(500);assert.equal(await M(),'rutas');await foto(17);await atras();await w(500);assert.equal(await M(),'mapa');assert(!await p.$eval('#ficha',x=>x.hidden));await atras();await atras();assert.equal(await M(),'buscar');assert.equal(await p.$eval('#buscar',x=>x.value),'portal');await atras();assert.equal(await M(),'inicio');
 // mapa y capas
@@ -39,5 +41,5 @@ await toca('#irMapa');await w(500);for(const c of ['banos','bicis','recarga']){a
 // tarjeta y avisos completos
 await toca('#verTarjeta');await toca('#miTarjeta button','Recargar');await foto(19);console.log('recargar:',(await T('#contenidoTarjeta')).slice(0,300));await atras();await toca('#miTarjeta button','Leer');await foto(20);console.log('leer:',await T('#contenidoTarjeta'));await atras();await toca('#verAvisos');await toca('.aviso-corto');await foto(21);assert.equal(await M(),'avisos');await toca('#listaAvisos .placa');assert.equal(await M(),'rutas');await atras();assert.equal(await M(),'avisos');await atras();assert.equal(await M(),'inicio');
 await p.evaluate(()=>{document.documentElement.dataset.tema='oscuro'});await foto(22);
-const q=pos;await w(31500);assert.equal(pos,q);assert(!await atras());
+const q=pos;await w(31500);assert(pos-q<=1);await p.evaluate(()=>{localStorage.viajesFavoritos='[]'});await p.reload();await w(2500);const z=pos;await w(32000);assert.equal(pos,z,'sin rutas guardadas no descarga posiciones');assert(!await atras());
 console.log('errores',e);await b.close();srv.close()})().catch(e=>{console.error(e);process.exit(1)});
