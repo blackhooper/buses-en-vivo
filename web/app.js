@@ -287,20 +287,23 @@ function mostrarMas(n = cuentas) {
   }));
 }
 
-// Busca la versión publicada. Recién abierta la app, se aplica sola; si ya la estás usando, avisa.
+// Busca la versión publicada. Recién abierta la app, o si la persona lo pidió, se abre sola; si ya la estás usando, avisa en el inicio.
+let buscandoVersion = false, pedida = 0; // pedida: hasta cuándo seguir intentando, porque lo publicado tarda unos minutos en llegar a todos los celulares
+const ACTUALIZAR = 'Actualizar ahora', mayor = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); return x[0] - y[0] || x[1] - y[1]; };
 async function buscarVersion() {
-  ultimaBusqueda = ahora(); avisoVersion = 'Buscando…';
+  if (buscandoVersion) return; buscandoVersion = true; ultimaBusqueda = ahora(); avisoVersion = 'Buscando…'; const boton = $('actualizar'), contesta = !!pedida; if (contesta) boton.textContent = 'Buscando…';
   try {
     const r = await fetch('app/buscar', { cache: 'no-store' });
     if (!r.ok) throw Error();
     const v = await r.json();
     if (v.estado === 'nueva') {
-      if (!tocada) return location.reload();
+      if (!tocada || pedida && !$('datos').hidden) return location.reload();
       avisoVersion = `Lista la ${v.version}`; $('nueva').textContent = `Versión ${v.version} lista. Toca para abrirla`; $('nueva').hidden = false;
-    } else if (v.estado === 'instalar-apk') avisoVersion = `La ${v.version} necesita otro instalador`;
-    else avisoVersion = `Al día (${hora(ahora())})`;
-  } catch (e) { avisoVersion = 'No pude revisar; uso la copia guardada'; }
-  if (!$('datos').hidden) detalle();
+    } else if (v.estado === 'instalar-apk') { avisoVersion = `La ${v.version} necesita otro instalador`; pedida = 0; }
+    else if (mayor(v.version, version) > 0) { avisoVersion = `La ${v.version} no abrió bien en este celular`; pedida = 0; }
+    else avisoVersion = `Tienes la última, ${version} (${hora(ahora())})`;
+  } catch (e) { avisoVersion = pedida ? 'No se pudo descargar. Lo intento otra vez en un momento' : 'No se pudo descargar. Revisa el internet'; }
+  buscandoVersion = false; boton.textContent = ACTUALIZAR; if (contesta) $('respuestaVersion').textContent = avisoVersion; if (ahora() > pedida) pedida = 0; if (!$('datos').hidden) detalle();
 }
 
 async function consultar() {
@@ -338,12 +341,12 @@ for (const id of ['muestraVivo', 'muestraSimulado', 'muestraHorario']) $(id).app
 
 $('copiarLectura').onclick = async () => { const b = $('copiarLectura').lastChild, bien = await Tarjeta.alPortapapeles(JSON.stringify(leer('ultimaLectura', null))); b.textContent = bien ? 'Copiada' : 'No pude copiarla'; };
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
-$('actualizar').onclick = () => { consultar(); buscarVersion(); };
+$('actualizar').onclick = () => { pedida = ahora() + 360; $('respuestaVersion').textContent = ''; consultar(); buscarVersion(); };
 // La tecla Atrás de Android llama a esto; devuelve true si cerró algo.
 window.atras = () => { if (PorVoz.atras() || Salidas.cerrar()) return true; if (!$('guardar').hidden && Viaje.cerrarPaneles() || Tarjeta.cerrar() || MiTiquete.cerrar() || Viaje.cerrarPaneles()) return true; if (!$('organizar').hidden) { Favoritos.cerrarOrganizar(); return true; } if (!$('datos').hidden) { $('datos').hidden = true; return true; } if (modo === 'viaje' && Viaje.atras()) return true; if (Mapa.atras()) return true; return volver() || Inicio.cerrar(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { consultar(); if (ahora() - ultimaBusqueda > 60) buscarVersion(); } });
 let latidos = 0;
-setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else if (!document.hidden && base && ++latidos % 15 === 0) pintar(); else estado(); mover(); Avisos.cadaTanto(); if (!document.hidden && ultimaBusqueda && ahora() - ultimaBusqueda > 300) buscarVersion(); }, 1000);
+setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else if (!document.hidden && base && ++latidos % 15 === 0) pintar(); else estado(); mover(); Avisos.cadaTanto(); if (!document.hidden && ultimaBusqueda && ahora() - ultimaBusqueda > (pedida ? 30 : 300)) buscarVersion(); }, 1000);
 
 /** Lo que se tocó en una notificación o en el widget. */
 function irA(que) {
