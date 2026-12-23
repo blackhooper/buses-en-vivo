@@ -37,7 +37,7 @@ const Tarjeta = (() => {
     if (r.error) { falla = { texto: ERRORES[r.error] || 'No pude leer la tarjeta.', codigo: r.codigo }; return pintar(); } // sigue esperando otro intento
     parar(); paso = 'leida'; falla = null; ver = 4;
     datos = { ...r, leido: Date.now() }; guardar('ultimaLectura', { leido: Viaje.bogota().slice(0, 19), registros: (o.respuestas || []).slice(4) }); // sin el número de la tarjeta
- recordar({ numero: r.numero, saldo: r.saldo, leido: datos.leido }); pintar();
+ recordar({ numero: r.numero, saldo: r.saldo, leido: datos.leido }); MiTiquete.pagos(r.movimientos); pintar();
     const c = el('contenidoTarjeta'), v = Math.floor(r.saldo / Mas.valorPasaje().valor), t = c.querySelector('.transbordo-tarjeta .fuerte'); // sin puntos ni signo de pesos: algunas voces leen "18.200" como un decimal y "$" como dólares
     Lector.ir(el('tituloTarjeta')); Lector.decir(Lector.largo(`Saldo: ${r.saldo < 0 ? 'menos ' : ''}${Math.abs(r.saldo)} pesos. ${v > 0 ? `Te alcanza para ${v} ${v === 1 ? 'pasaje' : 'pasajes'}.` : 'No alcanza para un pasaje.'}${t ? ` Transbordo: ${t.textContent}.` : ''}`), true);
   }

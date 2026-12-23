@@ -52,7 +52,7 @@ const Inicio = (() => {
   }
   function pintar() {
     if (!base || modo !== 'inicio') return; const y = el('inicio').scrollTop;
-    el('viajeEnMarcha').replaceChildren(...(Acompanar.actual() ? [Acompanar.nodo('', null)] : []), ...PorVoz.volver());
+    el('viajeEnMarcha').replaceChildren(...(Acompanar.actual() ? [Acompanar.nodo('', null)] : []), ...PorVoz.volver(), ...MiTiquete.enInicio());
     preferidos(); tarjeta(); avisos(); ajustes(); el('inicio').scrollTop = y;
   }
   return {

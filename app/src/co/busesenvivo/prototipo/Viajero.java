@@ -30,11 +30,11 @@ import org.json.JSONObject;
 
 /**
  * Acompaña un viaje con la pantalla apagada o con otra app abierta y avisa antes de cada bajada.
- * La ubicación se usa aquí mismo: no se guarda ni se envía. Se apaga solo al llegar.
+ * La ubicación se usa aquí mismo: no se envía, y solo se guarda si la persona pidió el tiquete de ese viaje (ver Recorrido). Se apaga solo al llegar.
  */
 public class Viajero extends Service {
     private static final String FIJO = "viaje", AVISO = "llegada", TERMINAR = "terminar", REPETIR = "repetir";
-    private static final int ID_FIJO = 20, ID_AVISO = 21;
+    private static final int ID_FIJO = 20, ID_AVISO = 21, ID_TIQUETE = 22;
     private static final long LATIDO = 5000, DE_MAS = 60 * 60000L; // se apaga una hora después de lo previsto aunque no sepa que llegó
     private static final AudioAttributes ALARMA = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
     private static volatile Viajero activo;
@@ -47,6 +47,11 @@ public class Viajero extends Service {
     private JSONObject golpes;
     private boolean guiado;
     private long cada, tope;
+    private boolean midiendo;            // la persona pidió el tiquete de este viaje
+    private double[] destino;            // hasta dónde se mide la última caminata: latitud y longitud
+    private long espera, anotado, bajado; // cuánto se mide después de la última bajada, última posición guardada y cuándo terminó
+    private String ultimo = "";          // clase del último aviso, por si la página no estaba a la vista
+    private static final long PASO = 15000;
     private PowerManager.WakeLock despierto;
     private LocationManager gps;
 
@@ -77,7 +82,7 @@ public class Viajero extends Service {
         Viajero v = activo;
         if (v == null) return JSONObject.NULL;
         long ahora = ahora();
-        synchronized (v) { return v.viaje == null ? JSONObject.NULL : new JSONObject().put("clave", new JSONObject(v.pedido).optString("clave")).put("titulo", v.viaje.titulo(ahora)).put("texto", v.viaje.texto(ahora)); }
+        synchronized (v) { return v.viaje == null ? JSONObject.NULL : new JSONObject().put("clave", new JSONObject(v.pedido).optString("clave")).put("titulo", v.viaje.titulo(ahora)).put("texto", v.viaje.texto(ahora)).put("aviso", v.ultimo).put("midiendo", v.midiendo); }
     }
 
     private final LocationListener oyente = new LocationListener() {
@@ -110,6 +115,7 @@ public class Viajero extends Service {
                 viaje = new Seguidor(o, ahora);
                 guiar(o.optJSONObject("guia"));
                 if (g.contains("estado")) viaje.retomar(new JSONObject(g.getString("estado", "")));
+                medir(o, g.contains("estado") || i == null || i.getBooleanExtra("sigue", false));
             }
             tope = Math.max(ahora, viaje.llegada()) + DE_MAS;
             activo = this;
@@ -123,6 +129,25 @@ public class Viajero extends Service {
         reloj.removeCallbacks(latido); reloj.postDelayed(latido, LATIDO);
         return START_STICKY; // si Android la cierra por memoria, vuelve y sigue donde iba
     }
+
+    /** m: {"destino":[lat,lon],"espera":segundos}, solo si la persona pidió el tiquete de este viaje. */
+    private void medir(JSONObject o, boolean sigue) {
+        JSONObject m = o.optJSONObject("medir");
+        if (!sigue) { bajado = 0; ultimo = ""; if (midiendo && m == null) Recorrido.terminar(this); }
+        midiendo = m != null && Recorrido.empezar(this, o.optString("clave"), sigue || m.optBoolean("sigue"));
+        if (!midiendo) return;
+        JSONArray d = m.optJSONArray("destino");
+        destino = d == null || d.length() < 2 ? null : new double[] { d.optDouble(0), d.optDouble(1) };
+        espera = Math.max(60, Math.min(2400, m.optLong("espera", 600))) * 1000;
+    }
+    /** Después de la última bajada sigue midiendo la caminata, hasta llegar o hasta que pase el tiempo. */
+    private boolean falta(long ahora, Location l) {
+        if (!midiendo || destino == null) return false;
+        if (bajado == 0) bajado = ahora;
+        if (ahora - bajado > espera) return false;
+        return l == null || Math.hypot((l.getLatitude() - destino[0]) * 110574, (l.getLongitude() - destino[1]) * 110950) > 60;
+    }
+    private Location aqui;
 
     /** Cómo quiere la persona que le avise. Si la interfaz no lo dice, no habla y vibra como siempre. */
     private void guiar(JSONObject g) {
@@ -151,7 +176,7 @@ public class Viajero extends Service {
 
     /** Pide la posición más seguido solo cuando falta poco. */
     private void escuchar(long ahora) {
-        long quiere = viaje.cada(ahora);
+        long quiere = midiendo ? Math.min(PASO, viaje.cada(ahora)) : viaje.cada(ahora);
         if (quiere == cada) return;
         cada = quiere;
         if (gps == null) gps = (LocationManager) getSystemService(LOCATION_SERVICE);
@@ -166,6 +191,11 @@ public class Viajero extends Service {
         long ahora = ahora();
         synchronized (this) {
             if (viaje == null || SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos() > 20e9) return;
+            float error = l.hasAccuracy() ? l.getAccuracy() : 100;
+            if (midiendo && error <= 120) {
+                aqui = l;
+                if (ahora - anotado >= 8000) { anotado = ahora; Recorrido.anotar(this, ahora, l.getLatitude(), l.getLongitude(), error); }
+            }
             avisar(viaje.ubicar(l.getLatitude(), l.getLongitude(), l.hasAccuracy() ? l.getAccuracy() : 100, ahora));
         }
         pintar();
@@ -174,7 +204,7 @@ public class Viajero extends Service {
     private void pintar() {
         long ahora = ahora();
         if (viaje == null) return;
-        if (viaje.terminado() || ahora > tope) { stopSelf(); return; }
+        if (ahora > tope || viaje.terminado() && !falta(ahora, aqui)) { stopSelf(); return; }
         escuchar(ahora);
         String t = viaje.titulo(ahora) + "\n" + viaje.texto(ahora);
         if (t.equals(mostrado)) return;
@@ -217,6 +247,7 @@ public class Viajero extends Service {
             if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_MAX).setDefaults(Notification.DEFAULT_SOUND);
             m.cancel(ID_AVISO); m.notify(ID_AVISO, b.build()); // se quita el anterior para que vuelva a sonar y a aparecer
             String clase = a.tipo == Seguidor.ALISTATE ? "alistate" : a.tipo == Seguidor.BAJATE ? "bajate" : "pasaste";
+            ultimo = clase;
             hablar(a, clase);
             long[] golpes = a.tipo == Seguidor.ALISTATE ? vibracion(clase, 0, 500, 250, 500) : vibracion(clase, 0, 900, 250, 900, 250, 900);
             Vibrator w = (Vibrator) getSystemService(VIBRATOR_SERVICE);
@@ -225,13 +256,19 @@ public class Viajero extends Service {
         }
     }
 
+    private void tiquete() {
+        NotificationManager m = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        m.notify(ID_TIQUETE, base(FIJO).setContentTitle("Tu tiquete de viaje está listo").setContentText("Toca para ver cuánto tardaste en cada parte.").setContentIntent(Vigia.abrir(this, "tiquete")).setAutoCancel(true).build());
+        try { Principal.aviso(new JSONObject().put("tipo", "tiquete")); } catch (JSONException e) { }
+    }
+
     @Override public void onDestroy() {
         if (activo == this) activo = null;
         reloj.removeCallbacks(latido);
         if (gps != null) gps.removeUpdates(oyente);
         if (despierto != null && despierto.isHeld()) despierto.release();
         guardado(this).edit().clear().apply();
-        synchronized (this) { viaje = null; }
+        synchronized (this) { viaje = null; if (midiendo && Recorrido.terminar(this)) tiquete(); midiendo = false; }
         Voz.apagar();
         super.onDestroy();
     }

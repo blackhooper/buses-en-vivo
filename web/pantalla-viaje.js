@@ -313,6 +313,11 @@ const Viaje = (() => {
     if (!Acompanar.puede() || cero + o.sale * 1e4 - ahora > 90 * 60000 || cero + o.llega * 1e4 < ahora) return [];
     return [Acompanar.nodo(claveDe(o) + '|' + corto(puntos.hasta), () => armarSeguimiento(o, { plan, base, decodificar, cero, fecha: dia, lugar: sitio, letrero: letreroDe, destino: corto(puntos.hasta) }))];
   }
+  /** "Tiquete de viaje", en los mismos viajes que "Avísame al llegar". */
+  function tiquete(o) {
+    const dia = diaDe(), cero = Date.parse(dia + 'T00:00:00-05:00'), ahora = Date.now(); if (cero + o.sale * 1e4 - ahora > 90 * 60000 || cero + o.llega * 1e4 < ahora) return [];
+    return MiTiquete.fila(o, claveDe(o) + '|' + corto(puntos.hasta), () => armarSeguimiento(o, { plan, base, decodificar, cero, fecha: dia, lugar: sitio, letrero: letreroDe, destino: corto(puntos.hasta) }), { ...puntos.hasta });
+  }
   /** Botón para hacer el viaje paso a paso y con voz. */
   function porVoz(o) {
     if (!PorVoz.puede()) return []; const b = nodo('button', 'fila', 'Viaje por voz'); b.append(nodo('small', '', 'Paso a paso, para seguirlo de oído'));
@@ -357,7 +362,7 @@ const Viaje = (() => {
     punto('meta', renglon(nodo('b', '', `Llegas a ${corto(puntos.hasta)}`), reloj(o.llega)), nodo('small', '', Mas.pasaje(o.buses.length, pagos, ult.sale - o.buses[0].sale, cobrado)));
     dicho(linea_.lastChild, `Llegas a ${corto(puntos.hasta)} a las ${reloj(o.llega)}`, linea_.lastChild.querySelector('small').textContent);
     const tit = cab.firstChild; tit.setAttribute('role', 'heading'); tit.setAttribute('aria-level', '2'); tit.setAttribute('aria-label', `Viaje de ${enVoz(duraDe(o))}. Llegas a las ${reloj(o.llega)}`);
-    const nodos = [cab, clase(o), barra(o), ...(fin ? [fin] : []), ...acompanar(o), ...porVoz(o), ...Avisos.nodos([...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))]), linea_];
+    const nodos = [cab, clase(o), barra(o), ...(fin ? [fin] : []), ...acompanar(o), ...tiquete(o), ...porVoz(o), ...Avisos.nodos([...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))]), linea_];
     for (const k of ['desde', 'hasta']) marca(puntos[k], k);
     h.replaceChildren(...nodos); abrirHoja(); mapa.fitBounds(todo, margen()); pintar(); Lector.ir(tit);
   }

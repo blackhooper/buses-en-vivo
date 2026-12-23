@@ -98,7 +98,7 @@ public class Principal extends Activity {
     private static String destino(Intent i) {
         Uri u = i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0 ? null : i.getData();
         String q = u == null ? null : u.getSchemeSpecificPart();
-        return q != null && q.matches("avisos|viaje|favoritos|tarjeta|(ruta|fav)/\\w{1,20}") ? "#" + q : "";
+        return q != null && q.matches("avisos|viaje|tiquete|favoritos|tarjeta|(ruta|fav)/\\w{1,20}") ? "#" + q : "";
     }
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
@@ -131,7 +131,7 @@ public class Principal extends Activity {
     }
     private String estado() throws JSONException {
         JSONObject v = new JSONObject().put("revisado", Vigia.guardado(this).getLong("revisado", 0)).put("bytes", Vigia.guardado(this).getInt("bytes", 0)).put("falla", Vigia.guardado(this).getBoolean("falla", false));
-        return new JSONObject().put("nativo", Actualizador.NATIVO).put("nfc", Lector.estado(this)).put("puedeAvisar", puedeAvisar()).put("vigia", v).put("viaje", Viajero.estado())
+        return new JSONObject().put("nativo", Actualizador.NATIVO).put("nfc", Lector.estado(this)).put("puedeAvisar", puedeAvisar()).put("vigia", v).put("viaje", Viajero.estado()).put("tiquete", Recorrido.estado(this))
                 .put("widget", Widget.hay(this)).put("transbordo", Avisador.recordando(this)).put("lector", lector(this)).put("voz", Voz.estado()).put("audifonos", Voz.hayAudifonos(this)).put("dictado", dictado().resolveActivity(getPackageManager()) != null).put("nequi", getPackageManager().getLaunchIntentForPackage(NEQUI) != null).toString();
     }
     /** Pantallas de fuera que la interfaz puede abrir. Nada más se acepta. */
@@ -165,6 +165,8 @@ public class Principal extends Activity {
             String v = String.valueOf(u.getQueryParameter("vence"));
             return "{\"bien\":" + (Avisador.recordar(this, v.matches("\\d{1,15}") ? Long.parseLong(v) : 0) || v.equals("0")) + "}";
         } else if (que.equals("viaje/seguir")) { final String d = String.valueOf(u.getQueryParameter("d")); new Seguidor(new JSONObject(d), 0); runOnUiThread(new Runnable() { @Override public void run() { acompanar(d); } }); }
+        else if (que.equals("tiquete")) { JSONObject r = Recorrido.leer(this); return r == null ? "{}" : r.toString(); }
+        else if (que.equals("tiquete/borrar")) Recorrido.borrar(this);
         else if (que.equals("viaje/terminar")) runOnUiThread(new Runnable() { @Override public void run() { stopService(new Intent(Principal.this, Viajero.class)); } });
         else if (que.equals("voz/decir")) {
             String t = u.getQueryParameter("t"), id = u.getQueryParameter("id");

@@ -22,7 +22,7 @@ function armarSeguimiento(o, { plan, base, decodificar, cero, fecha, lugar, letr
       if (i <= b.j) paradas.push(puntos.length - 1);
     }
     const s = lugar(b.sube), f = lugar(b.baja);
-    return { bus: letrero(b), sube: s.lugar, donde: s.donde || '', baja: f.lugar, sale: hora(b.sale), dura, pie: o.aPie[k] * 10, puntos, paradas };
+    return { p: b.p, de: b.sube, a: b.baja, bus: letrero(b), sube: s.lugar, donde: s.donde || '', baja: f.lugar, sale: hora(b.sale), dura, pie: o.aPie[k] * 10, puntos, paradas };
   });
   return { destino, tramos };
 }

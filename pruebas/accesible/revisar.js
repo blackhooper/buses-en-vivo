@@ -12,7 +12,8 @@ const PRUEBAS = [
   ['El viaje se oye en frases y el bus sale pronto', 'viaje-leido.js', web],
   ['Encabezado a la vista y pasos sin puntos mudos', 'pegado.js', web],
   ['El lugar no se pierde cuando la app se actualiza', 'foco.js', web],
-  ['Viaje por voz, de principio a fin', 'por-voz.js', web]
+  ['Viaje por voz, de principio a fin', 'por-voz.js', web],
+  ['Tiquete de viaje: preguntar, medir, imagen y compartir', 'tiquete.js', web, fotos + '/tiquete']
 ];
 const correr = ([nombre, guion, ...args]) => new Promise(listo => {
   const t = Date.now(), p = spawn(process.execPath, [path.join(__dirname, guion), ...args], { env: { ...process.env, BASE: web + '/' } }); let salida = '';

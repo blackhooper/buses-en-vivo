@@ -7,7 +7,8 @@ const Acompanar = (() => {
   let caja = null, clave = '', armar = null, falla = '', nuevo = false, contar = null;
   const actual = () => Nativo.estado && Nativo.estado.viaje, boton = (t, al, c) => { const b = nodo('button', c, t); b.onclick = al; return b; };
   const terminar = () => Nativo.pedir('viaje/terminar').then(() => setTimeout(refrescar, 300)).catch(() => {});
-  function empezar() { falla = ''; nuevo = true; contar = null; Nativo.pedir('viaje/seguir', { d: JSON.stringify({ clave, ...armar() }) }).catch(() => { falla = 'no'; pintar(); }); }
+  const completo = datos => ({ clave, ...datos, ...MiTiquete.extra(clave, datos) });
+  function empezar() { falla = ''; nuevo = true; contar = null; Nativo.pedir('viaje/seguir', { d: JSON.stringify(completo(armar())) }).catch(() => { falla = 'no'; pintar(); }); }
   function pintar() {
     if (!caja) return; const v = actual(), n = [];
     if (!v && !armar && caja.isConnected) { caja = null; Inicio.pintar(); return; }
@@ -30,7 +31,7 @@ const Acompanar = (() => {
     /** Botón o estado para un viaje. arma: función que devuelve lo que necesita el celular; null si ya no aplica. */
     nodo(clave_, arma) { if (clave !== clave_) { falla = ''; nuevo = false; } clave = clave_; armar = arma; caja = nodo('div', 'acompanar'); pintar(); return caja; },
     /** Empieza o cambia un viaje con las frases que se van a oír. datos: lo mismo que arma(), con guia y dice. al(falla): '' si el celular pudo, o qué le falta: ubicacion, avisos, gps o no. */
-    empezar(clave_, datos, al) { clave = clave_; falla = ''; nuevo = true; contar = al; return Nativo.pedir('viaje/seguir', { d: JSON.stringify({ clave, ...datos }) }).catch(() => al('no')); },
+    empezar(clave_, datos, al) { clave = clave_; falla = ''; nuevo = true; contar = al; return Nativo.pedir('viaje/seguir', { d: JSON.stringify(completo(datos)) }).catch(() => al('no')); },
     actual, terminar
   };
 })();

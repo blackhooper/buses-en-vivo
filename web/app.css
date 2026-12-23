@@ -154,3 +154,4 @@ li.grupo{padding-top:10px;border:0}
 /* El botón de estado cambia de forma además de color: círculo, triángulo y equis. */
 .semaforo:is([data-nivel=medio],[data-nivel=mal]) i{border-radius:0;background:none}.semaforo:is([data-nivel=medio],[data-nivel=mal]) i::before{content:'';display:block;height:100%;background:var(--tono)}
 .semaforo[data-nivel=medio] i::before{clip-path:polygon(50% 0,100% 94%,0 94%)}.semaforo[data-nivel=mal] i::before{clip-path:polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%)}
+img.tiquete{display:block;width:100%;aspect-ratio:4/5;margin:8px 0;border:1px solid var(--linea);border-radius:12px;background:var(--lienzo)}#tiquete .pregunta{font-size:22px;font-weight:700}

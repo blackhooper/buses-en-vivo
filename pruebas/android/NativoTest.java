@@ -251,4 +251,25 @@ public class NativoTest {
   }
   static class ViewGroupes { final List<View> hijos = new ArrayList<>(); ViewGroupes(android.view.ViewGroup g) { for (int i = 0; i < g.getChildCount(); i++) hijos.add(g.getChildAt(i)); } }
   static class JSONObjectos { final org.json.JSONObject o; JSONObjectos(String s) throws Exception { o = new org.json.JSONObject(s); } org.json.JSONArray ops() throws Exception { return o.getJSONArray("filas").getJSONObject(0).getJSONArray("ops"); } }
+  // Tiquete de viaje
+  String conTiquete(long sale, String extra) { String v = viajeFalso(sale); return v.substring(0, v.length() - 1) + ",\"medir\":{\"destino\":[" + (LAT + 6.3 * .00904) + "," + LON + "],\"espera\":600" + extra + "}}"; }
+  @Test public void tiquete() throws Exception {
+    Principal p = Robolectric.buildActivity(Principal.class).setup().get(); WebView w = (WebView) ((android.view.ViewGroup) p.findViewById(android.R.id.content)).getChildAt(0);
+    org.robolectric.android.controller.ServiceController<Viajero> k = anda(viajeFalso(System.currentTimeMillis()), 1); assertTrue("sin pedirlo no se guarda nada", pide(p, "app/estado").contains("\"tiquete\":\"\"")); k.destroy(); assertNull(Shadows.shadowOf(n).getNotification(22)); assertTrue(pide(p, "app/tiquete").endsWith("{}"));
+    k = anda(conTiquete(System.currentTimeMillis(), ""), 5.95); String e = pide(p, "app/estado"); assertTrue(e, e.contains("\"tiquete\":\"midiendo\"") && e.contains("\"aviso\":\"bajate\"") && e.contains("\"midiendo\":true"));
+    for (int i = 0; i < 20; i++) { k.get().llego(en(6, 0)); pasan(15000); } assertFalse("sigue midiendo la caminata", Shadows.shadowOf(k.get()).isStoppedBySelf());
+    // Android lo cierra y lo vuelve a abrir: no pierde lo guardado
+    int antes = Recorrido.leer(c).getJSONArray("puntos").length(); k.get().onStartCommand(null, 0, 5); assertEquals(antes, Recorrido.leer(c).getJSONArray("puntos").length());
+    k.get().llego(en(6.28, 0)); pasan(6000); assertTrue("al llegar se apaga", Shadows.shadowOf(k.get()).isStoppedBySelf()); k.destroy(); idle();
+    assertEquals("Tu tiquete de viaje está listo", Shadows.shadowOf(n).getNotification(22).extras.getString("android.title")); assertEquals("busesenvivo:tiquete", Shadows.shadowOf(Shadows.shadowOf(n).getNotification(22).contentIntent).getSavedIntent().getDataString()); assertTrue(Shadows.shadowOf(w).getLastEvaluatedJavascript().contains("\"tipo\":\"tiquete\""));
+    org.json.JSONObject o = Recorrido.leer(c); assertTrue(o.getBoolean("fin")); assertEquals("x", o.getString("clave")); org.json.JSONArray v = o.getJSONArray("puntos"); assertTrue("guardó " + v.length(), v.length() > 70); assertEquals(LAT, v.getJSONArray(0).getDouble(1), 1e-4); assertEquals(10, v.getJSONArray(0).getInt(3));
+    assertTrue(pide(p, "app/estado").contains("\"tiquete\":\"listo\"")); pide(p, "app/tiquete/borrar"); assertTrue(pide(p, "app/estado").contains("\"tiquete\":\"\"")); assertFalse(new File(c.getFilesDir(), "recorrido.txt").exists());
+    // Las mismas paradas con voz, o un cambio de bus en pleno viaje: el tiquete sigue siendo el mismo
+    k = anda(conTiquete(System.currentTimeMillis(), ""), 1); antes = Recorrido.leer(c).getJSONArray("puntos").length(); Viajero.empezar(c, conTiquete(System.currentTimeMillis(), ",\"sigue\":true")); k.get().onStartCommand(Shadows.shadowOf((Application) c).getNextStartedService(), 0, 3); assertEquals(antes, Recorrido.leer(c).getJSONArray("puntos").length());
+    // Un viaje nuevo empieza de cero; uno terminado a mano también da tiquete
+    Viajero.empezar(c, conTiquete(System.currentTimeMillis(), "")); k.get().onStartCommand(Shadows.shadowOf((Application) c).getNextStartedService(), 0, 4); assertEquals(0, Recorrido.leer(c).getJSONArray("puntos").length());
+    k.get().llego(en(1, 0)); pasan(15000); k.get().llego(en(1.1, 0)); k.destroy(); assertTrue(Recorrido.leer(c).getBoolean("fin"));
+    // Sin nada guardado no hay tiquete
+    n.cancelAll(); k = anda(conTiquete(System.currentTimeMillis(), ""), -1); k.destroy(); assertNull(Recorrido.leer(c)); assertNull(Shadows.shadowOf(n).getNotification(22));
+  }
 }

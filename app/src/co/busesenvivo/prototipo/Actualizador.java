@@ -23,7 +23,7 @@ final class Actualizador {
     interface Incluidos { InputStream abrir(String nombre) throws IOException; }
 
     /** Se aumenta cuando la interfaz necesita algo nuevo de la parte nativa (otro APK). */
-    static final int NATIVO = 7;
+    static final int NATIVO = 8;
     private static final int MAXIMO = 20 * 1024 * 1024;
     private final File raiz;
     private final String base;
