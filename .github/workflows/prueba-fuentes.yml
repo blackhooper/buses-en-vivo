@@ -1,0 +1,24 @@
+name: Prueba de fuentes
+on:
+  push:
+    branches: [prueba-fuentes]
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for u in https://bogota.gov.co/tag/marchas https://bogota.gov.co/mi-ciudad/movilidad https://bogota.gov.co/mi-ciudad/movilidad/2026-12/en-vivo-movilidad-en-bogota-y-transmilenio-hoy-18-de-diciembre-de-2026 https://gtfs.transmilenio.gov.co/alerts.pb; do
+            curl -sS -L -m 40 -A 'buses-en-vivo' -o p.bin -w "%{http_code} %{size_download} %{content_type} %{time_total}s $u\n" "$u" || echo "FALLO $u"
+            case $u in
+              *alerts.pb) head -c 60 p.bin | xxd | head -4 ;;
+              *en-vivo*) grep -o 'Corte' p.bin | wc -l; python3 -c "
+          import re
+          s=open('p.bin',encoding='utf-8').read(); i=[m.start() for m in re.finditer('Corte',s)]
+          for k in i[:3]: print(repr(s[max(0,k-160):k+60]))
+          print(re.findall(r'<h[1-6][^>]{0,80}>',s)[:12])" ;;
+              *) grep -oE 'href="[^"]*(en-vivo|para-hoy)[^"]*"' p.bin | sort -u | head -8 ;;
+            esac
+          done
