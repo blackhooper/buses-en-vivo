@@ -1,7 +1,7 @@
 // Mapa completo del sistema, ficha de cada parada o estación, y horario de cada ruta.
 const Mapa = (() => {
   const el = id => document.getElementById(id);
-  let porAbrir = [], plan, vivo, futuras, capa, puntual, nombres, abierta = null, foco = null;
+  let yo = null, porAbrir = [], plan, vivo, futuras, capa, puntual, nombres, abierta = null, foco = null;
   const lienzo = L.canvas({ padding: .3, tolerance: 8 });
   const ahoraT = () => { const f = Viaje.bogota(); return { fecha: f.slice(0, 10), t: (+f.slice(11, 13) * 3600 + +f.slice(14, 16) * 60 + +f.slice(17, 19)) / 10 }; };
   const limpia = s => s.replace(/\.$/, '');
@@ -169,7 +169,10 @@ const Mapa = (() => {
       plan = p; futuras = f; el('verTroncales').onclick = fichaTroncales; vivo = crearLlegadas(base, plan, decodificar); capa = L.layerGroup(); puntual = L.layerGroup(); nombres = L.layerGroup(); dibujar();
       mapa.on('moveend', alMover);
       el('buscarParada').onclick = () => Viaje.buscar(abrir); el('verHorario').onclick = () => ruta && fichaRuta();
-      el('cerca').onclick = () => navigator.geolocation.getCurrentPosition(g => mapa.setView([g.coords.latitude, g.coords.longitude], 16), () => { $('textoEstado').textContent = 'No pude ubicarte. Revisa el permiso y que la ubicación esté encendida.'; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+      el('cerca').onclick = () => {
+        const b = el('cerca'), antes = b.textContent, fin = t => { b.textContent = t; if (t !== antes) setTimeout(() => { b.textContent = antes; }, 4000); }; b.textContent = 'Buscando…';
+        dondeEstoy(p => { fin(antes); if (yo) yo.remove(); yo = L.circle([p.lat, p.lon], { radius: Math.max(15, p.error), color: '#0b57b7', weight: 2, fillOpacity: .15, interactive: false }).addTo(capa); mapa.setView([p.lat, p.lon], 16); }, t => { fin('No te encontré'); hojaNueva(cabecera('Ubicación'), nodo('p', '', t)); });
+      };
       setInterval(() => { if (abierta && !abierta.ruta && !document.hidden) ficha(); }, 15000);
     },
     mostrar() { capa.addTo(mapa); puntual.addTo(mapa); nombres.addTo(mapa); alMover(); },

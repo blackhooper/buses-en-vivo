@@ -158,7 +158,7 @@ function mostrarMas(n = cuentas) {
     t.append(nodo('small', '', TIPO[r[3]] + (feed ? ` · ${n[r[0]] || 0} ${n[r[0]] === 1 ? 'bus' : 'buses'} ahora` : '')));
     ir.append(p, t); ir.onclick = () => { $('lista').hidden = true; elegir(r[0]); };
     const f = nodo('button', 'fav', favs.has(r[0]) ? '★' : '☆'); f.setAttribute('aria-label', `Favorita ${r[1]} ${nombre(r)}`); f.setAttribute('aria-pressed', favs.has(r[0]));
-    f.onclick = () => { favs.has(r[0]) ? favs.delete(r[0]) : favs.add(r[0]); guardar('favoritas', [...favs]); const on = favs.has(r[0]); f.textContent = on ? '★' : '☆'; f.setAttribute('aria-pressed', on); };
+    f.onclick = () => { favs.has(r[0]) ? favs.delete(r[0]) : favs.add(r[0]); guardar('favoritas', [...favs]); Avisos.seguir(); const on = favs.has(r[0]); f.textContent = on ? '★' : '☆'; f.setAttribute('aria-pressed', on); };
     li.append(ir, f); return li;
   }));
 }
@@ -193,12 +193,21 @@ async function consultar() {
   clearTimeout(reloj); pidiendo = false; pintar();
 }
 
+/** Ubicación del celular. Bajo techo el GPS puede no contestar: ahí sirve la aproximada, por wifi y antenas. */
+function dondeEstoy(bien, mal) {
+  const gps = navigator.geolocation, texto = e => e.code === 1 ? 'No diste permiso de ubicación. Puedes activarlo en los ajustes de la app.' : 'No pude ubicarte. Revisa que la ubicación del celular esté encendida.';
+  const listo = g => { const { latitude: lat, longitude: lon, accuracy } = g.coords; lat < 4 || lat > 5.2 || lon < -74.6 || lon > -73.7 ? mal('Parece que no estás en Bogotá. Elige una parada o un punto en el mapa.') : bien({ lat, lon, error: Math.round(accuracy) }); };
+  gps.getCurrentPosition(listo, e => e.code === 1 ? mal(texto(e)) : gps.getCurrentPosition(listo, e => mal(texto(e)), { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }), { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+}
+
 function abrirLista() { $('lista').hidden = false; $('buscar').value = ''; listar(); }
 $('elegir').onclick = () => base && abrirLista();
 $('cerrarLista').onclick = () => { $('lista').hidden = true; };
 $('buscar').oninput = listar;
 $('lista').onscroll = () => { const l = $('lista'); if (mostradas < encontradas.length && l.scrollTop + l.clientHeight > l.scrollHeight - 600) mostrarMas(); };
 for (const b of document.querySelectorAll('#filtros button')) b.onclick = () => { filtro = b.dataset.g; guardar('filtro', filtro); listar(); };
+$('cerrarTarjeta').onclick = Tarjeta.cerrar;
+$('licencias').ontoggle = () => { const p = $('licencias').querySelector('pre'); if (!p.textContent) fetch('licencias.txt').then(r => r.text()).then(t => { p.textContent = t; }); };
 $('nueva').onclick = () => location.reload();
 addEventListener('pointerdown', () => { tocada = true; }, true);
 $('estado').onclick = () => { $('datos').hidden = false; detalle(); };
@@ -207,10 +216,16 @@ for (const [id, sim] of [['muestraVivo', false], ['muestraSimulado', true]]) $(i
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
 $('actualizar').onclick = () => { consultar(); buscarVersion(); };
 // La tecla Atrás de Android llama a esto; devuelve true si cerró algo.
-window.atras = () => { if (Viaje.cerrarPaneles()) return true; if (quietos() && $('datos').hidden) { cambiarModo('viaje'); return true; } if ( $('datos').hidden && $('lista').hidden && Mapa.atras()) return true; if (modo === 'viaje' && Viaje.atras()) return true; for (const id of ['datos', 'lista']) if (!$(id).hidden) { $(id).hidden = true; return true; } return false; };
+window.atras = () => { if (Tarjeta.cerrar() || Viaje.cerrarPaneles()) return true; if (quietos() && $('datos').hidden) { cambiarModo('viaje'); return true; } if ( $('datos').hidden && $('lista').hidden && Mapa.atras()) return true; if (modo === 'viaje' && Viaje.atras()) return true; for (const id of ['datos', 'lista']) if (!$(id).hidden) { $(id).hidden = true; return true; } return false; };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { consultar(); if (ahora() - ultimaBusqueda > 60) buscarVersion(); } });
 let latidos = 0;
 setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else if (!document.hidden && base && ++latidos % 15 === 0) pintar(); else estado(); mover(); Avisos.cadaTanto(); if (!document.hidden && ultimaBusqueda && ahora() - ultimaBusqueda > 300) buscarVersion(); }, 1000);
+
+/** Lo que se tocó en una notificación o en el widget. */
+function irA(que) {
+  if (que === 'avisos') cambiarModo('avisos');
+  else if (/^ruta\//.test(que) && porId[que.slice(5)]) { ruta = porId[que.slice(5)]; cambiarModo('rutas'); }
+}
 
 function cambiarModo(m) {
   if (m !== modo) { capaBuses.clearLayers(); marcas.clear(); }
@@ -231,6 +246,7 @@ Promise.all(['rutas.json', 'viajes.json', 'servicios.json', 'futuras.json'].map(
   const plan = crearPlaneador(base, horarios);
   Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan); Mapa.iniciar(plan, futuras);
   cambiarModo(modo);
+  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { Avisos.seguir(); if (modo === 'mas') Mas.pantalla(); });
   consultar();
   fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; });
   fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); Mas.conUbicacion(nativo >= 3); $('cerca').hidden = nativo < 3; }).catch(() => {}).then(buscarVersion);

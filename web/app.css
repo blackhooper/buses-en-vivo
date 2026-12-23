@@ -91,3 +91,7 @@ li .ir .placa{flex:none}
 .explica{display:flex;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea)}.explica span{flex:none;width:44px;display:grid;place-items:center}.explica p{margin:0}
 .lejos .bus.simulado{transform:scale(.55)}.lejos .bus.simulado svg,.lejos .bus.simulado small{display:none}
 li.grupo{padding-top:10px;border:0}
+.numero{margin:4px 0;font-size:22px;font-weight:700;letter-spacing:.5px}#tarjeta h3{margin:26px 0 6px;font-size:18px}#tarjeta p{margin:8px 0}#tarjeta .principal{margin:12px 0 4px}div.paso .cuando small{display:block}
+.acerca{display:grid;justify-items:center;gap:10px;padding:40px 10px 20px;text-align:center;font-size:20px}.acerca p{margin:0;font-size:16px;color:var(--gris)}
+.onda{width:84px;height:84px;border-radius:50%;border:6px solid var(--azul);animation:onda 1.4s ease-out infinite}@keyframes onda{from{transform:scale(.6);opacity:1}to{transform:scale(1.15);opacity:.15}}@media(prefers-reduced-motion:reduce){.onda{animation:none}}
+#licencias pre{white-space:pre-wrap;font-size:13px;color:var(--gris)}

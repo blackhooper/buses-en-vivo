@@ -1,1 +1,7 @@
-<resources><string name="nombre">Buses en vivo</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="nombre">Buses en vivo</string>
+  <string name="widget">Mis rutas</string>
+  <string name="widget_vacio">Marca tus rutas con la estrella en la app y las verás aquí.</string>
+  <string name="actualizar">Actualizar</string>
+</resources>

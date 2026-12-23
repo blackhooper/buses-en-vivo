@@ -14,6 +14,10 @@ App independiente para ver en el mapa los buses de TransMilenio y SITP. No es un
 - `web/servicios.json`: tarifa, recarga, baños y cicloparqueaderos, copiados a mano de las páginas oficiales que ahí se citan. Hay que revisarlos cada tanto, sobre todo en enero, cuando suele cambiar la tarifa.
 - `pruebas/conocidos.js`: comprueba el cálculo con viajes conocidos entre portales.
 - `app/construir.sh`: compila el APK con paquetes de Ubuntu. La llave de firma no está en el repositorio.
+- `web/tullave.js` y `app/.../Lector.java`: lectura del saldo de TuLlave por NFC. El lector solo acepta órdenes de lectura.
+- `app/.../Vigia.java`: revisa los avisos de las rutas favoritas y llena el widget. Las rutas no salen del celular.
+- `web/licencias.txt`: licencias de datos y programas de otros.
+- `pruebas/android/NativoTest.java`: prueba la parte Android con Robolectric.
 - `pruebas/Prueba.java`: prueba las actualizaciones por aire.
 
 Datos: TRANSMILENIO S.A. Mapa: © colaboradores de OpenStreetMap. Mapa interactivo: Leaflet. Direcciones: DANE por OpenAddresses (CC BY 4.0). Lugares: Overture Maps (CDLA Permissive 2.0 y Apache 2.0). Barrios y vías: © colaboradores de OpenStreetMap (ODbL).

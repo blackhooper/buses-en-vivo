@@ -2,11 +2,15 @@ package co.busesenvivo.prototipo;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.net.http.HttpResponseCache;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.webkit.GeolocationPermissions;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -21,16 +25,20 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Collections;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Muestra la interfaz (la última publicada o la del APK) y le trae los datos en vivo, porque TransMilenio no permite leerlos desde un navegador (CORS). */
 public class Principal extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final String VIVO = "https://gtfs.transmilenio.gov.co/";
+    static final String VIVO = "https://gtfs.transmilenio.gov.co/";
     private static final String MAPA = "https://tile.openstreetmap.org/";
     private static final String INTERFAZ = "https://raw.githubusercontent.com/blackhooper/buses-en-vivo/main/web/";
-    private static final String AGENTE = "BusesEnVivoPrototipo/0.5 (Android)";
+    static final String AGENTE = "BusesEnVivoPrototipo/1.0 (Android)";
     private WebView web;
     private Actualizador interfaz;
+    private Lector lector;
+    private static final String AVISAR = "android.permission.POST_NOTIFICATIONS", NEQUI = "com.nequi.MobileApp";
     private GeolocationPermissions.Callback esperandoUbicacion;
     private String origenUbicacion;
 
@@ -42,6 +50,7 @@ public class Principal extends Activity {
                 @Override public InputStream abrir(String nombre) throws IOException { return getAssets().open(nombre); }
             });
         } catch (IOException e) { throw new RuntimeException(e); }
+        lector = new Lector(this, new Lector.Oyente() { @Override public void llego(JSONObject r) { contar(r); } });
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -69,8 +78,65 @@ public class Principal extends Activity {
             }
         });
         setContentView(web);
-        web.loadUrl("https://" + HOST + "/index.html");
+        web.loadUrl("https://" + HOST + "/index.html" + destino(getIntent()));
     }
+
+    /** Lo que se tocó en una notificación o en el widget: "#avisos" o "#ruta/123". */
+    private static String destino(Intent i) {
+        Uri u = i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0 ? null : i.getData();
+        String q = u == null ? null : u.getSchemeSpecificPart();
+        return q != null && q.matches("avisos|ruta/\\w{1,20}") ? "#" + q : "";
+    }
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        String d = destino(i);
+        if (!d.isEmpty()) try { contar(new JSONObject().put("tipo", "abrir").put("que", d.substring(1))); } catch (JSONException e) { }
+    }
+    /** Le pasa algo a la interfaz. */
+    private void contar(final JSONObject o) {
+        runOnUiThread(new Runnable() { @Override public void run() { if (!isDestroyed()) web.evaluateJavascript("window.alNativo && alNativo(" + o.toString().replace("\u2028", " ").replace("\u2029", " ") + ")", null); } });
+    }
+    private boolean puedeAvisar() {
+        android.app.NotificationManager m = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        return m.areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 || checkSelfPermission(AVISAR) == PackageManager.PERMISSION_GRANTED);
+    }
+    private String estado() throws JSONException {
+        JSONObject v = new JSONObject().put("revisado", Vigia.guardado(this).getLong("revisado", 0)).put("bytes", Vigia.guardado(this).getInt("bytes", 0)).put("falla", Vigia.guardado(this).getBoolean("falla", false));
+        return new JSONObject().put("nativo", Actualizador.NATIVO).put("nfc", Lector.estado(this)).put("puedeAvisar", puedeAvisar()).put("vigia", v)
+                .put("widget", Widget.hay(this)).put("nequi", getPackageManager().getLaunchIntentForPackage(NEQUI) != null).toString();
+    }
+    /** Pantallas de fuera que la interfaz puede abrir. Nada más se acepta. */
+    private void abrirFuera(String que) {
+        Intent i = null;
+        if ("nequi".equals(que)) { i = getPackageManager().getLaunchIntentForPackage(NEQUI); if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + NEQUI)); }
+        else if ("nfc".equals(que)) i = new Intent(Settings.ACTION_NFC_SETTINGS);
+        else if ("ajustes".equals(que)) i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+        if (i != null) try { startActivity(i); } catch (RuntimeException sinPantalla) { }
+    }
+    /** Pedidos de la interfaz a la parte Android. null si no existe. */
+    private String pedir(String que, final Uri u) throws JSONException {
+        if (que.equals("estado")) return estado();
+        if (que.equals("nfc/leer")) {
+            final String[] o = String.valueOf(u.getQueryParameter("o")).split(",");
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (!lector.esperar(o)) try { contar(new JSONObject().put("tipo", "tarjeta").put("error", "apagado")); } catch (JSONException e) { }
+            } });
+        } else if (que.equals("nfc/parar")) runOnUiThread(new Runnable() { @Override public void run() { lector.parar(); } });
+        else if (que.equals("copiar")) {
+            final String t = String.valueOf(u.getQueryParameter("t"));
+            if (!t.matches("\\d{6,20}")) return "{\"bien\":false}";
+            runOnUiThread(new Runnable() { @Override public void run() { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Número de la tarjeta", t)); } });
+        } else if (que.equals("abrir")) runOnUiThread(new Runnable() { @Override public void run() { abrirFuera(u.getQueryParameter("q")); } });
+        else if (que.equals("seguir")) Vigia.seguir(this, String.valueOf(u.getQueryParameter("d")));
+        else if (que.equals("permiso/avisos")) runOnUiThread(new Runnable() { @Override public void run() {
+            if (Build.VERSION.SDK_INT >= 33 && !puedeAvisar()) requestPermissions(new String[] { AVISAR }, 2);
+            else contarPermiso();
+        } });
+        else return null;
+        return "{\"bien\":true}";
+    }
+    private void contarPermiso() { try { contar(new JSONObject().put("tipo", "permisoAvisos").put("si", puedeAvisar())); } catch (JSONException e) { } }
 
     private boolean hayUbicacion() {
         return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -78,6 +144,7 @@ public class Principal extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int pedido, String[] permisos, int[] respuestas) {
+        if (pedido == 2) { contarPermiso(); return; }
         if (esperandoUbicacion != null) esperandoUbicacion.invoke(origenUbicacion, hayUbicacion(), false);
         esperandoUbicacion = null;
     }
@@ -90,12 +157,14 @@ public class Principal extends Activity {
         try {
             if (ruta.equals("app/buscar")) return json(interfaz.buscar());
             if (ruta.equals("app/lista")) { interfaz.arrancoBien(); return json("{\"nativo\":" + Actualizador.NATIVO + "}"); }
+            if (ruta.startsWith("app/")) { String x = pedir(ruta.substring(4), u); return x == null ? error(404, "No existe") : json(x); }
             if (ruta.equals("index.html")) interfaz.arrancar();
             String tipo = ruta.endsWith(".html") ? "text/html" : ruta.endsWith(".js") ? "text/javascript"
                     : ruta.endsWith(".css") ? "text/css" : ruta.endsWith(".json") ? "application/json"
                     : ruta.endsWith(".svg") ? "image/svg+xml" : ruta.endsWith(".png") ? "image/png" : "application/octet-stream";
             return sinCache(new WebResourceResponse(tipo, "utf-8", interfaz.abrir(ruta)));
         } catch (IOException e) { return ruta.startsWith("app/") ? error(599, "Sin respuesta") : error(404, "No existe"); }
+        catch (JSONException e) { return error(400, "Pedido incorrecto"); }
     }
 
     private static WebResourceResponse json(String s) throws IOException {
@@ -137,7 +206,7 @@ public class Principal extends Activity {
         });
     }
     // Pausar la página evita gastar datos y batería cuando la app no se ve.
-    @Override protected void onPause() { super.onPause(); web.onPause(); web.pauseTimers(); }
+    @Override protected void onPause() { super.onPause(); lector.parar(); web.onPause(); web.pauseTimers(); }
     @Override protected void onResume() { super.onResume(); web.resumeTimers(); web.onResume(); }
     @Override protected void onStop() { super.onStop(); HttpResponseCache c = HttpResponseCache.getInstalled(); if (c != null) c.flush(); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }

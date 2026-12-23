@@ -1,7 +1,7 @@
 // Pestaña "Más": tarifa, recarga, servicios cercanos y apariencia.
 const Mas = (() => {
   const el = id => document.getElementById(id);
-  const TEMAS = { claro: 'Claro', oscuro: 'Oscuro', noche: 'Oscuro de noche' };
+  const TEMAS = { claro: 'Claro', oscuro: 'Oscuro', noche: 'Oscuro de noche', celular: 'Como el celular' };
   let datos, clase = 'recarga', cerca = null, cuantos = 6, conGps = false, mensaje = '';
   const pesos = n => '$' + n.toLocaleString('es-CO');
   const dia = s => new Date(s + 'T12:00:00Z').toLocaleDateString('es-CO', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
@@ -11,7 +11,7 @@ const Mas = (() => {
   // Oscuro de noche: de 6 p. m. a 6 a. m.
   function tema() {
     const t = leer('tema', 'claro'), h = +Viaje.bogota().slice(11, 13);
-    document.documentElement.dataset.tema = t === 'oscuro' || t === 'noche' && (h >= 18 || h < 6) ? 'oscuro' : 'claro';
+    document.documentElement.dataset.tema = t === 'oscuro' || t === 'noche' && (h >= 18 || h < 6) || t === 'celular' && matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
   }
 
   function sitioDe(id) {
@@ -30,8 +30,7 @@ const Mas = (() => {
 
   function ubicar() {
     mensaje = 'Buscando tu ubicación…'; pantalla();
-    navigator.geolocation.getCurrentPosition(g => { mensaje = ''; cerca = { nombre: 'tu ubicación', lat: g.coords.latitude, lon: g.coords.longitude }; pantalla(); },
-      () => { mensaje = 'No pude ubicarte. Revisa el permiso y que la ubicación esté encendida.'; pantalla(); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+    dondeEstoy(p => { mensaje = ''; cerca = { nombre: 'tu ubicación', lat: p.lat, lon: p.lon }; pantalla(); }, t => { mensaje = t; pantalla(); });
   }
   function opciones(lista, actual, al, nombre) {
     const d = nodo('div', 'chips'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', nombre);
@@ -41,6 +40,8 @@ const Mas = (() => {
 
   function pantalla() {
     const t = datos.tarifa, r = datos.recarga, n = [], y = el('mas').scrollTop, aviso = s => nodo('p', 'aviso', s);
+    const s1 = nodo('button', 'principal', 'Ver el saldo de mi TuLlave'); s1.onclick = Tarjeta.abrir;
+    n.push(nodo('h3', '', 'Tu tarjeta'), s1, aviso('Lee el saldo con el NFC del celular y copia el número para recargar en Nequi.'), ...Avisos.ajustes());
     n.push(nodo('h3', '', 'Tarifa'), nodo('p', 'precio', pesos(t.pasaje)), aviso(`TransMilenio, SITP (TransMiZonal) y TransMiCable. Rige desde el ${dia(t.desde)}.`));
     if (vieja()) n.push(nodo('p', 'aviso ojo', `Esta es la tarifa de ${t.desde.slice(0, 4)} y puede haber cambiado. Compruébala en la página de la Alcaldía.`));
     n.push(nodo('p', '', `Los transbordos son gratis durante ${t.ventana} minutos si tu tarjeta TuLlave está personalizada.`),
@@ -70,13 +71,13 @@ const Mas = (() => {
       n.push(enlace('Ver la lista oficial', f.fuente), aviso(`TransMilenio la actualizó el ${dia(f.fecha)}.`));
     }
 
-    n.push(nodo('h3', '', 'Apariencia'), opciones(Object.entries(TEMAS), leer('tema', 'claro'), k => { guardar('tema', k); tema(); pantalla(); }, 'Apariencia'), aviso('"Oscuro de noche" cambia solo: oscuro de 6 p. m. a 6 a. m.'));
+    n.push(nodo('h3', '', 'Apariencia'), opciones(Object.entries(TEMAS).filter(([k]) => k !== 'celular' || Nativo.estado), leer('tema', 'claro'), k => { guardar('tema', k); tema(); pantalla(); }, 'Apariencia'), aviso('"Oscuro de noche" cambia solo: oscuro de 6 p. m. a 6 a. m.'));
     const e = nodo('button', 'fila', 'Estado de los datos y versión'); e.onclick = () => $('estado').onclick(); n.push(e, aviso('App independiente, no es oficial.'));
     el('contenidoMas').replaceChildren(...n); el('mas').scrollTop = y;
   }
 
   return {
-    pantalla, tema,
+    pantalla, tema, opciones, valorPasaje: () => ({ valor: datos.tarifa.pasaje, vieja: vieja(), ano: datos.tarifa.desde.slice(0, 4) }),
     iniciar(d) { datos = d; tema(); setInterval(tema, 60000); },
     conUbicacion(si) { conGps = si; if (modo === 'mas') pantalla(); },
     /** Servicios de una estación o parada, por sus códigos oficiales. */

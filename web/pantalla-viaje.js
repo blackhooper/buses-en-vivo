@@ -67,11 +67,7 @@ const Viaje = (() => {
   function ubicar() {
     const s = el('miUbicacion').querySelector('small'); s.textContent = 'Buscando tu ubicación…';
     const k = eligiendo;
-    navigator.geolocation.getCurrentPosition(g => {
-      const { latitude: lat, longitude: lon } = g.coords;
-      if (lat < 4 || lat > 5.2 || lon < -74.6 || lon > -73.7) { s.textContent = 'Parece que no estás en Bogotá. Elige una parada o un punto en el mapa.'; return; }
-      poner(k, { nombre: 'Mi ubicación', lat, lon, tipo: 'gps' });
-    }, e => { s.textContent = e.code === 1 ? 'No diste permiso de ubicación. Puedes activarlo en los ajustes del celular.' : 'No pude ubicarte. Revisa que la ubicación esté encendida.'; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+    dondeEstoy(p => poner(k, { nombre: p.error > 300 ? 'Mi ubicación aproximada' : 'Mi ubicación', lat: p.lat, lon: p.lon, tipo: 'gps' }), t => { s.textContent = t; });
   }
   function apuntar(si) { el('mira').hidden = !si; document.body.classList.toggle('apuntando', si); }
 

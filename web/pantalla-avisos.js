@@ -70,13 +70,35 @@ const Avisos = (() => {
     if (horaDatos && !lista.length) n.push(nodo('p', 'aviso', 'TransMilenio no tiene avisos publicados en este momento.'));
     el('listaAvisos').replaceChildren(...n);
   }
+  // Avisos en el celular y widget: la parte Android revisa sola, con las rutas marcadas con estrella.
+  let nota = '';
+  function seguir() {
+    if (!Nativo.estado) return;
+    const rs = [...favs].map(id => porId[id]).filter(Boolean).sort((a, b) => a[3] - b[3] || a[1].localeCompare(b[1], 'es', { numeric: true })).slice(0, 20).map(r => { const c = Colores.de(r); return { id: r[0], l: letrero(r), c, t: Colores.tinta(c), n: nombre(r).slice(0, 60) }; });
+    Nativo.pedir('seguir', { d: JSON.stringify({ avisos: leer('avisarme', false), cada: 30, wifi: leer('soloWifi', false), rutas: rs }) }).catch(() => {});
+  }
+  function encender(si) {
+    if (!si) { guardar('avisarme', false); nota = ''; seguir(); return Mas.pantalla(); }
+    Nativo.pedir('permiso/avisos').catch(() => {});
+  }
+  Nativo.al('permisoAvisos', o => { guardar('avisarme', o.si); nota = o.si ? '' : 'Android no dio permiso para avisarte. Puedes darlo en los ajustes de la app.'; Nativo.revisar().then(() => { seguir(); if (modo === 'mas') Mas.pantalla(); }); });
+  function ajustes() {
+    const e = Nativo.estado, n = [nodo('h3', '', 'Avisos en tu celular')], aviso = (t, c = 'aviso') => nodo('p', c, t); if (!e) return [...n, aviso('Para recibir avisos y poner el widget necesitas el instalador 1.0.')];
+    const si = leer('avisarme', false), cuantas = favs.size;
+    n.push(aviso('Te avisa si hay un desvío, un cierre u otra novedad en tus rutas favoritas, aunque la app esté cerrada.'), Mas.opciones([[true, 'Encendidos'], [false, 'Apagados']], si, encender, 'Avisos en tu celular'));
+    if (nota || si && !e.puedeAvisar) { const b = nodo('button', 'fila', 'Abrir los ajustes de la app'); b.onclick = () => Nativo.pedir('abrir', { q: 'ajustes' }); n.push(aviso(nota || 'Android tiene bloqueados los avisos de esta app.', 'aviso ojo'), b); }
+    if (!cuantas) n.push(aviso('Todavía no tienes rutas favoritas. Márcalas con la estrella en la lista de rutas.', 'aviso ojo')); else n.push(aviso(`Rutas favoritas: ${[...favs].map(id => porId[id]).filter(Boolean).map(letrero).slice(0, 20).join(', ')}.`));
+    if (si || e.widget) n.push(Mas.opciones([[false, 'Con datos o wifi'], [true, 'Solo con wifi']], leer('soloWifi', false), k => { guardar('soloWifi', k); seguir(); Mas.pantalla(); }, 'Conexión para revisar'), aviso(`Revisa cada 30 minutos más o menos; Android decide el momento exacto.${e.vigia.revisado ? ` Última revisión: ${hora(e.vigia.revisado)}, ${Math.max(1, Math.round(e.vigia.bytes / 1024))} KB${e.vigia.falla ? '. La siguiente no pudo conectarse' : ''}.` : ''}`));
+    n.push(aviso('Para poner el widget: mantén el dedo en un espacio vacío de la pantalla de inicio, toca Widgets y busca Buses en vivo.')); return n;
+  }
+
   const activos = () => lista.filter(vigente);
   const deRuta = r => activos().filter(v => v.rutas.includes(r));
   const deParadas = p => activos().filter(v => v.paradas.some(x => p.includes(x)));
   const nodos = v => v.slice(0, 3).map(x => tarjeta(x, false));
   function enRuta(r) { const n = deRuta(r).length, b = el('avisoRuta'); b.hidden = !n; b.textContent = n === 1 ? '1 aviso en esta ruta' : `${n} avisos en esta ruta`; b.onclick = () => Mapa.fichaRuta(); }
   return {
-    pantalla, deRuta, deParadas, nodos,
+    pantalla, seguir, ajustes, deRuta, deParadas, nodos,
     nodosDeRuta: r => nodos(deRuta(r)), deParada: p => nodos(deParadas(p)),
     enRuta,
     cadaTanto() { if (!ultimo || ahora() - ultimo > (falla ? 60 : CADA_AVISOS)) consultar(); },

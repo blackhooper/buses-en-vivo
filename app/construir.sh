@@ -1,11 +1,13 @@
 #!/bin/bash
 # Compila el APK con paquetes de Ubuntu: android-sdk-platform-23 aapt apksigner dalvik-exchange zipalign
-# Uso: ./construir.sh LLAVE.p12 SALIDA.apk   (contraseña de la llave en KS_PASS)
+# ANDROID_JAR: clases de Android 14, para notificaciones. Es org.robolectric:android-all:14-robolectric-10818077 de Maven Central.
+# Uso: ANDROID_JAR=android-all.jar ./construir.sh LLAVE.p12 SALIDA.apk   (contraseña de la llave en KS_PASS)
 set -euo pipefail
 llave=$(realpath "$1"); salida=$(realpath -m "$2"); cd "$(dirname "$0")"
 jar=/usr/lib/android-sdk/platforms/android-23/android.jar; t=$(mktemp -d)
 mkdir "$t/clases"
-javac -source 8 -target 8 -Xlint:-options -bootclasspath $jar -d "$t/clases" $(find src -name '*.java')
+aapt package -f -m -J "$t" -M AndroidManifest.xml -S res -I $jar
+javac -source 8 -target 8 -Xlint:-options -bootclasspath "${ANDROID_JAR:?}:$jar" -d "$t/clases" $(find src "$t" -name '*.java')
 dalvik-exchange --dex --min-sdk-version=24 --output="$t/classes.dex" "$t/clases"
 aapt package -f -M AndroidManifest.xml -S res -A ../web -I $jar -F "$t/a.apk"
 (cd "$t" && aapt add a.apk classes.dex >/dev/null)
