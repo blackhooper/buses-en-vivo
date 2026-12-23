@@ -68,7 +68,7 @@ const Avisos = (() => {
     const hoy = lista.filter(vigente), otras = hoy.filter(v => !mia(v));
     grupo('En tus favoritos', hoy.filter(mia)); grupo(hoy.length > otras.length ? 'Los demás' : 'Ahora', otras); grupo('Próximos', lista.filter(futuro));
     if (horaDatos && !lista.length) n.push(nodo('p', 'aviso', 'No hay avisos por ahora.'));
-    el('listaAvisos').replaceChildren(...n);
+    Lector.refrescar(el('listaAvisos'), n);
   }
   // Avisos en el celular y widget: la parte Android revisa sola, con las rutas marcadas con estrella.
   let nota = '';

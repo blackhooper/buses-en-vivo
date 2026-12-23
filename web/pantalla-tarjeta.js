@@ -38,6 +38,8 @@ const Tarjeta = (() => {
     parar(); paso = 'leida'; falla = null; ver = 4;
     datos = { ...r, leido: Date.now() }; guardar('ultimaLectura', { leido: Viaje.bogota().slice(0, 19), registros: (o.respuestas || []).slice(4) }); // sin el número de la tarjeta
  recordar({ numero: r.numero, saldo: r.saldo, leido: datos.leido }); pintar();
+    const c = el('contenidoTarjeta'), v = Math.floor(r.saldo / Mas.valorPasaje().valor), t = c.querySelector('.transbordo-tarjeta .fuerte'); // sin puntos ni signo de pesos: algunas voces leen "18.200" como un decimal y "$" como dólares
+    Lector.ir(el('tituloTarjeta')); Lector.decir(Lector.largo(`Saldo: ${r.saldo < 0 ? 'menos ' : ''}${Math.abs(r.saldo)} pesos. ${v > 0 ? `Te alcanza para ${v} ${v === 1 ? 'pasaje' : 'pasajes'}.` : 'No alcanza para un pasaje.'}${t ? ` Transbordo: ${t.textContent}.` : ''}`), true);
   }
   async function alPortapapeles(t) { try { return (await Nativo.pedir('copiar', { t })).bien; } catch (e) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } } }
 
@@ -97,16 +99,19 @@ const Tarjeta = (() => {
     r.push(l); if (aviso) r.push(nodo('p', 'aviso ojo', aviso)); r.push(ok, nodo('p', 'aviso', 'Lo escribes una vez y queda guardado solo en este celular.')); r.casilla = i;
     return r;
   }
+  /** Lo que acaba de pasar, para quien no ve la pantalla. No repite lo mismo. */
+  let dicho = ''; const contar = t => { if (t && t !== dicho) Lector.decir(t); dicho = t || ''; };
   function pintar(escrito) {
     if (el('tarjeta').hidden) return;
+    contar(paso === 'esperando' ? falla ? `${falla.texto} Inténtalo otra vez.` : 'Acerca la tarjeta a la parte de atrás del celular y déjala quieta.' : aviso || falla && falla.texto);
     const n = [], e = Nativo.estado, y = el('tarjeta').scrollTop, p = Mas.valorPasaje();
     el('tituloTarjeta').textContent = vista === 'recargar' ? 'Recargar' : 'Mi tarjeta';
-    if (vista === 'recargar') { n.push(...bloqueNumero(mostrada || (guardadas()[0] || {}).numero || leer('numeroTarjeta', '')), ...Mas.recarga()); el('contenidoTarjeta').replaceChildren(...n); el('tarjeta').scrollTop = y; if (typeof escrito === 'string') el('contenidoTarjeta').querySelector('input').value = escrito; return; }
+    if (vista === 'recargar') { n.push(...bloqueNumero(mostrada || (guardadas()[0] || {}).numero || leer('numeroTarjeta', '')), ...Mas.recarga()); Lector.cambiar(el('contenidoTarjeta'), n); el('tarjeta').scrollTop = y; if (typeof escrito === 'string') el('contenidoTarjeta').querySelector('input').value = escrito; return; }
     if (paso === 'esperando') {
       const d = nodo('div', 'acerca'); d.append(nodo('span', 'onda'), nodo('b', '', falla ? 'Inténtalo otra vez' : 'Acerca la tarjeta'), nodo('p', '', 'Ponla quieta contra la parte de atrás del celular, sin la funda si es gruesa.')); n.push(d);
       if (falla) { n.push(nodo('p', 'aviso ojo', falla.texto)); if (falla.codigo) n.push(nodo('p', 'aviso', `Código para reportarlo: ${falla.codigo}`)); }
       n.push(boton('Cancelar', () => { parar(); falla = null; pintar(); }, 'principal claro'));
-      el('contenidoTarjeta').replaceChildren(...n); return;
+      Lector.cambiar(el('contenidoTarjeta'), n); return;
     }
     if (paso === 'leida') {
       n.push(nodo('p', 'grupo', 'Saldo'), nodo('p', 'precio', pesos(datos.saldo)));
@@ -131,7 +136,7 @@ const Tarjeta = (() => {
       n.push(...bloqueNumero(mostrada || (g[0] || {}).numero || leer('numeroTarjeta', '')));
       if (g.length || leer('numeroTarjeta', '')) n.push(boton('Borrar los datos guardados de tarjetas', () => { guardar('tarjetas', []); guardar('numeroTarjeta', ''); for (const k of ['transbordo', 'personalizadas', 'ultimaLectura']) guardar(k, null); if (leer('recordatorio', null)) quitarRecordatorio(); datos = null; mostrada = ''; aviso = ''; pintar(); }, 'fila'));
     }
-    el('contenidoTarjeta').replaceChildren(...n); el('tarjeta').scrollTop = y;
+    Lector.cambiar(el('contenidoTarjeta'), n); el('tarjeta').scrollTop = y;
     const i = el('contenidoTarjeta').querySelector('input'); if (i && typeof escrito === 'string') i.value = escrito;
   }
   /** que: 'leer' o 'recargar'. */

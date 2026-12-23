@@ -150,11 +150,11 @@ const Mapa = (() => {
     el('ficha').scrollTop = y; if (cuantos === 5) mapa.fitBounds([[c.lat, c.lon], ...s.map(x => [x.p.lat, x.p.lon])], { paddingTopLeft: [40, document.querySelector('header').offsetHeight + 20], paddingBottomRight: [40, el('ficha').offsetHeight + 30], maxZoom: 16, animate: false }); abierta = { ruta: true, servicio: true };
   }
 
-  function hoja(...n) { const h = el('ficha'), y = h.scrollTop; h.replaceChildren(...n); h.hidden = false; h.scrollTop = y; }
+  function hoja(...n) { const h = el('ficha'), y = h.scrollTop; n.forEach((e, i) => { if (!e.dataset.k) e.dataset.k = `${e.className}|${i}`; }); Lector.refrescar(h, n); h.hidden = false; h.scrollTop = y; }
   function cerrar() {
     abierta = null; el('ficha').hidden = true; if (foco) { foco.remove(); foco = null; } if (letras) { letras.remove(); letras = null; }
   }
-  function cabecera(titulo, estrella) { const c = nodo('div', 'cabviaje'), x = nodo('button', '', 'Cerrar'); x.onclick = cerrar; c.append(nodo('span', '', titulo)); if (estrella) c.append(estrella); c.append(x); return c; }
+  function cabecera(titulo, estrella) { const c = nodo('div', 'cabviaje'), x = nodo('button', '', 'Cerrar'); x.onclick = cerrar; const t = nodo('span', '', titulo); t.setAttribute('role', 'heading'); t.setAttribute('aria-level', '2'); t.tabIndex = -1; c.append(t); if (estrella) c.append(estrella); c.append(x); return c; }
   function placa(r, letra) { const p = nodo('span', 'placa', letra); return Colores.pintar(p, r, letra); }
   function destino(r, letra) { const partes = partesDe(r), m = partes.find(s => s.startsWith(letra + ' ')); return m ? m.slice(letra.length + 1) : partes.join(' ↔ '); }
 
@@ -163,7 +163,7 @@ const Mapa = (() => {
     const enEstacion = lugar.parada >= 0 ? base.paradas[lugar.parada][4] : lugar.estacion;
     lugar = enEstacion >= 0 ? { estacion: enEstacion } : { parada: lugar.parada };
     if (modo !== 'mapa') cambiarModo('mapa');
-    cerrar(); abierta = { ...lugar }; el('ficha').scrollTop = 0; if (clase && !alDia()) consultar(); ficha();
+    cerrar(); abierta = { ...lugar }; el('ficha').scrollTop = 0; if (clase && !alDia()) consultar(); ficha(); Lector.ir(el('ficha').querySelector('[role=heading]'));
     const p = lugar.estacion >= 0 ? base.estaciones[lugar.estacion] : base.paradas[lugar.parada];
     foco = L.circleMarker([p[1], p[2]], { radius: 13, color: '#0b57b7', weight: 4, fill: false, interactive: false }).addTo(mapa);
     const vs = lugar.estacion >= 0 ? Viaje.vagonesDe(lugar.estacion).filter(v => v.nombre.length === 1) : [];
@@ -203,10 +203,18 @@ const Mapa = (() => {
         const g = u => { const [x, y] = vivo.rango(u); return y <= 2 ? 'Llegando' : `${x} a ${y} min`; };
         c.append(nodo('span', 'vivo', g(f.vivos[0].u)), nodo('small', '', 'en vivo')); if (f.vivos[1]) c.append(nodo('small', '', `luego ${g(f.vivos[1].u)}`));
       } else if (f.siguientes.length) c.append(nodo('span', '', Viaje.reloj(f.siguientes[0])), nodo('small', '', f.siguientes[0] >= 8640 ? 'mañana' : 'programado'));
-      b.append(placa(f.r, f.letrero), tx, c);
+      b.append(placa(f.r, f.letrero), tx, c); b.dataset.k = `bus ${f.r[0]} ${f.letrero} ${f.parada}`; b.setAttribute('aria-label', enFrase(f, t, hoy));
       b.onclick = () => { ruta = f.r; cambiarModo('rutas'); }; n.push(b);
     }
     hoja(...n);
+  }
+
+  /** Lo mismo que se ve en la fila, dicho como lo diría una persona. */
+  function enFrase(f, t, hoy) {
+    const g = u => { const [x, y] = vivo.rango(u); return y <= 2 ? 'está llegando' : `llega en ${x} a ${y} minutos`; }, s = Viaje.sitio(f.parada).donde, l = [`${f.letrero}, a ${destino(f.r, f.letrero)}`];
+    if (f.vivos.length) l.push(`${g(f.vivos[0].u)}, en vivo`); else if (f.siguientes.length) l.push(`pasa a las ${Viaje.reloj(f.siguientes[0])}${f.siguientes[0] >= 8640 ? ' de mañana' : ''}, según el horario`); else l.push('hoy no pasa');
+    if (s) l.push(s[0].toUpperCase() + s.slice(1)); if (f.vivos[1]) l.push(`el siguiente ${g(f.vivos[1].u)}`); if (f.corte && f.corte.ultimo - t <= 180) l.push(`el último es a las ${Viaje.reloj(f.corte.ultimo)}`); if (Avisos.deRuta(f.r[0]).length) l.push('tiene un aviso');
+    return l.join('. ').replace(/\u00a0/g, ' ').replace(/m\.\./g, 'm.');
   }
 
   function entrada(vs, i) { return (vs.entradas || []).includes(i) ? [nodo('div', 'entrada', i === 0 ? `Entrada por el ${vs[0].extremo}` : i === vs.length ? `Entrada por el ${vs[i - 1].extremo}` : 'Entrada')] : []; }

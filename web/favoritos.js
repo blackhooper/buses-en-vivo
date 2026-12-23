@@ -27,7 +27,7 @@ const Favoritos = (() => {
   /** Pide un nombre y lo entrega. */
   function pedirNombre(titulo, t, nombre, al) {
     const i = el('nombreFavorito'); el('tituloGuardar').textContent = titulo; i.value = nombre.slice(0, 40); el('guardar').hidden = false;
-    el('nombresComunes').replaceChildren(...(COMUNES[t] || []).map(c => { const b = nodo('button', '', c); b.onclick = () => { i.value = c; }; return b; }));
+    el('nombresComunes').replaceChildren(...(COMUNES[t] || []).map(c => { const b = nodo('button', '', c); b.onclick = () => { i.value = c; Lector.decir(`Nombre: ${c}`); }; return b; }));
     el('cerrarGuardar').onclick = () => { el('guardar').hidden = true; };
     el('hacerFavorito').onclick = () => { el('guardar').hidden = true; al(i.value.trim() || nombre); };
   }
@@ -75,15 +75,15 @@ const Favoritos = (() => {
         if (!bus) tx.append(nodo('small', '', sub(x))); b.append(bus ? Colores.pintar(nodo('span', 'placa', letrero(x)), x) : t === 'viaje' ? Inicio.icono(t) : Colores.lugar(x), tx);
         d.append(b); n.push(d); if (!editando) { b.onclick = () => { cerrarOrganizar(); abrir(t, x); }; if (t === 'viaje' && Salidas.puede(x)) { const c = boton('', Salidas.activa(x) ? 'Te aviso antes de salir en' : 'Avisarme antes de salir en', () => Salidas.abrir(x, pintar), 'campana' + (Salidas.activa(x) ? ' si' : '')); c.append(Inicio.icono('campana')); c.setAttribute('aria-pressed', Salidas.activa(x)); } return; }
         if (bus) b.disabled = true; else { b.setAttribute('aria-label', `Cambiar el nombre de ${nom}`); b.onclick = () => pedirNombre('Cambiar nombre', t, x.nombre, s => { pon(v.map((z, k) => k === i ? { ...z, nombre: s } : z)); pintar(); }); boton('✎', 'Cambiar el nombre de', b.onclick); }
-        const mueve = a => () => { const w = [...v]; [w[i], w[i + a]] = [w[i + a], w[i]]; pon(w); borrado = null; pintar(); };
+        const mueve = a => () => { const w = [...v]; [w[i], w[i + a]] = [w[i + a], w[i]]; pon(w); borrado = null; pintar(); Lector.decir(`${nom}, ${i + a + 1} de ${v.length}`); };
         boton('↑', 'Subir', mueve(-1)).disabled = !i; boton('↓', 'Bajar', mueve(1)).disabled = i === v.length - 1;
-        boton('✕', 'Borrar', () => { borrado = { nombre: nom, vuelve: () => pon(v) }; pon(v.filter((_, k) => k !== i)); pintar(); }, 'quita');
+        boton('✕', 'Borrar', () => { borrado = { nombre: nom, vuelve: () => pon(v) }; pon(v.filter((_, k) => k !== i)); pintar(); Lector.ir(el('listaOrganizar').querySelector('.enlace')); Lector.decir(`Borraste ${nom}`); }, 'quita');
       });
       if (mas && !editando) { const b = nodo('button', 'fila agrega', mas[0]); b.onclick = () => { cerrarOrganizar(); mas[1](); }; n.push(b); }
     }
     if (editando && !hay) { editando = false; return pintar(); }
     el('editarFavoritos').hidden = !hay; el('editarFavoritos').textContent = editando ? 'Listo' : 'Editar'; el('editarFavoritos').onclick = () => { editando = !editando; borrado = null; pintar(); };
-    el('listaOrganizar').replaceChildren(...n); el('organizar').hidden = false; el('organizar').scrollTop = y;
+    Lector.cambiar(el('listaOrganizar'), n); el('organizar').hidden = false; el('organizar').scrollTop = y;
   }
   function organizar() { borrado = null; editando = false; el('tituloOrganizar').textContent = 'Mis favoritos'; el('cerrarOrganizar').onclick = cerrarOrganizar; pintar(); el('organizar').scrollTop = 0; }
   function cerrarOrganizar() { borrado = null; el('organizar').hidden = true; Inicio.pintar(); Salidas.enviar(); }

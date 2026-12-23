@@ -1,0 +1,51 @@
+// ¿A dónde va quien oye cuando toca algo, abre, cierra o vuelve? Activa cada botón como lo hace TalkBack (foco y clic) y mira en qué queda el foco y qué se anuncia.
+// Uso: node volver.js carpetaWeb [más carpetas]
+const {chromium}=require('playwright'),{servir,base}=require('./servidor.js');
+const E=base.estaciones.findIndex(x=>/^Terreros/.test(x[0])),x=base.estaciones[E];
+const h=b=>b.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()+'9000',reg=(t,q,v,f)=>{const b=Array(46).fill(0);b[0]=t;b.splice(3,3,q>>16,q>>8&255,q&255);b.splice(11,3,v>>16,v>>8&255,v&255);b.splice(26,7,...f);return h(b)};
+const TARJETA=[h([0x6F]),h([0,0,0x46,0xB8]),h(Array(66).fill(0)),h([...Array(8).fill(0x11),0x10,0x10,0,0,0x12,0x34,0x56,0x78,0,0]),reg(1,18104,3550,[0x20,0x26,0x12,0x22,7,0x42,0x10])];
+async function correr(dir){
+  const S=servir(dir,0);await new Promise(r=>S.srv.listening?r():S.srv.once('listening',r));const b=await chromium.launch(),fallas=[],lineas=[];
+  const pagina=async()=>{const c=await b.newContext({viewport:{width:411,height:860},isMobile:true,hasTouch:true,locale:'es-CO',timezoneId:'America/Bogota',geolocation:{latitude:4.6584,longitude:-74.0620},permissions:['geolocation']}),p=await c.newPage();p.on('pageerror',e=>fallas.push('error de la página: '+e.message));
+    await p.clock.install({time:new Date(S.ahora())});const l={nombre:x[0],lat:x[1],lon:x[2],estacion:E,tipo:'Estación de TransMilenio'},d={nombre:'Carrera 13 # 63-20',lat:4.65,lon:-74.064,tipo:'Dirección'};
+    await p.addInitScript(([l,d,r])=>{window.__dicho=[];document.ariaNotify=t=>{__dicho.push(t)};if(!localStorage.lugaresFavoritos){localStorage.lugaresFavoritos=JSON.stringify([{...d,nombre:'Casa'},{...d,lat:4.7,nombre:'Oficina'}]);localStorage.viajesFavoritos=JSON.stringify([{nombre:'Al trabajo',desde:l,hasta:d}]);localStorage.favoritas=JSON.stringify(r)}},[l,d,[base.rutas.find(r=>r[1]==='B12')[0]]]);
+    await p.goto(`http://localhost:${S.srv.address().port}/`);await p.waitForFunction(()=>document.querySelector('.version')?.textContent);await p.waitForTimeout(1200);return p};
+  const w=(p,ms)=>p.waitForTimeout(ms);
+  const donde=p=>p.evaluate(()=>{const e=document.activeElement;if(!e||e===document.body||!e.getClientRects().length)return '(perdido)';const id=e.getAttribute('aria-labelledby');return (e.nodeName==='INPUT'?'CASILLA ':'')+((e.getAttribute('aria-label')||(id&&document.getElementById(id).textContent)||(e.nodeName==='SECTION'?'(panel sin nombre)':e.innerText)||e.id||e.nodeName).replace(/\s+/g,' ').trim().slice(0,70))});
+  const toca=async(p,sel,txt,ms=350)=>{await p.evaluate(()=>{__dicho.length=0});const l=txt?p.locator(sel,{hasText:txt}).first():p.locator(sel).first();await l.evaluate(e=>{e.focus();e.click()},null,{timeout:4000});await w(p,ms)};
+  const mira=async(p,que,debe,dice)=>{const f=await donde(p),d=await p.evaluate(()=>__dicho.join(' / ')),bien=(!debe||debe.test(f))&&(!dice||dice.test(d));lineas.push(`${bien?'  bien':'  MAL '}  ${que}: foco en «${f}»${d?` · dice «${d.slice(0,150)}»`:''}`);if(!bien)fallas.push(que)};
+  const favoritos=async()=>{const p=await pagina();
+    await toca(p,'.mis-favoritos');await mira(p,'Abrir Mis favoritos',/^Mis favoritos/);
+    await toca(p,'#editarFavoritos');await mira(p,'Editar',/^Listo/);
+    await toca(p,'#listaOrganizar [aria-label="Bajar Casa"]');await mira(p,'Bajar Casa',/Casa/,/Casa, 2 de 2/);
+    await toca(p,'#listaOrganizar [aria-label="Borrar Casa"]');await mira(p,'Borrar Casa',/^Deshacer/,/Borraste Casa/);
+    await toca(p,'#listaOrganizar .enlace');await mira(p,'Deshacer',/./);const n=await p.evaluate(()=>Favoritos.lista('lugar').map(x=>x.nombre).join());if(n!=='Oficina,Casa')fallas.push('orden de favoritos '+n);
+    await toca(p,'#editarFavoritos');await toca(p,'#listaOrganizar .campana');await mira(p,'Campana de Al trabajo',/^Avisarme antes de salir$/);
+    await toca(p,'#contenidoSalida [aria-label="sábado"]');await mira(p,'Marcar sábado',/^sábado/);if(await p.locator('#contenidoSalida [aria-label="sábado"]').getAttribute('aria-pressed')!=='true')fallas.push('sábado no quedó marcado');
+    await toca(p,'#cerrarSalida');await mira(p,'Cerrar los avisos de salida',/^Avisarme antes de salir en Al trabajo/);
+    await toca(p,'#cerrarOrganizar');await mira(p,'Cerrar Mis favoritos',/^★ ?Mis favoritos|^Mis favoritos/)};
+  const tarjeta=async()=>{const p=await pagina();
+    await toca(p,'#verTarjeta',null,500);await mira(p,'Abrir Mi tarjeta',/^Mi tarjeta/);
+    await toca(p,'#miTarjeta button','Leer mi tarjeta',500);await mira(p,'Leer mi tarjeta',/^Mi tarjeta$/,/Acerca la tarjeta/);
+    await p.evaluate(r=>{__dicho.length=0;alNativo({tipo:'tarjeta',respuestas:['6A82']})},0);await w(p,250);await mira(p,'La tarjeta se movió o no es',/./,/Inténtalo otra vez/);
+    await p.evaluate(r=>{__dicho.length=0;alNativo({tipo:'tarjeta',respuestas:r})},TARJETA);await w(p,350);await mira(p,'Tarjeta leída',/^Mi tarjeta$/,/Saldo: 18104 pesos\. Te alcanza para \d+ pasajes/);
+    await toca(p,'#contenidoTarjeta button','Copiar número');await mira(p,'Copiar número',/^Copiar número/,/Número copiado|No pude copiarlo/);
+    await toca(p,'#cerrarTarjeta');await mira(p,'Cerrar Mi tarjeta',/^Leer mi tarjeta/);
+    await toca(p,'#miTarjeta button','Recargar');await mira(p,'Recargar',/^Recargar$/);await toca(p,'#contenidoTarjeta button','Cambiar el número');await toca(p,'#contenidoTarjeta button','Guardar número');await mira(p,'Número incompleto',/^Guardar número/,/16 cifras/);
+    await p.locator('#contenidoTarjeta input').fill('1010000012345678');await toca(p,'#contenidoTarjeta button','Guardar número');await mira(p,'Número guardado',/./);if(!/1010 0000 1234 5678/.test(await p.locator('#contenidoTarjeta').innerText()))fallas.push('no guardó el número escrito')};
+  const viaje=async()=>{const p=await pagina();
+    await toca(p,'#aDonde');await mira(p,'¿A dónde vas?',/^Buscar un lugar$/);
+    await p.locator('#buscarPunto').focus();await p.fill('#buscarPunto','portal norte');await w(p,900);await toca(p,'#lugares .ir',null,2600);await mira(p,'Elegir Portal Norte',/^Opción 1 de/);
+    await p.evaluate(()=>{const o=document.querySelectorAll('#viaje .opcion')[1];o.focus();o.click()});await w(p,600);await mira(p,'Abrir la opción 2',/./);const tit=await donde(p);if(/Opción|perdido/.test(tit))fallas.push('los pasos no empiezan por su título');
+    await toca(p,'#planear .volver',null,600);await mira(p,'Volver a las opciones',/^Opción 2 de/);
+    await toca(p,'#viaje .partes button','SITP',2600);await mira(p,'Filtrar por SITP',/^Opción 1 de|^SITP|Buscar con todos/);
+    await toca(p,'#planear .volver',null,600);await mira(p,'Volver al inicio',/^¿A dónde vas\?/)};
+  const mapa=async()=>{const p=await pagina();
+    await toca(p,'#irMapa',null,900);await mira(p,'Abrir el mapa',/^Mapa\. Con Cerca de mí/);await toca(p,'#sobreMapa .volver',null,500);await mira(p,'Volver del mapa',/^Mapa/);
+    await toca(p,'#irBuscar',null,500);await mira(p,'Rutas y paradas',/^Rutas y paradas$/);await p.fill('#buscar','terreros');await w(p,500);await toca(p,'#resultados .ir','Terreros',1500);await mira(p,'Abrir Terreros',/Terreros/);
+    await toca(p,'#sobreMapa .volver',null,600);await mira(p,'Volver a la lista',/./);await p.fill('#buscar','B12');await w(p,500);await toca(p,'#resultados .ir','B12',1500);await mira(p,'Abrir la ruta B12',/B12/);
+    await toca(p,'#sobreRuta .volver',null,600);await mira(p,'Volver de la ruta',/^Rutas y paradas$/);await toca(p,'#lista .volver',null,600);await mira(p,'Volver al inicio',/^Rutas y paradas/);
+    await toca(p,'#verAvisos',null,600);await mira(p,'Abrir Avisos',/^Avisos/);await toca(p,'#misAvisos .aviso-corto',null,700);await mira(p,'Ver los avisos',/^Desvíos y cierres/);await toca(p,'#avisos .volver',null,600);await mira(p,'Volver de los avisos',/Desvío|Avisos/)};
+  const r=await Promise.allSettled([favoritos(),tarjeta(),viaje(),mapa()]);r.forEach((q,i)=>{if(q.status==='rejected')fallas.push(['favoritos','tarjeta','viaje','mapa'][i]+' se detuvo: '+String(q.reason).split('\n')[0])});
+  console.log(`\n${dir}\n${lineas.join('\n')}\n  ${fallas.length?'FALLAS: '+[...new Set(fallas)].join(' | '):'todo bien'}`);await b.close();S.srv.close();return fallas.length}
+(async()=>{let n=0;for(const d of process.argv.slice(2))n+=await correr(d);process.exit(n?1:0)})().catch(e=>{console.error(e);process.exit(1)});

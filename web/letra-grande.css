@@ -1,0 +1,49 @@
+/* LETRA GRANDE. Todo cuelga de :root[data-grande], así que sin letra grande la app queda idéntica.
+   data-grande lo pone letra-grande.js cuando caben menos de 300 px "de letra normal" a lo ancho:
+   por la letra del celular, por el tamaño elegido en la app, o por las dos. */
+
+/* 1. Tamaño elegido en la app: agranda letras, botones e iconos. El mapa no, porque Leaflet se desordena con zoom. */
+#inicio,.panel,header,#viaje,#ficha,#mira{zoom:var(--z,1)}
+
+/* 2. El texto empuja la caja, no al revés. */
+[data-grande] :is(.cab input,.cab button,.principal,.campo input,.dos input){height:auto;min-height:48px;padding-top:8px;padding-bottom:8px}
+[data-grande] :is(.placa,.barra>span,.renglon time,.opcion .arriba>span:last-child,.paso .cuando,.atajo small,.estrella.larga){white-space:normal}
+[data-grande] :is(.puntos span,.atajo .txt,.aviso-corto .txt,.atajo:not(:has(small:not(:empty))) .txt){display:block;overflow:visible;white-space:normal;text-overflow:clip;-webkit-line-clamp:none;overflow-wrap:anywhere}
+[data-grande] :is(.estrella,.volver,li .fav,.orden .mueve-uno){width:auto;min-width:48px;min-height:48px}
+
+/* 3. De filas a columnas. */
+[data-grande] .partes{grid-auto-flow:row}[data-grande] .partes button{min-height:48px;padding:8px}[data-grande] .partes button+button{border-left:0;border-top:1px solid var(--linea)}[data-grande] .partes button,[data-grande] #filtros button{font-size:15px}
+[data-grande] .partes[aria-label="Días"]{grid-template-columns:repeat(4,minmax(0,1fr))}[data-grande] .dos{grid-template-columns:1fr}
+[data-grande] :is(.cab,.cabviaje,.renglon,.opcion .arriba,.linea,.camina,.llega-bus,.orden,.dosc){flex-wrap:wrap}
+[data-grande] .cab{position:static}[data-grande] .cab h2{flex:1 1 100%;order:3}[data-grande] .cab:has(h2){justify-content:space-between}[data-grande] .cab input{flex:1 1 100%;order:3}
+[data-grande] .cabviaje{position:static}[data-grande] .cabviaje span:first-child,[data-grande] .cabviaje .placa+span{flex:1 1 100%}[data-grande] .cabviaje .placa:first-child{flex:none}[data-grande] .cabviaje select{flex:1 1 100%;height:auto;min-height:48px;font-size:16px}[data-grande] .cabviaje button{min-height:48px}
+[data-grande] #preferidos,[data-grande] #preferidos:not(:has(.atajo)){grid-template-columns:1fr}
+[data-grande] .tira{flex-direction:column;overflow:visible}[data-grande] :is(.mis-favoritos,.atajo),[data-grande] #preferidos:not(:has(.atajo)) .mis-favoritos{flex:none;flex-flow:row wrap;justify-content:flex-start;gap:4px 12px;min-height:56px;padding:8px 14px;font-size:16px;text-align:left}[data-grande] .atajo .txt{flex:1 1 60%;min-width:0;text-align:left}[data-grande] .atajo small{font-size:15px}
+[data-grande] li .ir,[data-grande] .con-marca{flex-wrap:wrap;gap:4px 12px}[data-grande] li .ir>.txt,[data-grande] .con-marca>.txt{flex:1 1 100%}[data-grande] :is(.marca,.con-marca>svg){min-width:0;width:auto}
+[data-grande] .orden:has(.quita)>.fila{flex:1 1 100%}[data-grande] .item{flex-wrap:wrap}[data-grande] .item .txt{flex:1 1 60%}
+[data-grande] .botones button{flex-basis:100%}[data-grande] .aviso-corto .txt{flex-basis:100%}
+[data-grande] .acciones{flex-direction:column}[data-grande] .acciones button{min-height:48px;padding:8px}
+[data-grande] .interruptor{gap:8px}[data-grande] dl div{flex-direction:column;gap:0}[data-grande] dd{text-align:left}
+
+/* 4. Cada bus en dos renglones: la ruta y en cuánto llega; debajo, a dónde va. */
+[data-grande] .paso{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px}[data-grande] .paso .txt{flex:1 1 100%;order:3}[data-grande] .paso .cuando{min-width:0;overflow-wrap:anywhere}[data-grande] .paso.servicio .txt{order:0}
+[data-grande] .placa b{white-space:nowrap}[data-grande] .placa{flex:none}
+[data-grande] .horario,[data-grande] .horario tbody,[data-grande] .horario tr,[data-grande] .horario :is(th,td){display:block}[data-grande] .horario tr{padding:8px 0;border-bottom:1px solid var(--linea)}[data-grande] .horario :is(th,td){padding:0;border:0;text-align:left}
+[data-grande] .fila.hora{flex-wrap:wrap}[data-grande] .barra{display:none}[data-grande] .opcion{padding:12px 10px}
+
+/* 5. La hoja deja de ser una ventanita: encabezado y hoja se vuelven una sola página que baja completa. */
+[data-grande],[data-grande] body{height:auto;min-height:100%}
+[data-grande] body:not([data-modo=inicio]) header{position:relative;inset:auto;padding:8px 8px 0;align-items:stretch}
+[data-grande] :is(#viaje,#ficha){position:static;max-height:none;border-radius:0;box-shadow:none}
+[data-grande] body:has(:is(#viaje,#ficha):not([hidden])) #mapa{visibility:hidden}
+[data-grande] body:has(:is(#viaje,#ficha):not([hidden])){background:var(--fondo)}
+[data-grande] .planear{grid-template-columns:52px minmax(0,1fr)}[data-grande] .planear .volver{grid-area:1/1}[data-grande] #invertir{grid-area:2/1;min-height:48px}[data-grande] .puntos{grid-area:1/2/3/3}[data-grande] #relojViaje{grid-column:1/-1}
+[data-grande] .puntos :is(#desde,#hasta){flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:6px 0}[data-grande] .puntos small{width:auto}[data-grande] .puntos>div>span:last-child{flex:none}
+[data-grande] .sobremapa{flex-wrap:wrap}[data-grande] #buscarParada{flex:1 1 60%}[data-grande] #cerca{flex:1 1 100%}
+[data-grande] .ruta-actual{flex-wrap:wrap}[data-grande] #nombreRuta{flex:1 1 100%;order:3}[data-grande] .cambiar{margin-left:auto;font-size:16px}
+[data-grande] .capas{grid-template-columns:repeat(2,minmax(0,1fr))}[data-grande] .capas button{min-height:48px;padding:6px;overflow-wrap:anywhere}
+/* Con una estación o un horario abierto, arriba queda solo Volver: lo demás del mapa vuelve al cerrarlo. */
+[data-grande] body:has(#ficha:not([hidden])) :is(#capasMapa,#buscarParada,#cerca,#verHorario,#estado){display:none}
+[data-grande] .semaforo{align-self:flex-start}
+[data-grande] .letra-vagon{width:auto!important;height:auto!important;min-width:34px;min-height:34px;padding:0 6px}
+[data-grande] #mira{max-height:60vh;overflow:auto}

@@ -18,7 +18,7 @@ const Acompanar = (() => {
       n.push(boton('Avísame al llegar', empezar, 'principal'));
       if (falla) { const [t, b, que] = FALLAS[falla]; n.push(nodo('small', 'todo', t)); if (b) n.push(boton(b, () => Nativo.pedir('abrir', { q: que }))); }
     }
-    caja.className = v && (v.clave === clave || !armar) ? 'acompanar va' : 'acompanar'; caja.hidden = !n.length; caja.replaceChildren(...n);
+    caja.className = v && (v.clave === clave || !armar) ? 'acompanar va' : 'acompanar'; caja.hidden = !n.length; n.forEach((e, i) => { e.dataset.k = `${e.nodeName}|${e.className}|${i}`; }); Lector.refrescar(caja, n);
   }
   function refrescar() { return Nativo.revisar().then(pintar); }
   setInterval(() => { if (!document.hidden && actual() && caja && caja.isConnected) refrescar(); }, 4000);

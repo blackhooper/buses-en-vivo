@@ -87,7 +87,7 @@ const Salidas = (() => {
       h.type = 'time'; h.value = `${String(Math.floor(a.h / 60)).padStart(2, '0')}:${String(a.h % 60).padStart(2, '0')}`; h.onchange = () => { const m = h.value.match(/^(\d\d):(\d\d)/); if (m) a.h = +m[1] * 60 + +m[2]; }; c.append(h); b.onclick = activar;
       const n = [nodo('b', '', v.nombre), nodo('p', '', 'Si TransMilenio publica un cierre o un desvío en esta ruta, te aviso antes de tu salida y te digo por dónde más puedes ir.'), c, d, nodo('p', 'aviso', 'Los festivos cuentan como domingo.'), ...(nota ? [nodo('p', 'aviso ojo', nota)] : []), b];
       if (a.si) { const q = nodo('button', 'fila', 'Apagar los avisos de esta ruta'); q.onclick = () => poner(false); n.push(q); }
-      el('contenidoSalida').replaceChildren(...n);
+      Lector.cambiar(el('contenidoSalida'), n); if (nota) Lector.decir(nota);
     }
     pintar(); el('salida').hidden = false; el('salida').scrollTop = 0;
   }

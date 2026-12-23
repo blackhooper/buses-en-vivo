@@ -24,7 +24,7 @@ const Inicio = (() => {
       if (t === 'viaje' && esperan.length < 4) { const c = nodo('small'); b.append(c); esperan.push({ v: x, b, c, arriba }); }
       b.onclick = () => Favoritos.abrir(t, x); d.append(b);
     }
-    el('preferidos').replaceChildren(todos, d); llegadas();
+    Lector.cambiar(el('preferidos'), [todos, d]); llegadas();
   }
   let turno = 0;
   /** Pone en cada ruta guardada cuándo pasa su bus, de a una para no trabar la pantalla. */
@@ -40,14 +40,15 @@ const Inicio = (() => {
 
   function tarjeta() {
     el('verTarjetaSub').textContent = Tarjeta.ultimo() || 'Saldo, recargas y tarifa';
-    el('miTarjeta').replaceChildren(botonesDe([['Leer mi tarjeta', () => Tarjeta.abrir(), 'primero'], ['Recargar', () => Tarjeta.abrir('recargar')], ['Dónde recargar', () => { cambiarModo('mapa'); Mapa.servicios('recarga'); }]]), ...Mas.tarifa());
+    Lector.cambiar(el('miTarjeta'), [botonesDe([['Leer mi tarjeta', () => Tarjeta.abrir(), 'primero'], ['Recargar', () => Tarjeta.abrir('recargar')], ['Dónde recargar', () => { cambiarModo('mapa'); Mapa.servicios('recarga'); }]]), ...Mas.tarifa()]);
   }
-  function avisos() { el('misAvisos').replaceChildren(...Avisos.cortos(3), ...Avisos.interruptores()); }
+  function avisos() { Lector.refrescar(el('misAvisos'), [...Avisos.cortos(3), ...Avisos.interruptores()]); }
   let comoWidget = false;
   function ajustes() {
     const fila = (t, sub, al) => { const b = nodo('button', 'fila', t); if (sub) b.append(nodo('small', '', sub)); b.onclick = al; return b; };
     const w = fila('Poner el widget', comoWidget ? 'Mantén el dedo en un espacio vacío de la pantalla de inicio del celular, toca Widgets y busca Buses en vivo.' : '', () => { comoWidget = !comoWidget; ajustes(); });
-    el('ajustes').replaceChildren(nodo('b', '', 'Apariencia'), ...Mas.apariencia(ajustes), ...(Nativo.estado ? [w] : []), fila(`Versión ${version}`, 'Datos y licencias', () => { $('datos').hidden = false; detalle(); }));
+    const n = [nodo('b', '', 'Apariencia'), ...Mas.apariencia(ajustes), nodo('b', '', 'Tamaño de letra'), ...Mas.letra(ajustes), ...(Nativo.estado ? [w] : []), fila(`Versión ${version}`, 'Datos y licencias', () => { $('datos').hidden = false; detalle(); })];
+    n.forEach((e, i) => { e.dataset.k = `${e.className || e.nodeName}|${i}`; }); Lector.refrescar(el('ajustes'), n);
   }
   function pintar() {
     if (!base || modo !== 'inicio') return; const y = el('inicio').scrollTop;
