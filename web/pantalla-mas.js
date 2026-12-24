@@ -60,7 +60,7 @@ const Mas = (() => {
   /** Tamaño de letras, botones e iconos. Se suma al que ya tenga el celular. */
   const letra = luego => [opciones(Tamano.OPCIONES.map(([t, z]) => [z, t]), Tamano.elegido(), z => { Tamano.poner(z); luego(); el('ajustes').querySelector('[aria-label="Tamaño de letra"] [aria-pressed=true]').scrollIntoView({ block: 'center' }); }, 'Tamaño de letra')];
   /** Si al escoger un viaje se abre de una vez paso a paso y con voz. */
-  const porVoz = luego => [opciones([['', 'Cuando lo pida'], ['si', 'En todos los viajes']], leer('porVoz', ''), k => { guardar('porVoz', k); luego(); }, 'Viaje por voz')];
+  const porVoz = luego => [opciones(Nativo.estado.lector ? [['', 'Cuando lo pida'], ['si', 'En todos los viajes']] : [['', 'No'], ['pida', 'Cuando la pida'], ['si', 'Siempre']], Nativo.estado.lector && leer('porVoz', '') === 'pida' ? '' : leer('porVoz', ''), k => { guardar('porVoz', k); luego(); }, 'Guía por voz en los viajes')];
 
   return {
     tarifa, recarga, apariencia, letra, porVoz, fondo, tema, transbordos: () => ({ ventana: datos.tarifa.ventana, maximo: datos.tarifa.transbordos }), distancia, horas,

@@ -151,6 +151,8 @@ const PorVoz = (() => {
   return {
     /** Se puede con este instalador: necesita la voz del celular y el viaje con la pantalla apagada (1.21). */
     puede,
+    /** Se ofrece en los viajes solo con el lector de pantalla prendido, o si se prendió en Ajustes. */
+    ofrece: () => puede() && (!!Nativo.estado.lector || !!leer('porVoz', '')),
     /** o: viaje elegido. desde y hasta: los puntos. Si el viaje no es para ya, se practica: nada en vivo, y se oyen todos los pasos. */
     abrir(o, desde, hasta, fecha, clave, destino) {
       const cero = Date.parse(fecha + 'T00:00:00-05:00'), vivo = cero + o.sale * 1e4 - Date.now() < 90 * 60000 && cero + o.llega * 1e4 > Date.now(); if (v && v.vivo && v.clave === clave && v.n > 0) return mostrar();
@@ -168,7 +170,7 @@ const PorVoz = (() => {
       plan = p; accesos = a; plan.enredo = o => { preparar(); return voz.dificultad(o); };
       el('pasoVoz').onclick = () => { v.responde = ''; pintar(); contar(); }; el('dondeVoz').onclick = donde; el('vieneVoz').onclick = viene; el('ayudaVoz').onclick = ayuda; el('sigueVoz').onclick = siguiente; el('antesVoz').onclick = anterior; el('salirVoz').onclick = cerrar;
       Nativo.al('aviso', aviso); Nativo.al('voz', o => { if (o.estado === 'no' && abierta()) { v.responde = 'Este celular no tiene una voz en español. Se instala en los ajustes del celular, en Salida de texto a voz.'; pintar(); } });
-      setInterval(mirarBuses, 10000); document.addEventListener('visibilitychange', () => { prender(); vigilar(); if (abierta() && !document.hidden) Nativo.revisar().then(volvio); });
+      setInterval(mirarBuses, 10000); document.addEventListener('visibilitychange', () => { prender(); vigilar(); if (document.hidden) return; const antes = Nativo.estado && Nativo.estado.lector; if (abierta()) Nativo.revisar().then(volvio); else if (Nativo.estado) Nativo.revisar().then(() => { if (!Nativo.estado || Nativo.estado.lector === antes) return; Inicio.pintar(); Viaje.repintar(); }); });
     }
   };
 })();

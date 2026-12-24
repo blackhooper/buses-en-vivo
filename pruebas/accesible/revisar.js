@@ -16,6 +16,7 @@ const PRUEBAS = [
   ['Pasos del viaje: nada repetido y ruta sin tapar', 'detalle.js', web, fotos + '/detalle'],
   ['Mi ubicación en los mapas y aviso del transbordo', 'mi-lugar.js', web, fotos + '/lugar'],
   ['Volver al viaje en curso, aunque la app se haya cerrado', 'viaje-en-curso.js', web, fotos + '/curso'],
+  ['Esperando el bus: minutos, otro que llega antes y cambiar a ese', 'en-el-transbordo.js', web, fotos + '/transbordo'],
   ['Actualizar la app: el botón responde y abre la versión', 'actualizar.js', web],
   ['Tiquete de viaje: preguntar, medir, imagen y compartir', 'tiquete.js', web, fotos + '/tiquete']
 ];

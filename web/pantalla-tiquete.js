@@ -14,7 +14,7 @@ const MiTiquete = (() => {
   /** Lo que se le agrega a un viaje para que el celular lo mida, si la persona lo pidió para ese viaje. */
   function extra(clave, datos) {
     const t = g(); if (!puede() || !t || t.tiempos || t.clave !== clave) return {};
-    poner({ ...t, tramos: guardable(datos.tramos) }); return { medir: { destino: t.destino, espera: t.espera, sigue: !!t.va } };
+    poner({ ...t, tramos: guardable([...(datos.antes || []), ...datos.tramos]) }); return { medir: { destino: t.destino, espera: t.espera, sigue: !!t.va } };
   }
 
   // Antes del viaje
@@ -32,11 +32,12 @@ const MiTiquete = (() => {
       nodo('p', '', 'Para medirlo, el celular guarda por dónde vas solo durante este viaje. No se envía a nadie y se borra al sacar los tiempos. También te aviso antes de cada transbordo y al llegar.'),
       boton('Medir este viaje', () => empezar(o, clave, arma(), destino)), boton('No, gracias', cerrar, 'principal claro')]);
   }
-  /** La fila en los pasos de un viaje. arma: lo mismo que "Avísame al llegar". */
-  function fila(o, clave, arma, destino) {
-    if (!puede()) return []; const caja = nodo('div'), pinta = () => {
-      const b = nodo('button', 'fila', andando() && g().clave === clave ? 'Midiendo este viaje' : 'Tiquete de viaje');
-      b.append(nodo('small', '', andando() && g().clave === clave ? 'Al llegar ves tu tiquete. Toca para dejar de medir' : 'Mide tus esperas y trayectos, y te da una imagen para compartir'));
+  const DIBUJO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 7v2M14 11v2M14 15v2"/></svg>';
+  /** El botón en los pasos de un viaje. arma: lo mismo que "Avísame al llegar". */
+  function boton_(o, clave, arma, destino) {
+    if (!puede()) return []; const caja = nodo('div', 'del-tiquete'), pinta = () => {
+      const mide = andando() && g().clave === clave, b = nodo('button', mide ? 'pastilla va' : 'pastilla'), i = nodo('i', 'icono'), t = nodo('span'); i.setAttribute('aria-hidden', 'true'); i.innerHTML = DIBUJO; t.append(i, mide ? 'Midiendo' : 'Tiquete'); b.append(t);
+      b.setAttribute('aria-label', mide ? 'Midiendo este viaje para tu tiquete. Toca para dejar de medir' : 'Tiquete de viaje');
       b.onclick = () => andando() && g().clave === clave ? dejar(o, clave, arma) : preguntar(o, clave, arma, destino); Lector.cambiar(caja, [b]);
     };
     refrescar = () => Nativo.revisar().then(() => { if (caja.isConnected) pinta(); }); pinta(); return [caja];
@@ -81,7 +82,7 @@ const MiTiquete = (() => {
   function abrir(titulo, n) { el('tituloTiquete').textContent = titulo; Lector.cambiar(el('contenidoTiquete'), n); const s = el('tiquete'), nueva = s.hidden; s.hidden = false; if (nueva) s.scrollTop = 0; }
   function cerrar() { if (el('tiquete').hidden) return false; el('tiquete').hidden = true; turno++; return true; }
   return {
-    puede, extra, fila, recoger, cerrar, andando,
+    puede, extra, boton: boton_, recoger, cerrar, andando,
     /** Desde la notificación. */
     abrir: () => recoger().then(mostrar),
     /** La fila del inicio, cuando hay un tiquete listo. */

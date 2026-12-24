@@ -311,6 +311,8 @@ const Mapa = (() => {
     globo(i) { const d = nodo('div'), b = nodo('button', 'ver-parada', 'Ver próximos buses'); d.append(nodo('b', '', Viaje.sitio(i).lugar), b); b.onclick = () => { mapa.closePopup(); abrir({ parada: i }); }; return d; },
     /** Opciones de viaje con las horas de ahora. null si no hay datos en vivo recientes. */
     conEspera(opciones, prefiere, desdeEstacion) { if (!vivo || !alDia()) return null; const { fecha, t } = ahoraT(); return espera.ordenar(opciones, { buses: feed.buses.filter(reciente), fecha, t, ahora: ahora(), prefiere, desdeEstacion }); },
+    /** Lo que falta para el bus k de un viaje y qué otros sirven: lo de esperando(), en espera.js. Sin datos en vivo recientes, según el horario. */
+    esperando(o, k) { if (!vivo) return null; const { fecha, t } = ahoraT(); return espera.esperando(o, k, { buses: alDia() ? feed.buses.filter(reciente) : [], fecha, t, ahora: ahora() }); },
     muestras: (...x) => vivo.muestras(...x),
     rango: u => vivo.rango(u),
     /** Los buses en vivo que van hacia una parada, de primero el que llega antes: [{ letrero, u, id }]. null si no hay datos recientes. */

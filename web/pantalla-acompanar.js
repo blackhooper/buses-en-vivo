@@ -9,7 +9,7 @@ const Acompanar = (() => {
   const terminar = () => Nativo.pedir('viaje/terminar').then(() => setTimeout(refrescar, 300)).catch(() => {});
   /** Antes de un transbordo, el aviso lo dice desde el título: "Bájate en Comuneros, transbordo al B12". Debajo, la parte Android dice en qué vagón. Viaje por voz trae sus propias frases. */
   const conTransbordos = d => d.guia ? d : { ...d, tramos: d.tramos.map((t, k) => d.tramos[k + 1] ? { ...t, baja: `${t.baja}, transbordo al ${d.tramos[k + 1].bus}` } : t) };
-  const completo = datos => ({ clave, ...conTransbordos(datos), ...MiTiquete.extra(clave, datos) });
+  const completo = ({ antes, ...datos }) => ({ clave, ...conTransbordos(datos), ...MiTiquete.extra(clave, { antes, ...datos }) });
   const cuando = () => cambios > 1 ? 'Avísame en los transbordos y al llegar' : cambios ? 'Avísame en el transbordo y al llegar' : 'Avísame al llegar';
   function empezar() { Viaje.recordar(clave); falla = ''; nuevo = true; contar = null; Nativo.pedir('viaje/seguir', { d: JSON.stringify(completo(armar())) }).catch(() => { falla = 'no'; pintar(); }); }
   function pintar() {
@@ -17,13 +17,14 @@ const Acompanar = (() => {
     if (!v && !armar && caja.isConnected) { caja = null; Inicio.pintar(); return; }
     if (v && (v.clave === clave || !armar)) {
       const abre = !armar && Viaje.activo(), t = nodo(abre ? 'button' : 'span', abre ? 'abre' : ''); t.append(nodo('b', '', v.titulo), nodo('small', '', v.texto)); if (abre) { t.append(nodo('span', '', 'Ver en el mapa')); t.onclick = Viaje.abrirActivo; }
-      n.push(t, boton('Terminar', terminar));
+      n.push(t, boton('Terminar', terminar)); const viene = Viaje.mientrasEspera(); if (viene.length) { const d = nodo('div', 'espera todo'); d.dataset.k = 'espera'; d.append(...viene); n.push(d); }
       if (v.clave === clave && nuevo) n.push(nodo('small', 'todo', 'Puedes apagar la pantalla o usar otra app. El celular suena y vibra antes de cada transbordo y al llegar.'));
     } else if (armar) {
       n.push(boton(cuando(), empezar, 'principal'));
       if (falla) { const [t, b, que] = FALLAS[falla]; n.push(nodo('small', 'todo', t)); if (b) n.push(boton(b, () => Nativo.pedir('abrir', { q: que }))); }
     }
-    caja.className = v && (v.clave === clave || !armar) ? 'acompanar va' : 'acompanar'; caja.hidden = !n.length; n.forEach((e, i) => { e.dataset.k = `${e.nodeName}|${e.className}|${i}`; }); Lector.refrescar(caja, n);
+    caja.className = v && (v.clave === clave || !armar) ? 'acompanar va' : 'acompanar'; caja.hidden = !n.length; n.forEach((e, i) => { e.dataset.k = e.dataset.k || `${e.nodeName}|${e.className}|${i}`; });
+    const antes = caja.querySelector('.espera'), ya = n.find(e => e.matches('.espera')); if (antes && ya) { Lector.refrescar(antes, [...ya.children]); n[n.indexOf(ya)] = antes; } Lector.refrescar(caja, n);
   }
   function refrescar() { return Nativo.revisar().then(pintar); }
   setInterval(() => { if (!document.hidden && actual() && caja && caja.isConnected) refrescar(); }, 4000);

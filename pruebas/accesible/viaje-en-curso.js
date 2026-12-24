@@ -20,7 +20,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   let p = await abrir();
   await p.evaluate(() => { cambiarModo('viaje'); const l = n => { const i = base.estaciones.findIndex(e => e[0].includes(n)); return { nombre: n, lat: base.estaciones[i][1], lon: base.estaciones[i][2], estacion: i }; }; Viaje.poner('desde', l('Terreros')); Viaje.poner('hasta', l('Portal Norte')); });
   await p.waitForSelector('.opcion'); await w(400); await p.click('.opcion'); await w(500); const antes = await pasos(p);
-  await p.click('#viaje .fila:has-text("Tiquete de viaje")'); await w(200); await p.click('#tiquete button:has-text("Medir este viaje")'); await w(900); assert(N.viaje && N.viaje.midiendo);
+  await p.click('#viaje .pastilla'); await w(200); await p.click('#tiquete button:has-text("Medir este viaje")'); await w(900); assert(N.viaje && N.viaje.midiendo);
   // 1. Desde el inicio, con la app abierta y pasados 25 minutos
   await p.evaluate(() => { localStorage.pasa = 25 * 60000; cambiarModo('inicio'); }); await w(600); await p.screenshot({ path: `${fotos}/curso-1.png` });
   await p.click('#viajeEnMarcha .abre'); await w(1200); await seVe(p); assert.equal(await pasos(p), antes, 'los mismos buses y horas'); await p.screenshot({ path: `${fotos}/curso-2.png` });
@@ -28,7 +28,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   await p.evaluate(() => { localStorage.pasa = 130 * 60000; }); const guardado = await p.evaluate(() => localStorage.tiquete); await p.close(); N.pedidos = [];
   p = await abrir(); assert.equal(await p.evaluate(() => localStorage.tiquete), guardado); assert(!N.pedidos.some(q => /^(tiquete|viaje\/)/.test(q)), N.pedidos.join());
   await p.click('#viajeEnMarcha .abre'); await w(1200); await seVe(p); assert.equal(await pasos(p), antes);
-  assert(await p.$('#viaje .acompanar.va'), 'sigue el aviso, aunque vaya tarde'); assert(/Midiendo este viaje/.test(await p.$eval('#viaje', e => e.innerText))); await p.screenshot({ path: `${fotos}/curso-3.png` });
+  assert(await p.$('#viaje .acompanar.va'), 'sigue el aviso, aunque vaya tarde'); assert(/Midiendo/.test(await p.$eval('#viaje', e => e.innerText))); await p.screenshot({ path: `${fotos}/curso-3.png` });
   await p.evaluate(() => atras()); await w(300); assert.equal(await modo(p), 'inicio', 'Atrás vuelve al inicio');
   // 3. Al tocar la notificación, con la app abierta y cerrada
   await p.evaluate(() => alNativo({ tipo: 'abrir', que: 'viaje' })); await w(1200); await seVe(p); assert.equal(await pasos(p), antes); await p.close();

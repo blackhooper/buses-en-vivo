@@ -35,7 +35,7 @@ const REVISAR=()=>{ // corre dentro de la página
   for(const caso of casos.split(',')){const [ancho,letra,z=1]=caso.split(':').map(Number);
     const c=await b.newContext({viewport:{width:ancho,height:ancho>=400?860:ancho>=350?740:640},deviceScaleFactor:2,isMobile:true,hasTouch:true,locale:'es-CO',timezoneId:'America/Bogota',geolocation:{latitude:4.6584,longitude:-74.0620},permissions:['geolocation']}),p=await c.newPage(),errores=[];p.on('pageerror',e=>errores.push(e.message));
     await p.addInitScript(f=>{window.__letra=f},letra);await p.clock.install({time:new Date(S.ahora())});await p.addInitScript(LETRA(letra));
-    await p.addInitScript(z=>{localStorage.tamano=JSON.stringify(z)},z);
+    await p.addInitScript(z=>{localStorage.tamano=JSON.stringify(z);localStorage.porVoz='"pida"'},z);
     const x=base.estaciones[E],d={nombre:'Carrera 13 # 63-20',lat:4.6500,lon:-74.0640,tipo:'Dirección'};
     await p.addInitScript(([l,d,r])=>{if(!localStorage.lugaresFavoritos){localStorage.lugaresFavoritos=JSON.stringify([{...d,nombre:'Casa'},{...l,nombre:'Terreros'}]);localStorage.viajesFavoritos=JSON.stringify([{nombre:'Al trabajo',desde:l,hasta:d}]);localStorage.favoritas=JSON.stringify(r);localStorage.tarjetas=JSON.stringify([{numero:'1010000000000000',saldo:18200,leido:Date.now()}])}},[{nombre:x[0],lat:x[1],lon:x[2],estacion:E,tipo:'Estación de TransMilenio'},d,[base.rutas.find(r=>r[1]==='B12')[0]]]);
     const res=todo[caso]={},w=ms=>p.waitForTimeout(ms),cdp=await c.newCDPSession(p);await cdp.send('Accessibility.enable');let i=0;

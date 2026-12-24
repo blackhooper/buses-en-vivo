@@ -354,7 +354,7 @@ function crearPlaneador(base, datos, juntas = r => [r]) { // juntas: los código
   const estacion = e => hijas.get(e) || [];
   const conServicio = s => pasan[s].length > 0;
   /** enredo(viaje): qué tan enredados son sus transbordos. Lo pone quien conoce las estaciones por dentro: PorVoz. */
-  const hecho = { enredo: null, juntas, planear, ordenar, variantes, pasaDesde, corte, pases, limites, porParada, servicios, horario, ahora, tiempos, enLaCalle, letrero, estacion, conServicio, tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
+  const hecho = { enredo: null, juntas, planear, ordenar, variantes, pasaDesde, corte, pases, limites, porParada, servicios, horario, ahora, tiempos, enLaCalle, letrero, estacion, conServicio, pie: (a, b) => a === b ? 0 : (transbordos(a).find(x => x[0] === b) || [0, 0])[1], tipoDia: f => tipoDia(new Date(f + 'T00:00:00Z')), esFestivo: f => esFestivo(new Date(f + 'T00:00:00Z')), festivosDe, P, crecientes, _llegada: (d, h, f, m) => { armar(new Date(f + 'T00:00:00Z')); const i = acceso(d), z = acceso(h); const r = buscar(i, z, m * 6, new Uint8Array(NP).fill(1)).map(b => ajustar(b, i, z, m * 6)); return r.length ? Math.min(...r.map(v => v.llega)) : INF; } };
   return hecho;
 }
 if (typeof module === 'object') module.exports = crearPlaneador;
