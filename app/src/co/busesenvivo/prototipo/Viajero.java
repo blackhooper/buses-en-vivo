@@ -52,6 +52,11 @@ public class Viajero extends Service {
     private long espera, anotado, bajado; // cuánto se mide después de la última bajada, última posición guardada y cuándo terminó
     private String ultimo = "";          // clase del último aviso, por si la página no estaba a la vista
     private static final long PASO = 15000;
+    private JSONArray tramos, datos = new JSONArray(); // de cada bus, cómo reconocerlo en vivo; y curiosidades para el camino
+    private volatile long pasa, bajando;  // cuándo llega el bus que se espera, según su posición en vivo, y última vez que se buscó
+    private volatile int pasaDe = -1;
+    private int primerDato;
+    private static final long CADA_BUS = 45000, CADA_DATO = 4 * 60000L;
     private PowerManager.WakeLock despierto;
     private LocationManager gps;
 
@@ -114,6 +119,9 @@ public class Viajero extends Service {
                 JSONObject o = new JSONObject(pedido);
                 viaje = new Seguidor(o, ahora);
                 guiar(o.optJSONObject("guia"));
+                tramos = o.optJSONArray("tramos"); pasa = bajando = 0; pasaDe = -1;
+                datos = o.optJSONArray("datos"); if (datos == null || guiado) datos = new JSONArray();
+                primerDato = datos.length() == 0 ? 0 : (int) (ahora / CADA_DATO % datos.length());
                 if (g.contains("estado")) viaje.retomar(new JSONObject(g.getString("estado", "")));
                 medir(o, g.contains("estado") || i == null || i.getBooleanExtra("sigue", false));
             }
@@ -206,12 +214,39 @@ public class Viajero extends Service {
         if (viaje == null) return;
         if (ahora > tope || viaje.terminado() && !falta(ahora, aqui)) { stopSelf(); return; }
         escuchar(ahora);
-        String t = viaje.titulo(ahora) + "\n" + viaje.texto(ahora);
+        buscarBus(ahora);
+        String t = viaje.titulo(ahora) + "\n" + texto(ahora) + "\n" + viaje.avance(ahora) + hora(ahora) + dato(ahora);
         if (t.equals(mostrado)) return;
         mostrado = t;
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(ID_FIJO, fija());
         try { guardado(this).edit().putString("estado", viaje.estado().toString()).apply(); } catch (JSONException e) { }
     }
+
+    /** Mientras se espera un bus, dónde viene: la misma cuenta del widget. No baja nada si la app está a la vista, porque ahí ya se ve. */
+    private void buscarBus(long ahora) {
+        final int k = viaje.espera();
+        if (k < 0 || k != pasaDe && pasaDe >= 0) { pasa = 0; pasaDe = -1; }
+        final JSONObject o = k < 0 || tramos == null ? null : tramos.optJSONObject(k), v = o == null ? null : o.optJSONObject("vivo");
+        if (v == null || Principal.visible || ahora - bajando < CADA_BUS || ahora < o.optLong("sale") - 45 * 60000L) return;
+        bajando = ahora;
+        new Thread(new Runnable() { @Override public void run() {
+            long x = 0;
+            try { long ya = ahora(); x = Llegadas.enVivo(v, Llegadas.leer(Vigia.bajar("positions.pb")), ya, ya); } catch (java.io.IOException e) { } catch (RuntimeException e) { } // sin datos queda como estaba
+            pasa = x; pasaDe = k;
+        } }).start();
+    }
+    private String texto(long ahora) {
+        if (viaje.espera() < 0 || viaje.espera() != pasaDe || pasa == 0 || ahora - bajando > 4 * CADA_BUS) return viaje.texto(ahora);
+        double m = Math.max(0, pasa - ahora) / 60000.0; int a = (int) Math.floor(m * .8), b = Math.max(1, (int) Math.ceil(m * 1.3 + .5));
+        return viaje.bus() + (b <= 2 ? " está llegando" : " llega en " + a + " a " + b + " min") + " · en vivo";
+    }
+    /** A qué hora llegaría, de 5 en 5 minutos porque es un cálculo; "" si no hay cómo saberlo. */
+    private String hora(long ahora) {
+        long l = viaje.llegaria(ahora, viaje.espera() >= 0 && viaje.espera() == pasaDe ? pasa : 0); if (l <= 0) return "";
+        String h = Salidas.hora((l + 150000) / 300000 * 300);
+        return "Llegas hacia " + (h.startsWith("1:") ? "la " : "las ") + h;
+    }
+    private String dato(long ahora) { return datos.length() == 0 || !viaje.tranquilo(ahora) ? "" : datos.optString((int) ((primerDato + ahora / CADA_DATO) % datos.length())); }
 
     private void canales() {
         if (Build.VERSION.SDK_INT < 26) return;
@@ -231,8 +266,10 @@ public class Viajero extends Service {
     private Notification fija() {
         long ahora = ahora();
         PendingIntent fin = PendingIntent.getService(this, 1, new Intent(this, Viajero.class).setAction(TERMINAR), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = base(FIJO).setContentTitle(viaje.titulo(ahora)).setContentText(viaje.texto(ahora)).setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_NAVIGATION)
+        Notification.Builder b = base(FIJO).setContentTitle(viaje.titulo(ahora)).setContentText(texto(ahora)).setSubText(hora(ahora)).setProgress(100, viaje.avance(ahora), false).setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_NAVIGATION)
                 .addAction(new Notification.Action.Builder(null, "Terminar", fin).build());
+        String d = dato(ahora), l = viaje.luego();
+        b.setStyle(new Notification.BigTextStyle().bigText(texto(ahora) + (l.isEmpty() ? "" : "\n" + l) + (d.isEmpty() ? "" : "\n\n¿Sabías que…? " + d)));
         if (!voz.equals("no")) b.addAction(new Notification.Action.Builder(null, "Repetir", PendingIntent.getService(this, 2, new Intent(this, Viajero.class).setAction(REPETIR), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();

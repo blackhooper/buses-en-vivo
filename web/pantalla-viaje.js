@@ -336,6 +336,10 @@ const Viaje = (() => {
   /** Lo que el celular necesita para seguir el viaje. Si a mitad de camino se cambió de bus, solo lo que falta: lo ya recorrido va en antes. */
   function seguimiento(o, fecha, hasta) {
     const d = armarSeguimiento(o, { plan, base, decodificar, cero: Date.parse(fecha + 'T00:00:00-05:00'), fecha, lugar: sitio, letrero: letreroDe, destino: corto(hasta) }), c = o.corte || 0;
+    if (Nativo.estado && Nativo.estado.nativo >= 9) { // lo que muestra la notificación: dónde viene cada bus mientras lo espera, y curiosidades
+      d.tramos.forEach((t, k) => { const b = o.buses[k]; t.vivo = { ids: plan.juntas(plan.P[b.p][0]).map(r => base.rutas[r][0]), v: Mapa.muestras(b.p, b.i, fecha, b.sale) }; });
+      d.datos = Curiosidades.para(o.buses.flatMap(b => plan.P[b.p][1].slice(b.i, b.j + 1).map(i => sitio(i).lugar))).slice(0, 14);
+    }
     return c ? { ...d, tramos: d.tramos.slice(c), antes: d.tramos.slice(0, c) } : d;
   }
   /** Cuál bus espera la persona en el viaje en curso, según el celular; -1 si va a bordo o no hay viaje. */

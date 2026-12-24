@@ -115,6 +115,7 @@ li.grupo{padding-top:10px;border:0}
 .letrero-bus[hidden]{display:none}.titila-fijo .bus,.bus.titila-fijo,.titila-fijo .letrero-bus{outline:2px dashed var(--gris);outline-offset:1px}.semaforo .titila-fijo{outline:2px dashed var(--gris);outline-offset:3px}
 .acompanar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:8px 0}.acompanar[hidden]{display:none}.acompanar .principal{margin:0}.acompanar small{display:block;color:var(--gris)}.acompanar .todo{flex-basis:100%}
 .acompanar.va{padding:10px 14px;border-radius:14px;background:var(--exito)}.acompanar.va span{flex:1;min-width:0}.acompanar button:not(.principal){min-height:44px;padding:0;border:0;background:none;color:var(--azul);font-weight:600}
+.tapado{visibility:hidden}#mapa.lejos .caja::after{content:'';position:absolute;inset:-12px}
 .solo-horario .modelo,.solo-horario .bus{opacity:.45}.letrero-bus small{margin-right:-5px;padding:0 5px;border-radius:0 5px 5px 0;background:#fff;color:#1c2430;font-size:11px;font-weight:600}
 #inicio{position:fixed;z-index:1000;inset:0;overflow:auto;padding:10px 14px 32px;background:var(--lienzo)}#inicio>*{max-width:520px;margin:0 auto 10px}#inicio>:empty,body:not([data-modo=inicio]) #inicio{display:none}
 .volver{flex:none;width:44px;min-height:48px;padding:0!important;display:grid;place-items:center;border:0;background:none;color:var(--azul)}.sobremapa .volver{width:48px!important;border-radius:12px;background:var(--fondo);color:var(--azul);place-items:center}
@@ -156,12 +157,13 @@ li.grupo{padding-top:10px;border:0}
 .semaforo[data-nivel=medio] i::before{clip-path:polygon(50% 0,100% 94%,0 94%)}.semaforo[data-nivel=mal] i::before{clip-path:polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%)}
 img.tiquete{display:block;width:100%;aspect-ratio:4/5;margin:8px 0;border:1px solid var(--linea);border-radius:12px;background:var(--lienzo)}#tiquete .pregunta{font-size:22px;font-weight:700}
 #viaje>.cabviaje,#ficha>.cabviaje{margin:0 -14px;padding:8px 14px;box-shadow:0 1px 0 var(--linea)}
-#busesDeLejos{color:var(--azul);font-weight:600}#busesDeLejos[aria-pressed=true]{background:#0b57b7;color:#fff}#planear:has(.abierto)~#busesDeLejos{display:none}
 .lejos .bus{position:relative;border-width:1.5px;box-shadow:none}.lejos .bus svg{display:none}.lejos .bus::after{content:'';position:absolute;inset:-12px}.bus svg{max-width:75%;max-height:75%}
 #miLugar{position:fixed;z-index:1039;right:12px;bottom:calc(var(--hoja,0px) + 28px);width:48px;height:48px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--fondo);color:var(--azul);box-shadow:0 2px 10px #0005}
 #avisoLugar{position:fixed;z-index:1039;right:70px;left:12px;bottom:calc(var(--hoja,0px) + 28px);justify-content:space-between;min-height:48px}#avisoLugar button{flex:none;min-height:44px;border:0;background:none;color:var(--azul);font-weight:600}
 #miLugar[hidden],#avisoLugar[hidden],body:not([data-modo=viaje],[data-modo=rutas],[data-modo=mapa]) :is(#miLugar,#avisoLugar){display:none}
-.mi-punto{border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px #0003,0 1px 6px #0006}
+.mi-punto i{position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(circle,#ff9d00 0 13%,#fff 14% 21%,#ffc933b0 22%,#ffb30066 45%,#ffb30000 70%);animation:halo 2.6s ease-in-out infinite}
+.mi-punto b{position:absolute;left:50%;bottom:13px;width:30px;height:48px;margin-left:-15px;background:url(copeton.png) center/contain no-repeat;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px #0006)}
+#mapa.lejos .mi-punto b{width:24px;height:39px;margin-left:-12px}@keyframes halo{50%{transform:scale(1.25);opacity:.75}}@media(prefers-reduced-motion:reduce){.mi-punto i{animation:none}}
 .buscando svg{animation:buscando 1s ease-in-out infinite alternate}@keyframes buscando{to{opacity:.25}}@media (prefers-reduced-motion:reduce){.buscando svg{animation:none;opacity:.5}}
 .acompanar button.abre{flex:1;min-width:0;color:var(--tinta);font-weight:400;text-align:left}.acompanar .abre b,.acompanar .abre span{display:block}.acompanar .abre span{margin-top:4px;color:var(--azul);font-weight:600}
 .del-viaje{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;margin:8px 0}.del-viaje .acompanar{flex:1 1 200px;min-width:0;margin:0}.del-viaje .acompanar.va{flex-basis:100%}.del-viaje .acompanar .principal{flex:1}

@@ -10,7 +10,8 @@ import org.json.JSONObject;
  * Sabe por dónde va la persona en su viaje y decide cuándo avisarle. No usa nada de Android, para poder probarlo con recorridos simulados.
  *
  * Con GPS compara la posición con el recorrido del bus. Sin GPS sigue contando con el horario desde lo último que supo,
- * un poco más rápido de lo normal: es mejor avisar antes que tarde.
+ * un poco más rápido de lo normal: es mejor avisar antes que tarde. Ese adelanto es solo para decidir cuándo avisar (falta);
+ * los minutos que se muestran (resta) salen de por dónde va y de lo rápido o lento que ha ido el bus.
  */
 class Seguidor {
     static final int ALISTATE = 1, BAJATE = 2, PASASTE = 3, FIN = 4;
@@ -59,6 +60,8 @@ class Seguidor {
     private double lejos;             // metros a la parada donde se sube, en la última lectura
     private double ux, uy; private boolean hayPunto;
     private boolean estuvoCerca, terminado;
+    private double marcha = 1;        // segundos del horario que avanza por cada segundo de verdad; menos de 1 si va atrasándose
+    private final List<Lectura> andado = new ArrayList<Lectura>();
     private final List<Lectura> camino = new ArrayList<Lectura>(), pasada = new ArrayList<Lectura>();
 
     Seguidor(JSONObject v, long ahora) throws JSONException {
@@ -97,12 +100,12 @@ class Seguidor {
 
     /** Para seguir donde iba si Android cierra la app. */
     JSONObject estado() throws JSONException {
-        return new JSONObject().put("k", k).put("abordo", abordo).put("listo", listo).put("calculado", calculado).put("s", s).put("ritmo", ritmo).put("visto", visto).put("desde", desde).put("bajo", bajo).put("lejos", lejos).put("estuvoCerca", estuvoCerca).put("paso", paso);
+        return new JSONObject().put("k", k).put("abordo", abordo).put("listo", listo).put("calculado", calculado).put("s", s).put("ritmo", ritmo).put("visto", visto).put("desde", desde).put("bajo", bajo).put("lejos", lejos).put("estuvoCerca", estuvoCerca).put("paso", paso).put("marcha", marcha);
     }
     void retomar(JSONObject o) throws JSONException {
         int n = o.getInt("k"); if (n < 0 || n > tramos.size()) throw new JSONException("tramo");
         k = n; abordo = o.getBoolean("abordo"); listo = o.getBoolean("listo"); calculado = o.getBoolean("calculado"); s = o.getDouble("s"); ritmo = o.getDouble("ritmo");
-        visto = o.getLong("visto"); desde = o.getLong("desde"); bajo = o.getLong("bajo"); lejos = o.getDouble("lejos"); estuvoCerca = o.getBoolean("estuvoCerca"); paso = o.getBoolean("paso");
+        visto = o.getLong("visto"); desde = o.getLong("desde"); bajo = o.getLong("bajo"); lejos = o.getDouble("lejos"); estuvoCerca = o.getBoolean("estuvoCerca"); paso = o.getBoolean("paso"); marcha = o.optDouble("marcha", 1);
     }
 
     boolean terminado() { return terminado; }
@@ -121,6 +124,24 @@ class Seguidor {
         if (conSenal(ahora)) return 1e9; // se ve que no ha arrancado
         return Math.max(0, r.dura - Math.max(0, ahora - arranque(r)) / 1000.0 * PRISA);
     }
+    /** Segundos del horario que quedan hasta la bajada, desde donde va; sin señal, sigue al paso que traía. */
+    private double porAndar(long ahora) {
+        if (k >= tramos.size()) return 0;
+        Tramo r = tramos.get(k);
+        if (!abordo) return Math.max(0, r.dura - (conSenal(ahora) ? 0 : Math.max(0, ahora - arranque(r) - 60000) / 1000.0));
+        return Math.max(0, r.t[r.fin()] - r.metros(r.t, Math.min(s, r.fin)) - (ahora - visto) / 1000.0 * marcha(ahora));
+    }
+    /** Segundos que de verdad pueden faltar para la bajada: lo que se muestra. */
+    double resta(long ahora) { return porAndar(ahora) / marcha(ahora); }
+    /** Entre más tiempo sin señal, menos dice el paso que traía y más el horario. */
+    private double marcha(long ahora) { return abordo ? 1 + (marcha - 1) * Math.exp(-Math.max(0, ahora - visto - SIN_SENAL) / 600000.0) : 1; }
+    /** "unos 12 min"; si hace rato no hay señal, un rango que se va abriendo. */
+    private String aproximado(long ahora) {
+        double f = resta(ahora) / 60, sin = conSenal(ahora) || !abordo ? 0 : (ahora - visto) / 60000.0;
+        if (sin < 2) return minutos(f * 60);
+        int de = (int) Math.floor(f * .9), a = (int) Math.ceil(f + 1 + sin * .3);
+        return de < 2 ? "menos de " + Math.max(3, a) + " min" : "entre " + de + " y " + Math.max(de + 2, a) + " min";
+    }
     /** Lo más temprano que pudo subirse, si no hay señal que lo muestre. */
     private long arranque(Tramo r) {
         long a = Math.max(desde, visto);
@@ -129,9 +150,10 @@ class Seguidor {
         return Math.max(a, r.sale - 60000);
     }
     /** Paradas que faltan, contando la de la bajada. */
-    private int paradas(long ahora) {
+    private int paradas(long ahora) { return paradas(ahora, falta(ahora) * ritmo); }
+    private int paradas(long ahora, double plan) {
         Tramo r = tramos.get(k); int n = 0; double donde = s;
-        if (!abordo || !conSenal(ahora)) { double va = r.t[r.fin()] - falta(ahora) * ritmo; int i = 0; while (i < r.fin() && r.t[i + 1] <= va) i++; donde = r.m[i]; }
+        if (!abordo || !conSenal(ahora)) { double va = r.t[r.fin()] - plan; int i = 0; while (i < r.fin() && r.t[i + 1] <= va) i++; donde = r.m[i]; }
         for (int p : r.paradas) if (r.m[p] > donde + 50) n++;
         return Math.max(1, n);
     }
@@ -197,7 +219,7 @@ class Seguidor {
         return p[1] >= 400 && otro.get(otro.size() - 1).s - otro.get(0).s >= 400 && rueda(otro);
     }
     private List<Aviso> adelantar(long ahora, List<Aviso> v) {
-        s = otro.get(otro.size() - 1).s; otro.clear(); camino.clear(); pasada.clear(); k++; abordo = true; listo = calculado = estuvoCerca = false; ritmo = 1; desde = bajo = visto = ahora; seguidasLejos = 0;
+        s = otro.get(otro.size() - 1).s; otro.clear(); camino.clear(); pasada.clear(); k++; abordo = true; listo = calculado = estuvoCerca = false; ritmo = marcha = 1; andado.clear(); desde = bajo = visto = ahora; seguidasLejos = 0;
         revisar(ahora, v); return v;
     }
 
@@ -206,7 +228,7 @@ class Seguidor {
         if (p == null || p[0] > 150) { camino.clear(); return; }
         if (!camino.isEmpty() && ahora - camino.get(camino.size() - 1).ms > 180000 && p[1] < 600) camino.clear();
         anotar(camino, ahora, p[1]);
-        if (p[1] >= 150 && rueda(camino) || estuvoCerca && p[1] >= 600) { abordo = true; s = p[1]; ritmo = 1; seguidasLejos = 0; }
+        if (p[1] >= 150 && rueda(camino) || estuvoCerca && p[1] >= 600) { abordo = true; s = p[1]; ritmo = marcha = 1; andado.clear(); seguidasLejos = 0; }
     }
     private void avanzar(Tramo r, double px, double py, long ahora, double dt) {
         double va = falta(ahora), esperado = Math.max(s, conSenal(ahora) ? s : metrosEn(r, r.t[r.fin()] - va * ritmo));
@@ -217,11 +239,20 @@ class Seguidor {
             if (++seguidasLejos < 3) return;
             p = proyectar(r, px, py, 0, 1e9, s);
             if (p[0] > 100) return;
-            s = p[1]; seguidasLejos = 0; camino.clear();
+            s = p[1]; seguidasLejos = 0; camino.clear(); andado.clear();
         }
-        anotar(camino, ahora, s);
+        anotar(camino, ahora, s); medirMarcha(r, ahora);
         Lectura a = camino.get(0); double real = (ahora - a.ms) / 1000.0;
         if (real >= 45) { double prev = r.metros(r.t, Math.min(s, r.fin)) - r.metros(r.t, Math.min(a.s, r.fin)); ritmo += (Math.max(1, Math.min(1.7, prev / real)) - ritmo) * .2; }
+    }
+    /** Compara los últimos 20 minutos con el horario. Pesa poco al principio, para no exagerar por un semáforo. */
+    private void medirMarcha(Tramo r, long ahora) {
+        if (andado.size() > 1 && marcha == 1 && s - andado.get(0).s < 150) andado.clear(); // todavía no arranca: esperar no es ir lento
+        andado.add(new Lectura(ahora, s)); while (andado.size() > 2 && ahora - andado.get(0).ms > 1200000) andado.remove(0);
+        Lectura a = andado.get(0); double real = (ahora - a.ms) / 1000.0, plan = r.metros(r.t, Math.min(s, r.fin)) - r.metros(r.t, Math.min(a.s, r.fin));
+        if (andado.size() < 2) return;
+        marcha = Math.max(Math.max(.5, 1 - Math.max(0, plan) / 480), // con poco recorrido todavía no se sabe si va lento
+                Math.min(1.6, (Math.max(0, plan) + 150) / (real + 150)));
     }
     private static double metrosEn(Tramo r, double t) { int i = 1; while (i < r.t.length - 1 && r.t[i] < t) i++; double L = r.t[i] - r.t[i - 1]; return r.m[i - 1] + (r.m[i] - r.m[i - 1]) * (L <= 0 ? 1 : Math.max(0, Math.min(1, (t - r.t[i - 1]) / L))); }
 
@@ -258,21 +289,45 @@ class Seguidor {
             String luego = k + 1 < tramos.size() ? despues(tramos.get(k + 1)) : "Alista tus cosas y bájate.";
             v.add(new Aviso(BAJATE, "Bájate en " + r.baja, ve ? luego : "Por el horario ya estás llegando; mira el nombre de la parada. " + luego,
                     r.bajate.isEmpty() || ve ? r.bajate : "No tengo señal. Por el horario ya estás llegando; confirma la parada. " + r.bajate));
-            k++; abordo = listo = estuvoCerca = paso = false; calculado = !ve; bajo = desde = ahora; s = 0; ritmo = 1; camino.clear(); pasada.clear();
+            k++; abordo = listo = estuvoCerca = paso = false; calculado = !ve; bajo = desde = ahora; s = 0; ritmo = marcha = 1; andado.clear(); camino.clear(); pasada.clear();
             return;
         }
         // Entre más tiempo lleve sin señal, menos exacta es la cuenta: avisa con más anticipación.
         double previo = antes + (ve ? 0 : Math.min(300, (ahora - (abordo ? visto : arranque(r))) / 1000.0 * .1));
         if (!listo && (f <= previo || n == 1 && f <= proxima)) {
             listo = true; calculado = !ve;
-            String t = (n == 1 ? "Es la próxima parada" : "Faltan " + n + " paradas") + ", " + minutos(f) + ".";
-            v.add(new Aviso(ALISTATE, "Alístate: te bajas en " + r.baja, t + (k + 1 < tramos.size() ? " " + despues(tramos.get(k + 1)) : ""), contada(r.alistate, n, f)));
+            String t = (n == 1 ? "Es la próxima parada" : "Faltan " + n + " paradas") + ", " + aproximado(ahora) + ".";
+            v.add(new Aviso(ALISTATE, "Alístate: te bajas en " + r.baja, t + (k + 1 < tramos.size() ? " " + despues(tramos.get(k + 1)) : ""), contada(r.alistate, n, resta(ahora))));
         }
     }
     /** Pone en la frase lo que solo se sabe en el momento: {paradas} es "Es la próxima parada" o "Faltan 3 paradas", y {tiempo}, "unos 3 min". */
     private static String contada(String t, int n, double f) { return t.replace("{paradas}", n == 1 ? "Es la próxima parada" : "Faltan " + n + " paradas").replace("{tiempo}", minutos(f)); }
     private static String despues(Tramo r) { return "Luego toma " + r.bus + " en " + r.sube + (r.donde.isEmpty() ? "" : ", " + r.donde) + "."; }
-    private static String minutos(double f) { int m = (int) Math.round(f / 60); return m <= 1 ? "menos de 2 min" : "unos " + m + " min"; }
+    private static String minutos(double f) { int m = (int) Math.round(f / 60); return m <= 1 ? "menos de 2 min" : "unos " + (m > 20 ? (m + 4) / 5 * 5 : m) + " min"; }
+
+    /** El número del bus que se espera, o -1 si ya va a bordo o ya llegó. */
+    int espera() { return abordo || k >= tramos.size() ? -1 : k; }
+    String bus() { return k < tramos.size() ? tramos.get(k).bus : ""; }
+    /** Cuánto del viaje va andado, de 0 a 100, contando el tiempo en los buses. */
+    int avance(long ahora) {
+        double todo = 0, va = 0;
+        for (int i = 0; i < tramos.size(); i++) { Tramo r = tramos.get(i); todo += r.dura; if (i < k) va += r.dura; else if (i == k && abordo) va += Math.max(0, r.dura - Math.min(r.dura, porAndar(ahora))); }
+        return todo <= 0 ? 0 : (int) Math.round(va / todo * 100);
+    }
+    /** Hora estimada de la última bajada, en milisegundos. pasa: cuándo llega el bus que se espera, si se sabe en vivo; si no, 0. Devuelve 0 si no hay cómo saberlo. */
+    long llegaria(long ahora, long pasa) {
+        if (k < tramos.size() && !abordo && pasa <= 0 && !conSenal(ahora) && ahora > tramos.get(k).sale + 600000) return 0;
+        double t = ahora;
+        for (int i = k; i < tramos.size(); i++) {
+            Tramo r = tramos.get(i);
+            if (i == k && abordo) t += resta(ahora) * 1000; else t = Math.max(i == k && pasa > 0 ? pasa : r.sale, t + (i == k ? 0 : r.pie * 1000)) + r.dura * 1000;
+        }
+        return (long) t;
+    }
+    /** Lo que sigue después de la próxima bajada, o "". */
+    String luego() { return abordo && k + 1 < tramos.size() ? despues(tramos.get(k + 1)) : ""; }
+    /** Va a bordo y todavía no hay nada que hacer: se puede contar otra cosa sin tapar un aviso. */
+    boolean tranquilo(long ahora) { return abordo && !listo && falta(ahora) > antes + 90 && paradas(ahora) > 2; }
 
     /** Lo que se ve en la notificación fija. */
     String titulo(long ahora) {
@@ -284,8 +339,8 @@ class Seguidor {
         if (k >= tramos.size()) return "Vas a " + destino;
         Tramo r = tramos.get(k);
         if (!abordo) return "Te aviso antes de " + r.baja;
-        int n = paradas(ahora);
-        return (n == 1 ? "Es la próxima parada" : "Faltan " + n + " paradas") + ", " + minutos(falta(ahora));
+        int n = paradas(ahora, porAndar(ahora));
+        return (n == 1 ? "Es la próxima parada" : "Faltan " + n + " paradas" + (k + 1 < tramos.size() ? " para el transbordo" : "")) + ", " + aproximado(ahora);
     }
     /** Cada cuánto pedir la posición, en milisegundos: seguido solo cuando ya falta poco. */
     long cada(long ahora) {

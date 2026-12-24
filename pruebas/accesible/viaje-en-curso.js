@@ -7,9 +7,9 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   await c.addInitScript(h => { const D = Date.now.bind(Date), O = Date; window.Date = class extends O { constructor(...a) { a.length ? super(...a) : super(D() + h + (+localStorage.pasa || 0)); } static now() { return D() + h + (+localStorage.pasa || 0); } }; }, h);
   await c.route('**/app/**', r => {
     const u = new URL(r.request().url()), q = u.pathname.slice(5); N.pedidos.push(q);
-    if (q === 'lista') return r.fulfill({ json: { nativo: 8 } });
-    if (q === 'estado') return r.fulfill({ json: { nativo: 8, nfc: 'si', puedeAvisar: true, viaje: N.viaje, tiquete: N.tiquete } });
-    if (q === 'viaje/seguir') { const d = JSON.parse(u.searchParams.get('d')); N.viaje = { clave: d.clave, titulo: `Te bajas en ${d.tramos[0].baja}`, texto: 'Faltan 3 paradas, unos 9 min', aviso: '', midiendo: !!d.medir }; if (d.medir) N.tiquete = 'midiendo'; setTimeout(() => N.p.evaluate(() => window.alNativo && alNativo({ tipo: 'viaje', falla: null })).catch(() => {}), 50); }
+    if (q === 'lista') return r.fulfill({ json: { nativo: 9 } });
+    if (q === 'estado') return r.fulfill({ json: { nativo: 9, nfc: 'si', puedeAvisar: true, viaje: N.viaje, tiquete: N.tiquete } });
+    if (q === 'viaje/seguir') { const d = JSON.parse(u.searchParams.get('d')); N.ultimo = d; N.largo = u.href.length; N.viaje = { clave: d.clave, titulo: `Te bajas en ${d.tramos[0].baja}`, texto: 'Faltan 3 paradas, unos 9 min', aviso: '', midiendo: !!d.medir }; if (d.medir) N.tiquete = 'midiendo'; setTimeout(() => N.p.evaluate(() => window.alNativo && alNativo({ tipo: 'viaje', falla: null })).catch(() => {}), 50); }
     return r.fulfill({ json: { bien: true } });
   });
   const abrir = async (que = '') => { const p = N.p = await c.newPage(); p.on('pageerror', e => errores.push(e.stack)); await p.goto(url + que); await p.waitForFunction(() => document.querySelector('.version')?.textContent); await w(1300); return p; };
@@ -21,6 +21,8 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   await p.evaluate(() => { cambiarModo('viaje'); const l = n => { const i = base.estaciones.findIndex(e => e[0].includes(n)); return { nombre: n, lat: base.estaciones[i][1], lon: base.estaciones[i][2], estacion: i }; }; Viaje.poner('desde', l('Terreros')); Viaje.poner('hasta', l('Portal Norte')); });
   await p.waitForSelector('.opcion'); await w(400); await p.click('.opcion'); await w(500); const antes = await pasos(p);
   await p.click('#viaje .pastilla'); await w(200); await p.click('#tiquete button:has-text("Medir este viaje")'); await w(900); assert(N.viaje && N.viaje.midiendo);
+  // Lo que muestra la notificación: curiosidades sin repetir y por dónde viene cada bus
+  { const d = N.ultimo; assert(d.datos.length === 14 && new Set(d.datos).size === 14 && d.datos.every(t => /\.$/.test(t)), JSON.stringify(d.datos)); for (const t of d.tramos) { assert(t.vivo.ids.length && t.vivo.ids.every(i => typeof i === 'string'), JSON.stringify(t.vivo.ids)); assert(t.vivo.v.length > 3 && t.vivo.v.every(m => m.length >= 3 && m.every(Number.isFinite)), JSON.stringify(t.vivo.v[0])); } console.log('mide', N.largo, 'letras;', d.tramos.map(t => `${t.bus}: ${t.vivo.ids} · ${t.vivo.v.length} puntos · ${JSON.stringify(t.vivo.v[0])}`).join(' | ')); }
   // 1. Desde el inicio, con la app abierta y pasados 25 minutos
   await p.evaluate(() => { localStorage.pasa = 25 * 60000; cambiarModo('inicio'); }); await w(600); await p.screenshot({ path: `${fotos}/curso-1.png` });
   await p.click('#viajeEnMarcha .abre'); await w(1200); await seVe(p); assert.equal(await pasos(p), antes, 'los mismos buses y horas'); await p.screenshot({ path: `${fotos}/curso-2.png` });

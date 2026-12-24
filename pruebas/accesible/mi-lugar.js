@@ -22,7 +22,7 @@ const w = ms => new Promise(r => setTimeout(r, ms)), YO = { latitude: 4.6097, lo
   const centro = p => p.evaluate(() => { const c = mapa.getCenter(); return [c.lat, c.lng, mapa.getZoom()]; }), ve = (p, s) => p.$eval(s, e => getComputedStyle(e).display !== 'none'), puntos = p => p.$$eval('.mi-punto', l => l.length);
   /** El punto se ve en la pantalla y ningún panel lo tapa. */
   const alaVista = p => p.evaluate(() => { const r = document.querySelector('.mi-punto').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return x > 0 && x < innerWidth && y > document.querySelector('header').getBoundingClientRect().bottom && y < innerHeight - parseFloat(document.body.style.getPropertyValue('--hoja') || 0); });
-  const choca = p => p.evaluate(() => { const a = document.getElementById('miLugar').getBoundingClientRect(); return [...document.querySelectorAll('#busesDeLejos,#estado,#viaje,#ficha,#planear,.leaflet-control-attribution')].filter(e => { const b = e.getBoundingClientRect(); return b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }).map(e => e.id || e.className); });
+  const choca = p => p.evaluate(() => { const a = document.getElementById('miLugar').getBoundingClientRect(); return [...document.querySelectorAll('#estado,#viaje,#ficha,#planear,.leaflet-control-attribution')].filter(e => { const b = e.getBoundingClientRect(); return b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }).map(e => e.id || e.className); });
   const tapaRuta = p => p.evaluate(() => { const a = document.getElementById('miLugar').getBoundingClientRect(); return [...document.querySelectorAll('.leaflet-overlay-pane path')].some(e => { const n = e.getTotalLength(), m = e.getScreenCTM(); for (let i = 0; i <= n; i += 4) { const q = e.getPointAtLength(i).matrixTransform(m); if (q.x > a.left && q.x < a.right && q.y > a.top && q.y < a.bottom) return true; } return false; }); });
 
   { // Con permiso
@@ -42,7 +42,7 @@ const w = ms => new Promise(r => setTimeout(r, ms)), YO = { latitude: 4.6097, lo
   { // Sin permiso: no se pide hasta tocar el botón, se dice, y el mapa sigue sirviendo
     const { p, N, c } = await abrir(false); await viaje(p, 'Terreros', 'Portal Norte'); assert.equal(await p.evaluate(() => __pide), 0); const antes = await centro(p); await p.click('#miLugar'); await w(700);
     assert(/No diste permiso/.test(await p.$eval('#avisoLugar', e => e.innerText))); await p.screenshot({ path: `${fotos}/lugar-7.png` }); assert.deepEqual(await centro(p), antes); await p.click('#avisoLugar button'); await w(200); assert(N.pedidos.includes('abrirajustes')); assert(!await ve(p, '#avisoLugar'));
-    await p.evaluate(() => mapa.setZoom(14, { animate: false })); await w(400); assert(await p.$$eval('#mapa .bus', l => l.length > 0)); await c.close();
+    await p.evaluate(() => mapa.setZoom(14, { animate: false })); await w(400); assert(await p.$$eval('#mapa :is(.bus,.modelo)', l => l.length > 0)); await c.close();
   }
   { // Fuera de Bogotá no se va para allá; con un instalador muy viejo no sale el botón
     const { p, c } = await abrir(true, { latitude: 6.24, longitude: -75.57, accuracy: 20 }); await p.evaluate(() => cambiarModo('mapa')); await p.click('#miLugar'); await w(700); assert(/no estás en Bogotá/.test(await p.$eval('#avisoLugar', e => e.innerText))); await c.close();

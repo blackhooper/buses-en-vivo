@@ -8,8 +8,8 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   const toma = t => `Toma ${t.bus} en ${t.sube}${t.donde ? `, ${t.donde}` : ''}`;
   await c.route('**/app/**', r => {
     const u = new URL(r.request().url()), q = u.pathname.slice(5);
-    if (q === 'lista') return r.fulfill({ json: { nativo: 8 } });
-    if (q === 'estado') return r.fulfill({ json: { nativo: 8, nfc: 'si', puedeAvisar: true, voz: 'apagada', lector: N.lector, viaje: N.viaje, tiquete: N.tiquete } });
+    if (q === 'lista') return r.fulfill({ json: { nativo: 9 } });
+    if (q === 'estado') return r.fulfill({ json: { nativo: 9, nfc: 'si', puedeAvisar: true, voz: 'apagada', lector: N.lector, viaje: N.viaje, tiquete: N.tiquete } });
     if (q === 'viaje/seguir') { const d = N.seguir = JSON.parse(u.searchParams.get('d')); N.viaje = { clave: d.clave, titulo: toma(d.tramos[0]), texto: `Te aviso antes de ${d.tramos[0].baja}`, aviso: '', midiendo: !!d.medir }; if (d.medir) N.tiquete = 'midiendo'; setTimeout(() => p.evaluate(() => alNativo({ tipo: 'viaje', falla: null })).catch(() => {}), 50); }
     return r.fulfill({ json: { bien: true } });
   });

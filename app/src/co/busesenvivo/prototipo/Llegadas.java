@@ -73,7 +73,7 @@ final class Llegadas extends Pb {
         return mejor;
     }
     /** El primer bus que viene en camino y alcanzas a tomar. Si por el mismo punto la ruta pasa dos veces no se sabe en cuál va, y no se cuenta. */
-    private static long enVivo(JSONObject o, Llegadas f, long listo, long ahora) {
+    static long enVivo(JSONObject o, Llegadas f, long listo, long ahora) {
         long mejor = 0;
         JSONArray ids = o.optJSONArray("ids"), v = o.optJSONArray("v");
         if (ids == null || v == null || ahora / 1000 - f.hora > 180) return 0;

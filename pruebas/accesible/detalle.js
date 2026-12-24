@@ -22,10 +22,11 @@ const VIAJES = [['Terreros', 'Portal Norte', 'todos'], ['Portal Tunal', punto('M
     else { caminando++; assert.strictEqual(meta, `Llegas a ${z.nombre}`); assert(cuantas(/^Camina \d+ min$/) >= 1); }
     await p.$eval('#viaje', v => { v.scrollTop = v.querySelector('.transbordo').offsetTop - 30; }); await w(150);
     const [c, v] = await p.evaluate(() => ['.cabviaje', '#viaje'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.right, r.top]; })); assert(c[0] <= v[0] + 1 && c[1] >= v[1] - 1 && Math.abs(c[2] - v[2]) <= 5, `el encabezado ocupa todo el ancho: ${c} / ${v}`);
-    await p.screenshot({ path: `${fotos}/viaje-${franjas}.png` }); assert.strictEqual(await buses(), 0, 'de lejos la ruta se ve limpia');
+    await p.screenshot({ path: `${fotos}/viaje-${franjas}.png` }); assert(await p.$$eval('#mapa .modelo', l => l.every(e => e.getBoundingClientRect().width <= 54)), 'de lejos los modelos son pequeños: no tapan la ruta');
   }
   assert(franjas >= 5 && directos && caminando);
-  await p.click('#busesDeLejos'); await w(400); assert(await buses() > 0); assert.strictEqual(await p.getAttribute('#busesDeLejos', 'aria-pressed'), 'true'); assert(await p.$$eval('#mapa .bus', l => l.every(e => e.getBoundingClientRect().width <= 12)), 'son puntos');
-  await p.click('#busesDeLejos'); await w(400); assert.strictEqual(await buses(), 0); await p.evaluate(() => mapa.setZoom(14, { animate: false })); await w(700); assert(await buses() > 0, 'de cerca sí se ven'); assert(await p.$eval('#busesDeLejos', e => e.hidden));
-  await p.evaluate(() => cambiarModo('inicio')); assert(await p.$eval('#busesDeLejos', e => e.hidden)); assert.deepStrictEqual(errores, []); console.log('Todo bien'); await b.close(); S.srv.close();
+  const modelos = () => p.$$eval('#mapa .leaflet-marker-icon:not(.tapado) .modelo', l => l.map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
+  const M = await modelos(); assert(M.length > 1, 'de lejos se ven los modelos 3D, sin encender nada'); M.forEach((a, i) => M.slice(i + 1).forEach(b => assert(Math.hypot(a[0] - b[0], a[1] - b[1]) > 30, 'no se amontonan'))); assert.strictEqual(await p.$('#busesDeLejos'), null);
+  await p.evaluate(() => mapa.setZoom(15, { animate: false })); await w(900); assert.strictEqual(await p.$$eval('#mapa .tapado', l => l.length), 0, 'de cerca salen todos'); assert((await modelos()).length > 0);
+  await p.evaluate(() => cambiarModo('inicio')); assert.deepStrictEqual(errores, []); console.log('Todo bien'); await b.close(); S.srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

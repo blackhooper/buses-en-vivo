@@ -136,18 +136,14 @@ function globoBus(x) {
   else { d.append(nodo('b', '', `${letrero(r)} · bus ${x.etiqueta || x.placa || x.id}`)); if (x.placa && x.placa !== x.etiqueta) d.append(nodo('div', '', `Placa ${x.placa}`)); d.append(nodo('div', '', `En vivo. Último reporte: ${hora(x.hora)} (${hace(ahora() - x.hora)}).`)); }
   return d;
 }
-/** De lejos, los buses taparían el viaje: se ven si la persona los prende, y entonces son puntos. */
-const deLejos = () => mapa.getZoom() < 14, sinTapar = () => modo === 'viaje' && deLejos() && !leer('busesDeLejos', false);
-function botonBuses() { const b = $('busesDeLejos'); b.hidden = !(modo === 'viaje' && deLejos() && Viaje.hayViaje()); b.setAttribute('aria-pressed', leer('busesDeLejos', false)); }
-$('busesDeLejos').onclick = () => { guardar('busesDeLejos', !leer('busesDeLejos', false)); pintar(); };
+const deLejos = () => mapa.getZoom() < 14;
 function pintar() {
-  botonBuses();
   if (base && (conMapa() || marcas.size)) {
     if (modo === 'rutas' && ruta) Avisos.enRuta(ruta[0]);
     const cuadro = mapa.getBounds().pad(.15), fuera = m => modo === 'mapa' && !cuadro.contains(m.getLatLng());
-    const vistos = new Set(), rs = rutasVisibles(), tam = modo === 'mapa' ? 28 : deLejos() ? 11 : 24, tapan = sinTapar();
-    const reales = alDia() && !quietos() && !tapan ? feed.buses.filter(b => porId[b.ruta] && reciente(b) && (modo === 'mapa' ? enPantalla(b) : rs.has(b.ruta))) : [];
-    for (const b of [...reales, ...(tapan ? [] : simulados()).map(v => ({ id: v.id, ruta: base.rutas[v.ruta][0], viaje: v }))]) {
+    const vistos = new Set(), rs = rutasVisibles(), tam = modo === 'mapa' ? 28 : deLejos() ? 11 : 24;
+    const reales = alDia() && !quietos() ? feed.buses.filter(b => porId[b.ruta] && reciente(b) && (modo === 'mapa' ? enPantalla(b) : rs.has(b.ruta))) : [];
+    for (const b of [...reales, ...simulados().map(v => ({ id: v.id, ruta: base.rutas[v.ruta][0], viaje: v }))]) {
       let m = marcas.get(b.id); if (m && (m.tam !== tam || m.bus.ruta !== b.ruta || soloHorario(m.bus) !== soloHorario(b))) { capaBuses.removeLayer(m); marcas.delete(b.id); m = null; }
       if (!m) {
         m = L.marker([0, 0], { pane: soloHorario(b) ? 'horario' : b.viaje ? 'simulados' : 'markerPane', zIndexOffset: b.viaje ? 500 : 1000, title: soloHorario(b) ? 'Solo horario' : b.viaje ? 'Bus simulado' : 'Bus en vivo', icon: L.divIcon({ className: soloHorario(b) ? '' : 'mueve', iconSize: [tam, tam], html: nodo('div', soloHorario(b) ? 'caja solo-horario' : 'caja') }) });
@@ -171,7 +167,7 @@ function ponerBus(m) {
 }
 // Hojas bus-TIPO.png, de herramientas/modelos: 24 rumbos cada 15 grados (el primero al norte, en sentido horario) y dos filas; se usa la primera.
 const LARGO = { biarticulado: 19.6, dualArticulado: 14.3, dual: 9.4, alimentador: 8.8, urbano: 8.8, complementario: 7.8, especial: 7.2 }; // en unidades del modelo; el cuadro mide 26
-const TAMANO = { 15: 58, 16: 64, 17: 84, 18: 108 }; // lado del cuadro en pantalla según el acercamiento
+const TAMANO = { 11: 36, 12: 42, 13: 48, 14: 54, 15: 58, 16: 64, 17: 84, 18: 108 }; // lado del cuadro en pantalla según el acercamiento
 /** Modelo de una ruta. Los datos en vivo no dicen el tipo de bus: sale del servicio. En las troncales va el biarticulado, que es la mayoría de esa flota. */
 const modeloDe = r => r[3] === 6 ? r[6].some(l => /^[FZ]+63$/.test(l)) ? 'dualArticulado' : 'dual' : { 1: 'biarticulado', 2: 'alimentador', 3: 'urbano', 4: 'complementario', 5: 'especial' }[r[3]];
 /** Letrero de la ruta sobre el bus. El que no se está rastreando lo dice ahí mismo. */
@@ -182,7 +178,7 @@ function ponerLetrero(m, ru, color) {
 }
 /** De cerca, el modelo 3D girado según el recorrido; de lejos o si no se sabe hacia dónde va, el ícono simple. Solo toca la página si cambió algo. */
 function vestir(m, r) {
-  const b = m.bus, z = Math.min(18, Math.floor(mapa.getZoom())), lado = m.s == null || modo === 'mapa' && z < TODOS ? 0 : TAMANO[z], ru = porId[b.ruta], tipo = lado && modeloDe(ru), color = Colores.de(ru);
+  const b = m.bus, z = Math.min(18, Math.floor(mapa.getZoom())), lado = m.s == null || modo === 'mapa' && z < TODOS ? 0 : TAMANO[Math.max(11, z)], ru = porId[b.ruta], tipo = lado && modeloDe(ru), color = Colores.de(ru);
   if (!tipo) {
     if (m.vista !== 'icono') { m.vista = 'icono'; m.lado = 0; m.letrero = null; m.caja.replaceChildren(dibujoBus(color, m.tam)); if (soloHorario(b)) { m.caja.append(ponerLetrero(m, ru, color)); m.sube = m.tam / 2 + 3; m.letrero.style.transform = `translate(-50%, -100%) translateY(${-m.sube}px)`; } }
     return;
@@ -199,16 +195,26 @@ function vestir(m, r) {
   m.sube = Math.round((Math.abs(Math.cos(a)) * LARGO[tipo] / 2 + Math.abs(Math.sin(a)) * 1.7 + 2.9) * u - Math.sin(a) * carril + 2);
   m.letrero.style.transform = `translate(-50%, -100%) translateY(${-m.sube}px)`; m.vista = vista; m.giro = g;
 }
+/** Al ver una ruta de lejos, donde los modelos se montarían queda uno, y al acercarse salen los demás. El que ya se veía va primero, para que no salten. */
+function separarModelos() {
+  const lejos = modo !== 'mapa' && mapa.getZoom() < 15, puestos = []; if (!lejos && !hayTapados) return; hayTapados = lejos;
+  for (const m of [...marcas.values()].filter(m => m.lado).sort((a, b) => !!a.tapado - !!b.tapado || !!a.bus.viaje - !!b.bus.viaje)) {
+    const p = mapa.latLngToLayerPoint(m.getLatLng()), choca = lejos && puestos.some(q => Math.hypot(q.x - p.x, q.y - p.y) < m.lado * .95);
+    if (!choca) puestos.push(p); m.tapado = choca; m.getElement().classList.toggle('tapado', choca);
+  }
+}
+let hayTapados = false;
 /** Donde los letreros se montarían, queda uno. Los que ya se veían y los de buses en vivo van primero. */
 function separarLetreros() {
+  separarModelos();
   const puestos = [], turno = m => (m.letrero.hidden ? 2 : 0) + (m.bus.viaje ? 1 : 0);
-  for (const m of [...marcas.values()].filter(m => m.letrero).sort((a, b) => turno(a) - turno(b))) {
-    const p = mapa.latLngToLayerPoint(m.getLatLng()), y = p.y - m.sube, a = m.ancho / 2, choca = puestos.some(q => Math.abs(q.y - y) < 19 && Math.abs(q.x - p.x) < q.a + a);
+  for (const m of [...marcas.values()].filter(m => m.letrero && !(m.lado && m.tapado)).sort((a, b) => turno(a) - turno(b))) {
+    const p = mapa.latLngToLayerPoint(m.getLatLng()), y = p.y - m.sube, a = m.ancho / 2, choca = m.lado > 0 && mapa.getZoom() < 13 || puestos.some(q => Math.abs(q.y - y) < 19 && Math.abs(q.x - p.x) < q.a + a);
     if (m.letrero.hidden !== choca) m.letrero.hidden = choca; if (!choca) puestos.push({ x: p.x, y, a });
   }
 }
 function mover() { if (document.hidden || !marcas.size) return; for (const [id, m] of marcas) if (!ponerBus(m)) { capaBuses.removeLayer(m); marcas.delete(id); } separarLetreros(); revisarTitileo(); }
-const lejania = () => $('mapa').classList.toggle('lejos', mapa.getZoom() < 14); mapa.on('zoomend', lejania); lejania(); mapa.on('zoomend', () => { if (base && (modo === 'viaje' || modo === 'rutas')) pintar(); else mover(); });
+const lejania = () => $('mapa').classList.toggle('lejos', deLejos()); mapa.on('zoomend', lejania); lejania(); mapa.on('zoomend', () => { if (base && (modo === 'viaje' || modo === 'rutas')) pintar(); else mover(); });
 mapa.on('zoomstart', () => $('mapa').classList.add('acercando')); mapa.on('zoomend', () => setTimeout(() => $('mapa').classList.remove('acercando'), 50));
 
 /** Botón redondo que pasa de verde a rojo según la edad del dato, entre `bien` y `mal` segundos. Al tocarlo muestra la hora. */
@@ -227,7 +233,7 @@ function semaforo(b, clave, dato, bien, mal, texto = '') {
 function estado() {
   const rs = rutasVisibles(), n = alDia() ? [...rs].reduce((t, id) => t + deRuta(id).length, 0) : 0;
   $('estado').hidden = modo === 'mapa' && Mapa.sinBuses();
-  semaforo($('estado'), 'buses', feed || error ? posicionReal() : 0, 60, 480, modo === 'mapa' || !rs.size || !alDia() || sinTapar() ? '' : n ? `${n === 1 ? '1 bus' : `${n} buses`} en vivo` : 'Ningún bus en vivo');
+  semaforo($('estado'), 'buses', feed || error ? posicionReal() : 0, 60, 480, modo === 'mapa' || !rs.size || !alDia() ? '' : n ? `${n === 1 ? '1 bus' : `${n} buses`} en vivo` : 'Ningún bus en vivo');
   titilar($('estado').firstChild, hayTitilando && !$('estado').hidden);
   $('datos').hidden ? titilar($('muestraSimulado').firstChild, false) : detalle(); // fuera de la vista no gasta
 }

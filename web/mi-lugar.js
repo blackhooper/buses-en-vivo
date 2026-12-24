@@ -1,4 +1,4 @@
-// Dónde está la persona, en todos los mapas: el punto azul y el botón redondo para volver a él. La ubicación no sale del celular.
+// Dónde está la persona, en todos los mapas: el copetón, parado en el sitio exacto sobre un halo de luz, y el botón redondo para volver a él. La ubicación no sale del celular.
 const MiLugar = (() => {
   const el = id => document.getElementById(id), capa = L.layerGroup(), RECIENTE = 30000;
   let sigue = null, pos = null, punto = null, cerco = null, quita = 0;
@@ -6,8 +6,8 @@ const MiLugar = (() => {
   function pintar() {
     const sitio = [pos.lat, pos.lon];
     if (!punto) {
-      cerco = L.circle(sitio, { radius: pos.error, color: '#1a73e8', weight: 1, opacity: .5, fillOpacity: .12, interactive: false }).addTo(capa);
-      punto = L.marker(sitio, { icon: L.divIcon({ className: 'mi-punto', iconSize: [20, 20] }), interactive: false, keyboard: false, zIndexOffset: 2000 }).addTo(capa);
+      cerco = L.circle(sitio, { radius: pos.error, color: '#f5a300', weight: 1, opacity: .5, fillOpacity: .1, interactive: false }).addTo(capa);
+      punto = L.marker(sitio, { icon: L.divIcon({ className: 'mi-punto', iconSize: [20, 20], html: '<i></i><b></b>' }), interactive: false, keyboard: false, zIndexOffset: 2000 }).addTo(capa);
     } else { punto.setLatLng(sitio); cerco.setLatLng(sitio).setRadius(pos.error); }
   }
   function anotar(p) { if (!enBogota(p)) return; pos = { ...p, hora: Date.now() }; pintar(); }

@@ -5,7 +5,7 @@ public class Acompanar {
   static final double KX = Math.cos(Math.toRadians(4.65)) * 111320, KY = 110574;
   enum Gps { BUENO, MALO, TUNEL_MITAD, SIN_FINAL, NADA_A_BORDO, NUNCA }
   static double[] en(JSONArray p, double t) throws Exception { int i = 1; while (i < p.length() - 1 && p.getJSONArray(i).getDouble(2) < t) i++; JSONArray a = p.getJSONArray(i - 1), b = p.getJSONArray(i); double L = b.getDouble(2) - a.getDouble(2), f = L <= 0 ? 1 : Math.max(0, Math.min(1, (t - a.getDouble(2)) / L)); return new double[] { a.getDouble(0) + (b.getDouble(0) - a.getDouble(0)) * f, a.getDouble(1) + (b.getDouble(1) - a.getDouble(1)) * f }; }
-  static List<Double> alista, baja; static int pudo, faltan, sobran, sinFin, pasadas; static List<String> malos = new ArrayList<>();
+  static List<Double> alista, baja, cuenta, antigua; static int pudo, faltan, sobran, sinFin, pasadas; static List<String> malos = new ArrayList<>();
   /** vel: cuánto tarda de verdad frente al horario. sePasa: no se baja en la última. */
   static void viaje(JSONObject v, Gps gps, double vel, boolean sePasa, Random z, String nombre) throws Exception {
     JSONArray T = v.getJSONArray("tramos"); long t0 = (long) (T.getJSONObject(0).getLong("sale") - T.getJSONObject(0).getDouble("pie") * 1000 - 120000), ms = t0;
@@ -25,6 +25,7 @@ public class Acompanar {
         if (hay && ms >= pide) { double e = gps == Gps.MALO ? 45 : 12; pide = ms + s.cada(ms); r = s.ubicar(pos[0] + z.nextGaussian() * e / KY, pos[1] + z.nextGaussian() * e / KX, e * 1.5, ms); }
         else r = ms % 5000 < 1000 ? s.tic(ms) : Collections.<Seguidor.Aviso>emptyList();
         for (Seguidor.Aviso a : r) avisos.add(new Object[] { a, ms });
+        if (abordo && ms % 60000 < 1000 && s.espera() < 0 && !s.terminado() && ms - sale > 180000 && s.falta(ms) < 1e8 && s.titulo(ms).endsWith(" en " + o.getString("baja"))) { cuenta.add(s.resta(ms) - (fin - ms) / 1000.0); if (System.getProperty("raro") != null && s.resta(ms) - (fin - ms) / 1000.0 > 1500) System.out.println("     RARO " + nombre + " tramo " + k + " min " + (ms - sale) / 60000 + " de " + (fin - sale) / 60000 + " resta " + (int) s.resta(ms) + " falta " + (int) s.falta(ms) + " " + s.estado()); antigua.add(s.falta(ms) - (fin - ms) / 1000.0); }
         if (ms % 60000 < 1000) { if (VER != null && nombre.equals("viaje " + VER)) System.out.println("    " + (ms - t0) / 1000 + " " + gps + vel + " falta " + Math.round(s.falta(ms)) + " " + s.estado()); s.titulo(ms); s.texto(ms); if (z.nextInt(6) == 0) { Seguidor n = new Seguidor(v, ms); n.retomar(new JSONObject(s.estado().toString())); s = n; } }
       }
       if (!fuera) { fines.add(new long[] { sale, fin }); pos = en(p, dura); }
@@ -45,9 +46,10 @@ public class Acompanar {
   public static void main(String[] a) throws Exception {
     JSONArray V = new JSONArray(new String(Files.readAllBytes(Paths.get(a[0])), "UTF-8")); boolean mal = false;
     for (boolean sePasa : new boolean[] { false, true }) for (Gps g : sePasa ? new Gps[] { Gps.BUENO, Gps.MALO } : Gps.values()) for (double vel : new double[] { .8, 1, 1.5 }) {
-      alista = new ArrayList<>(); baja = new ArrayList<>(); pudo = faltan = sobran = sinFin = pasadas = 0; malos.clear(); Random z = new Random(a.length > 1 ? Long.parseLong(a[1]) : 5);
+      alista = new ArrayList<>(); baja = new ArrayList<>(); cuenta = new ArrayList<>(); antigua = new ArrayList<>(); pudo = faltan = sobran = sinFin = pasadas = 0; malos.clear(); Random z = new Random(a.length > 1 ? Long.parseLong(a[1]) : 5);
       for (int i = 0; i < V.length(); i++) viaje(V.getJSONObject(i), g, vel, sePasa, z, "viaje " + i);
       System.out.printf("%-13s bus x%.1f%s%n   alístate (s antes): %s%n   bájate   (s antes): %s%n   sin aviso %d, repetidos %d, sin terminar %d, 'te pasaste' %d de %d posibles, tarde %d%n", g, vel, sePasa ? " SE PASA" : "", q(alista), q(baja), faltan, sobran, sinFin, pasadas, pudo, malos.size());
+      System.out.printf("   minutos mostrados, error en s (menos: muestra de menos): %s%n   contando como los avisos:                               %s%n", q(cuenta), q(antigua));
       for (int i = 0; i < Math.min(4, malos.size()); i++) System.out.println("     " + malos.get(i));
     }
   }

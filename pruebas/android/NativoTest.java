@@ -272,4 +272,32 @@ public class NativoTest {
     // Sin nada guardado no hay tiquete
     n.cancelAll(); k = anda(conTiquete(System.currentTimeMillis(), ""), -1); k.destroy(); assertNull(Recorrido.leer(c)); assertNull(Shadows.shadowOf(n).getNotification(22));
   }
+  // La notificación fija: progreso, hora de llegada, el bus que viene y curiosidades
+  String dos(long sale) throws Exception { org.json.JSONObject v = new org.json.JSONObject(viajeFalso(sale)); org.json.JSONObject a = v.getJSONArray("tramos").getJSONObject(0), b = new org.json.JSONObject(a.toString()).put("bus", "B12").put("sube", "Calle 100").put("donde", "vagón 2").put("baja", "Portal Norte").put("sale", sale + 1000000);
+    org.json.JSONArray p = new org.json.JSONArray(); for (int i = 0; i <= 6; i++) p.put(new org.json.JSONArray().put(LAT + (6 + i) * .00904).put(LON).put(i * 150)); b.put("puntos", p);
+    org.json.JSONArray m = new org.json.JSONArray(); for (int i = 0; i <= 30; i++) m.put(new org.json.JSONArray().put(LAT + i * .2 * .00904).put(LON).put((30 - i) * 30)); b.put("vivo", new org.json.JSONObject().put("ids", new org.json.JSONArray().put("6")).put("v", m));
+    v.getJSONArray("tramos").put(b); return v.put("datos", new org.json.JSONArray().put("Dato uno.").put("Dato dos.")).toString(); }
+  String fijaTexto(String que) { CharSequence x = Shadows.shadowOf(n).getNotification(20).extras.getCharSequence(que); return x == null ? "" : x.toString(); }
+  int progreso() { return Shadows.shadowOf(n).getNotification(20).extras.getInt("android.progress"); }
+  @Test public void notificacionDelViaje() throws Exception {
+    long ya = System.currentTimeMillis(); Viajero.empezar(c, dos(ya)); org.robolectric.android.controller.ServiceController<Viajero> k = Robolectric.buildService(Viajero.class, Shadows.shadowOf((Application) c).getNextStartedService()).create().startCommand(0, 1); Viajero v = k.get(); n.cancel(21);
+    Set<String> datos = new HashSet<>(); int antes = 0; boolean conAviso = false;
+    for (double km = 0; km < 5.99; km += .0667) { v.llego(en(km, 0)); pasan(10000); if (Shadows.shadowOf(n).getNotification(20) == null) continue; int x = progreso(); assertTrue("no se devuelve: " + antes + " a " + x, x >= antes - 2); antes = Math.max(antes, x); String g = fijaTexto("android.bigText"); boolean dato = g.contains("¿Sabías que…? "); if (dato) datos.add(g.substring(g.indexOf("Dato")));
+      if (km > 1 && km < 5) assertTrue(g, g.contains("Luego toma B12 en Calle 100, vagón 2.")); if (Shadows.shadowOf(n).getNotification(21) != null) { conAviso = true; assertFalse("un dato no tapa el aviso: " + g, dato); } assertTrue(fijaTexto("android.subText").matches("Llegas hacia las? \\d+:\\d[05].*")); assertEquals("viaje", Shadows.shadowOf(n).getNotification(20).getChannelId()); assertTrue((Shadows.shadowOf(n).getNotification(20).flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0); }
+    assertEquals("cambian en el camino", 2, datos.size()); assertTrue(conAviso); assertTrue("va por la mitad: " + antes, antes >= 45 && antes <= 52);
+    // Ya bajó y espera el otro: si se sabe dónde viene, lo dice
+    v.llego(en(6, 0)); pasan(10000); assertTrue(fijaTexto("android.title"), fijaTexto("android.title").startsWith("Toma B12 en Calle 100")); assertFalse(fijaTexto("android.text").contains("en vivo"));
+    org.json.JSONObject o = new org.json.JSONObject(dos(ya)).getJSONArray("tramos").getJSONObject(1).getJSONObject("vivo"); long ahora = System.currentTimeMillis(), llega = Llegadas.enVivo(o, Llegadas.leer(feed(bus("6", LAT + 3 * .00904, ya()))), ahora, ahora); assertTrue("" + (llega - ahora), Math.abs(llega - ahora - 450000) < 40000);
+    for (Object[] x : new Object[][] { { "pasa", Long.valueOf(reloj() + 450000) }, { "bajando", Long.valueOf(reloj()) }, { "pasaDe", Integer.valueOf(1) } }) { java.lang.reflect.Field f = Viajero.class.getDeclaredField((String) x[0]); f.setAccessible(true); f.set(v, x[1]); }
+    pasan(5000); assertTrue(fijaTexto("android.text"), fijaTexto("android.text").matches("B12 llega en \\d+ a \\d+ min · en vivo")); assertEquals(50, progreso()); k.destroy();
+  }
+  long reloj() throws Exception { java.lang.reflect.Method m = Viajero.class.getDeclaredMethod("ahora"); m.setAccessible(true); return (Long) m.invoke(null); }
+  // Un bus más lento que el horario: los minutos se calculan por donde va, y sin señal son un rango. En el transbordo se dice que son hasta ahí.
+  @Test public void minutosSegunDondeVa() throws Exception {
+    long t = System.currentTimeMillis(); Seguidor g = new Seguidor(new org.json.JSONObject(dos(t)), t); double km = 0; // va a 4 m/s; el horario dice 6,7
+    for (; km < 3; km += .04) { t += 10000; g.ubicar(LAT + km * .00904, LON, 10, t); }
+    double real = (6 - km) * 1000 / 4; assertTrue(g.resta(t) + " de " + real, Math.abs(g.resta(t) - real) < real * .2); assertTrue("antes se quedaba corto", g.falta(t) < real * .75);
+    assertTrue(g.texto(t), g.texto(t).matches("Faltan \\d+ paradas para el transbordo, unos 1\\d min")); assertTrue(g.texto(t + 240000), g.texto(t + 240000).matches(".*, entre \\d+ y \\d+ min"));
+    Seguidor h = new Seguidor(new org.json.JSONObject(dos(t)), t); h.retomar(new org.json.JSONObject(g.estado().toString())); assertEquals(g.resta(t), h.resta(t), 1); org.json.JSONObject viejo = g.estado(); viejo.remove("marcha"); h.retomar(viejo);
+  }
 }
