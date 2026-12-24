@@ -3,7 +3,7 @@
 name: Medir cierres
 on:
   schedule:
-    - cron: '13 9-23,0-2 * * *' # GitHub se salta muchas de estas horas: por eso cada vez que arranca mide durante casi 3 horas, hasta las 10 p. m. en Bogotá
+    - cron: '7,27,47 9-23,0-2 * * *' # GitHub se salta muchas de estas horas: por eso cada vez que arranca mide durante casi 3 horas, hasta las 10 p. m. en Bogotá, y la que llegue mientras tanto espera y sigue
   workflow_dispatch:
 permissions:
   contents: write
