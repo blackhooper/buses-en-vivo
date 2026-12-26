@@ -26,11 +26,11 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // 1. Las opciones dicen de una vez en cuánto llega el primer bus
   await p.evaluate(({ a, z }) => { cambiarModo('viaje'); Viaje.poner('desde', a); Viaje.poner('hasta', z); }, caso); await p.waitForSelector('.opcion'); await w(700);
-  for (const t of await p.$$eval('.opcion', l => l.map(e => e.children[1].className + ' ' + e.children[1].textContent))) assert.match(t, /^llega-bus vivo \S+ (llega en \d+ a \d+ min|está llegando) · en vivo$|^llega-bus \S+ (en \d+ min|pasa a las .*) · programado$/);
+  for (const t of await p.$$eval('.opcion', l => l.map(e => e.children[1].className + ' ' + e.children[1].textContent))) assert.match(t, /^llega-bus vivo \S+?(llega en \d+ a \d+ min|está llegando) · en vivo$|^llega-bus \S+?(en \d+ min|pasa a las .*) · programado$/);
   for (const t of await p.$$eval('.opcion', l => l.map(e => e.getAttribute('aria-label')))) assert.match(t, /en vivo|programado/);
   await p.screenshot({ path: `${fotos}/transbordo-1.png` });
   // 2. El tiquete es un botón pequeño al lado del aviso, y Viaje por voz no aparece
-  await p.click('.ver-pasos'); await w(600); assert(!/Viaje por voz/.test(await texto('#viaje'))); const caja = await (await p.$('.pastilla span')).boundingBox(); assert(caja.width < 130 && caja.height < 40, JSON.stringify(caja)); await p.screenshot({ path: `${fotos}/transbordo-2.png` });
+  await p.click('.opcion[aria-expanded=false]'); await w(600); assert(!/Viaje por voz/.test(await texto('#viaje'))); const caja = await (await p.$('.pastilla span')).boundingBox(); assert(caja.width < 130 && caja.height < 40, JSON.stringify(caja)); await p.screenshot({ path: `${fotos}/transbordo-2.png` });
   assert(await p.$eval('#viaje', e => !e.querySelector('.llega-bus') || !!e.querySelector('.llega-bus.vivo')));
   await p.evaluate(() => { Viaje.lectura(); }); await w(100);
   // 3. Prendido el lector de pantalla, aparece solo; apagado, se va. También con el ajuste
@@ -52,7 +52,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   await p.focus('#viaje .otro-bus button'); const id = await p.evaluate(() => { document.activeElement.id = 'elmismo'; return document.activeElement.getAttribute('aria-label'); }); await w(9000); assert.equal(await p.evaluate(() => document.activeElement.getAttribute('aria-label')), id);
   // 5. Tomar el otro: el celular recibe solo lo que falta, con la misma clave, y el tiquete conserva lo ya medido
   const nuevo = id.replace('Tomar el ', ''); await p.click('#viaje .otro-bus button'); await w(900); assert.equal(N.seguir.clave, 'x|' + caso.z.nombre.split(' - ')[0]); assert.equal(N.seguir.tramos[0].bus, nuevo); assert(N.seguir.medir && N.seguir.medir.sigue); assert.equal(N.seguir.antes, undefined);
-  const T = await p.evaluate(() => JSON.parse(localStorage.tiquete)); assert.equal(T.tramos.length, 1 + N.seguir.tramos.length); assert.equal(T.tramos[1].bus, nuevo); const P = await p.$$eval('.linea-viaje .placa', l => l.map(e => e.textContent)); assert(P[1].endsWith(nuevo), P[1]); assert.match(await texto('#viaje .acompanar'), new RegExp(`Toma ${nuevo} `)); await p.screenshot({ path: `${fotos}/transbordo-6.png` });
+  const T = await p.evaluate(() => JSON.parse(localStorage.tiquete)); assert.equal(T.tramos.length, 1 + N.seguir.tramos.length); assert.equal(T.tramos[1].bus, nuevo); const P = await p.$$eval('.linea-viaje .placa', l => l.map(e => e.textContent)); assert(P[1].endsWith(nuevo), P[1]); assert.match(await texto('#viaje .acompanar'), new RegExp(`Toma (\\S+ ?)?${nuevo} `)); await p.screenshot({ path: `${fotos}/transbordo-6.png` });
   await p.evaluate(() => cambiarModo('inicio')); await w(500); assert.match(await texto('#viajeEnMarcha'), new RegExp(`${nuevo} (llega en|está llegando)`)); await p.click('#viajeEnMarcha .abre'); await w(900); assert((await p.$$eval('.linea-viaje .placa', l => l.map(e => e.textContent)))[1].endsWith(nuevo));
   // 6. A bordo no se dice nada de esto
   N.viaje = { ...N.viaje, titulo: `Te bajas en ${N.seguir.tramos[0].baja}` }; await w(5000); assert.equal(await p.$('#viaje .espera'), null);

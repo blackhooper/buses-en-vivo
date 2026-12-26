@@ -34,6 +34,19 @@ const Colores = (() => {
     b.style.background = cs.length > 1 ? `linear-gradient(90deg, ${cs[0]} 50%, ${cs[1]} 50%)` : cs[0]; b.style.color = tinta(...cs);
     el.classList.remove('tm', 'calle'); el.classList.add(forma); el.style.setProperty('--c', cs[0]); el.replaceChildren(a, b); return el;
   }
+  /** Pone la insignia donde un texto nombra una ruta: "Último 139", "transbordo al B12". rutas: [[código, ruta]]. Pide una palabra antes, para no tomar por ruta un número de calle o unos minutos. */
+  function enTexto(e, rutas) {
+    const de_ = new Map(rutas); if (!de_.size) return e;
+    const busca = new RegExp(`((?:^|\\s)(?:al|el|la|los|toma|último|bus|en) )?(?<![\\wÀ-ÿ])(${[...de_.keys()].sort((a, b) => b.length - a.length).map(c => c.replace(/[^\w]/g, '\\$&')).join('|')})(?![\\w-]|[:.]\\d| (?:min|h|paradas?|m)\\b)`, 'gi'), hojas = [], w = document.createTreeWalker(e, 4); while (w.nextNode()) if (!w.currentNode.parentElement || !w.currentNode.parentElement.closest('.placa')) hojas.push(w.currentNode);
+    for (const h of hojas) {
+      const t = h.data, n = []; let i = 0;
+      for (const m of t.matchAll(busca)) { const c = m[2].toUpperCase(), r = de_.get(c); if (!r || !m[1] && !/^[A-Z]/i.test(c)) continue; const a = m.index + m[0].length - c.length; n.push(t.slice(i, a), insignia(r, c)); i = a + c.length; }
+      if (n.length) h.replaceWith(...n, t.slice(i));
+    }
+    return e;
+  }
+  /** La insignia dentro de una frase: el lector de pantalla dice solo el código. */
+  function insignia(r, letra) { const p = pintar(document.createElement('span'), r, letra); p.classList.add('placa', 'en-texto'); p.setAttribute('role', 'img'); p.setAttribute('aria-label', letra || r[6].join('/')); return p; }
   // Qué servicios pasan por cada paradero de la calle.
   let porParada = null;
   function deParada(i) {
@@ -50,5 +63,5 @@ const Colores = (() => {
     if (z) { const b = document.createElement('b'); b.textContent = z; b.title = NOMBRE[z] || ''; b.style.background = c; b.style.color = tinta(c); p.append(b); } else if (forma === 'calle') { a.style.background = c; a.style.color = tinta(c); }
     el.append(p); return el;
   }
-  return { lugar, de, deZona, zona, zonaRuta, tinta, pintar, servicio, nombre: z => NOMBRE[z], orden: 'ABCDEFGHJKLMPSZ' };
+  return { lugar, de, deZona, zona, zonaRuta, tinta, pintar, insignia, enTexto, servicio, nombre: z => NOMBRE[z], orden: 'ABCDEFGHJKLMPSZ' };
 })();

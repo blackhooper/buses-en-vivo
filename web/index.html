@@ -61,11 +61,12 @@
   <div id="contenidoTarjeta"></div>
 </section>
 <section id="punto" class="panel" hidden>
-  <div class="cab"><input id="buscarPunto" type="search" autocomplete="off" aria-label="Buscar estación o parada"><button id="cerrarPunto">Cerrar</button></div>
+  <div class="cab"><h2 id="tituloPunto"></h2><button id="cerrarPunto">Cerrar</button></div>
+  <input id="buscarPunto" type="search" autocomplete="off" aria-label="Dirección, lugar, estación o paradero">
   <p id="avisoPunto" class="aviso ojo" hidden></p>
   <button id="dictar" class="fila" hidden>Dictar</button>
-  <button id="miUbicacion" class="fila">Mi ubicación actual<small></small></button>
-  <button id="enMapa" class="fila">Elegir un punto en el mapa</button>
+  <button id="miUbicacion" class="fila con-icono"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>Mi ubicación<small></small></span></button>
+  <button id="enMapa" class="fila con-icono"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span>Seleccionar en el mapa</span></button>
   <ul id="lugares"></ul>
 </section>
 <section id="avisos" class="panel" hidden>

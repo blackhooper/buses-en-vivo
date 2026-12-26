@@ -34,10 +34,10 @@ async function correr(dir){
     await toca(p,'#miTarjeta button','Recargar');await mira(p,'Recargar',/^Recargar$/);await toca(p,'#contenidoTarjeta button','Cambiar el número');await toca(p,'#contenidoTarjeta button','Guardar número');await mira(p,'Número incompleto',/^Guardar número/,/16 cifras/);
     await p.locator('#contenidoTarjeta input').fill('1010000012345678');await toca(p,'#contenidoTarjeta button','Guardar número');await mira(p,'Número guardado',/./);if(!/1010 0000 1234 5678/.test(await p.locator('#contenidoTarjeta').innerText()))fallas.push('no guardó el número escrito')};
   const viaje=async()=>{const p=await pagina();
-    await toca(p,'#aDonde');await mira(p,'¿A dónde vas?',/^Buscar un lugar$/);
-    await p.locator('#buscarPunto').focus();await p.fill('#buscarPunto','portal norte');await w(p,900);await toca(p,'#lugares .ir',null,2600);await mira(p,'Elegir Portal Norte',/^Opción 1 de/);
-    await p.evaluate(()=>{const o=document.querySelectorAll('#viaje .opcion')[1];o.focus();o.click()});await w(p,600);await mira(p,'Escoger la opción 2',/^Opción 2 de/);await toca(p,'#viaje .ver-pasos',null,600);await mira(p,'Ver sus pasos',/./);const tit=await donde(p);if(/Opción|perdido/.test(tit))fallas.push('los pasos no empiezan por su título');
-    await toca(p,'#planear .volver',null,600);await mira(p,'Volver a las opciones',/^Opción 2 de/);
+    await toca(p,'#aDonde');await mira(p,'¿A dónde vas?',/^¿A dónde vas\?$/);
+    await p.locator('#buscarPunto').focus();await p.fill('#buscarPunto','portal norte');await w(p,900);await toca(p,'#lugares .ir');await mira(p,'¿Desde dónde sales?',/^¿Desde dónde sales\?$/);await toca(p,'#miUbicacion',null,2600);await mira(p,'Elegir Portal Norte',/^Opción 1 de/);
+    await p.evaluate(()=>{const o=document.querySelectorAll('#viaje .opcion')[1];o.focus();o.click()});await w(p,600);await mira(p,'Escoger la opción 2',/^Opción 2 de/);if(!await p.$('.desplegada'))fallas.push('la opción no se abrió');
+    await p.evaluate(()=>atras());await w(p,500);await mira(p,'Cerrarla con Atrás',/^Opción 2 de/);
     await toca(p,'#viaje .escogido',null,500);await mira(p,'Abrir los dibujos',/^Combinado/);await toca(p,'#viaje .partes button','SITP',2600);await mira(p,'Filtrar por SITP',/^Opción 1 de|^SITP|Buscar con todos/);
     await toca(p,'#planear .volver',null,600);await mira(p,'Volver al inicio',/^¿A dónde vas\?/)};
   const mapa=async()=>{const p=await pagina();

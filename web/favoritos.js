@@ -66,7 +66,7 @@ const Favoritos = (() => {
   let borrado = null, editando = false;
   function pintar() {
     const n = [], y = el('organizar').scrollTop; let hay = 0;
-    if (borrado) { const d = nodo('div', 'orden'), b = nodo('button', 'enlace', 'Deshacer'), t = nodo('span', 'fila', `Borraste ${borrado.nombre}`); b.onclick = () => { borrado.vuelve(); borrado = null; pintar(); }; d.append(t, b); n.push(d); }
+    if (borrado) { const d = nodo('div', 'orden'), b = nodo('button', 'enlace', 'Deshacer'), t = nodo('span', 'fila', `Borraste ${borrado.nombre}`); if (borrado.ruta) Colores.enTexto(t, [[letrero(borrado.ruta), borrado.ruta]]); b.onclick = () => { borrado.vuelve(); borrado = null; pintar(); }; d.append(t, b); n.push(d); }
     for (const { t, titulo, sub, mas } of PARTES) {
       const bus = t === 'bus', v = !t ? [] : bus ? deBus.lista() : lista(t), pon = x => bus ? deBus.escribir(x) : escribir(t, x); hay += v.length;
       if (titulo && (v.length || mas)) n.push(nodo('p', 'grupo', titulo));
@@ -77,7 +77,7 @@ const Favoritos = (() => {
         if (bus) b.disabled = true; else { b.setAttribute('aria-label', `Cambiar el nombre de ${nom}`); b.onclick = () => pedirNombre('Cambiar nombre', t, x.nombre, s => { pon(v.map((z, k) => k === i ? { ...z, nombre: s } : z)); pintar(); }); boton('✎', 'Cambiar el nombre de', b.onclick); }
         const mueve = a => () => { const w = [...v]; [w[i], w[i + a]] = [w[i + a], w[i]]; pon(w); borrado = null; pintar(); Lector.decir(`${nom}, ${i + a + 1} de ${v.length}`); };
         boton('↑', 'Subir', mueve(-1)).disabled = !i; boton('↓', 'Bajar', mueve(1)).disabled = i === v.length - 1;
-        boton('✕', 'Borrar', () => { borrado = { nombre: nom, vuelve: () => pon(v) }; pon(v.filter((_, k) => k !== i)); pintar(); Lector.ir(el('listaOrganizar').querySelector('.enlace')); Lector.decir(`Borraste ${nom}`); }, 'quita');
+        boton('✕', 'Borrar', () => { borrado = { nombre: nom, ruta: bus && x, vuelve: () => pon(v) }; pon(v.filter((_, k) => k !== i)); pintar(); Lector.ir(el('listaOrganizar').querySelector('.enlace')); Lector.decir(`Borraste ${nom}`); }, 'quita');
       });
       if (mas && !editando) { const b = nodo('button', 'fila agrega', mas[0]); b.onclick = () => { cerrarOrganizar(); mas[1](); }; n.push(b); }
     }

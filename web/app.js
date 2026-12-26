@@ -130,10 +130,10 @@ function simulados() {
   return deHorario.filter(v => v.momento === 'cierre' || v.momento === 'normal' && !hay);
 }
 function globoBus(x) {
-  const d = nodo('div'), r = porId[x.ruta];
-  if (soloHorario(x)) d.append(nodo('b', '', `${letrero(r)} · solo horario`), nodo('div', '', 'No se está rastreando ningún bus de esta ruta.'));
-  else if (x.viaje) d.append(nodo('b', '', `${letrero(r)} · simulado`), nodo('div', '', 'Va según el horario.'));
-  else { d.append(nodo('b', '', `${letrero(r)} · bus ${x.etiqueta || x.placa || x.id}`)); if (x.placa && x.placa !== x.etiqueta) d.append(nodo('div', '', `Placa ${x.placa}`)); d.append(nodo('div', '', `En vivo. Último reporte: ${hora(x.hora)} (${hace(ahora() - x.hora)}).`)); }
+  const d = nodo('div'), r = porId[x.ruta], titulo = t => { const b = nodo('b'); b.append(Colores.insignia(r), ` ${t}`); return b; };
+  if (soloHorario(x)) d.append(titulo('solo horario'), nodo('div', '', 'No se está rastreando ningún bus de esta ruta.'));
+  else if (x.viaje) d.append(titulo('simulado'), nodo('div', '', 'Va según el horario.'));
+  else { d.append(titulo(`bus ${x.etiqueta || x.placa || x.id}`)); if (x.placa && x.placa !== x.etiqueta) d.append(nodo('div', '', `Placa ${x.placa}`)); d.append(nodo('div', '', `En vivo. Último reporte: ${hora(x.hora)} (${hace(ahora() - x.hora)}).`)); }
   return d;
 }
 const deLejos = () => mapa.getZoom() < 14;
@@ -330,7 +330,10 @@ async function consultar() {
 function dondeEstoy(bien, mal) {
   const gps = navigator.geolocation, texto = e => e.code === 1 ? 'No diste permiso de ubicación. Puedes activarlo en los ajustes de la app.' : 'No pude ubicarte. Revisa que la ubicación del celular esté encendida.';
   const listo = g => { const { latitude: lat, longitude: lon, accuracy } = g.coords; lat < 4 || lat > 5.2 || lon < -74.6 || lon > -73.7 ? mal('Parece que no estás en Bogotá. Elige una parada o un punto en el mapa.') : (guardar('ubicado', true), bien({ lat, lon, error: Math.round(accuracy) })); };
-  gps.getCurrentPosition(listo, e => e.code === 1 ? mal(texto(e)) : gps.getCurrentPosition(listo, e => mal(texto(e)), { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }), { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+  let hecho = false, aprox = 0, precisa = true; const una = f => x => { if (!hecho) { hecho = true; f(x); } }, si = una(listo), no = una(e => mal(texto(e)));
+  // La aproximada entra si la precisa falla o si pasan 4 segundos; vale la primera que llegue
+  const aproximada = () => { if (hecho || aprox) return; aprox = 1; gps.getCurrentPosition(si, e => { aprox = 2; if (!precisa) no(e); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }); };
+  gps.getCurrentPosition(si, e => { precisa = false; if (e.code === 1 || aprox === 2) return no(e); aproximada(); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }); setTimeout(aproximada, 4000);
 }
 
 function abrirLista() { $('buscar').value = ''; listar(); }

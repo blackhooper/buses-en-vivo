@@ -15,7 +15,7 @@ const en = (p, t) => { let i = 1; while (i < p.length - 1 && p[i][2] < t) i++; c
       if (q === 'lista') return si({ nativo: N.viejo ? 7 : 8 }); return si({ bien: true }); });
     await p.goto(url); await p.waitForFunction(() => document.querySelector('.version')?.textContent); await w(1200); return { p, N };
   }
-  const ir = async (p, a, z) => { await p.evaluate(([a, z]) => { cambiarModo('viaje'); const l = n => { const i = base.estaciones.findIndex(e => e[0].includes(n)); return n.lat ? n : { nombre: base.estaciones[i][0], lat: base.estaciones[i][1], lon: base.estaciones[i][2], estacion: i }; }; Viaje.poner('desde', l(a)); Viaje.poner('hasta', l(z)); }, [a, z]); await p.waitForSelector('.opcion'); await p.click('.ver-pasos'); await w(400); };
+  const ir = async (p, a, z) => { await p.evaluate(([a, z]) => { cambiarModo('viaje'); const l = n => { const i = base.estaciones.findIndex(e => e[0].includes(n)); return n.lat ? n : { nombre: base.estaciones[i][0], lat: base.estaciones[i][1], lon: base.estaciones[i][2], estacion: i }; }; Viaje.poner('desde', l(a)); Viaje.poner('hasta', l(z)); }, [a, z]); await p.waitForSelector('.opcion'); await p.click('.opcion[aria-expanded=false]'); await w(400); };
   const boton = (p, t) => p.click(`#tiquete button:has-text("${t}")`), texto = (p, s) => p.$eval(s, e => e.innerText);
   /** Lo que habría guardado el celular: 6 min a pie, 9 de espera en el primer bus, 5 en los demás, y el bus 4 min más lento. */
   function recorrido(d, t0) {

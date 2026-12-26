@@ -19,7 +19,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   let p = await abrir();
   await p.evaluate(() => { cambiarModo('viaje'); const l = n => { const i = base.estaciones.findIndex(e => e[0].includes(n)); return { nombre: n, lat: base.estaciones[i][1], lon: base.estaciones[i][2], estacion: i }; }; Viaje.poner('desde', l('Terreros')); Viaje.poner('hasta', l('Portal Norte')); });
-  await p.waitForSelector('.opcion'); await w(400); await p.click('.ver-pasos'); await w(500); const antes = await pasos(p);
+  await p.waitForSelector('.opcion'); await w(400); await p.click('.opcion[aria-expanded=false]'); await w(500); const antes = await pasos(p);
   await p.click('#viaje .pastilla'); await w(200); await p.click('#tiquete button:has-text("Medir este viaje")'); await w(900); assert(N.viaje && N.viaje.midiendo);
   // Lo que muestra la notificación: curiosidades sin repetir y por dónde viene cada bus
   { const d = N.ultimo; assert(d.datos.length === 14 && new Set(d.datos).size === 14 && d.datos.every(t => /\.$/.test(t)), JSON.stringify(d.datos)); for (const t of d.tramos) { assert(t.vivo.ids.length && t.vivo.ids.every(i => typeof i === 'string'), JSON.stringify(t.vivo.ids)); assert(t.vivo.v.length > 3 && t.vivo.v.every(m => m.length >= 3 && m.every(Number.isFinite)), JSON.stringify(t.vivo.v[0])); } console.log('mide', N.largo, 'letras;', d.tramos.map(t => `${t.bus}: ${t.vivo.ids} · ${t.vivo.v.length} puntos · ${JSON.stringify(t.vivo.v[0])}`).join(' | ')); }

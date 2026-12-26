@@ -71,7 +71,7 @@ const Lector = (() => {
   new MutationObserver(() => {
     nombrar(); paneles(); const e = { inicio: deInicio(), mapa: mapa_, rutas: document.getElementById('elegir') }[document.body.dataset.modo]; if (!seVe(elFoco())) enfocar(e);
   }).observe(document.body, { attributes: true, attributeFilter: ['data-modo'] });
-  const NOMBRES = { punto: 'Buscar un lugar', lista: 'Rutas y paradas' }; // los que no tienen título a la vista
+  const NOMBRES = { lista: 'Rutas y paradas' }; // los que no tienen título a la vista
   for (const p of document.querySelectorAll('.panel')) { p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); const h = p.querySelector('h2'); if (h) { h.id = h.id || p.id + 'Titulo'; p.setAttribute('aria-labelledby', h.id); } else if (NOMBRES[p.id]) p.setAttribute('aria-label', NOMBRES[p.id]); new MutationObserver(paneles).observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
   return { cambiar, refrescar, decir, ir, seguir, frase, largo };
 })();

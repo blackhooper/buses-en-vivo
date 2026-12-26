@@ -179,12 +179,9 @@ function crearViajeVoz({ base, plan, guia, sitio, hablado, rango, esquina = () =
     };
   }
 
-  // Más fácil
   /** Qué tan enredado es un cambio: 1 quedarse ahí, 5 salir de la estación. */
   const peso = c => ({ ahi: 1, vagon: 1, otro: 1 + (c.pasos || 1), largo: 3, sale: 5 })[c.tipo];
-  /** Para ordenar por "Más fácil": pesan los cambios de vagón, salir de la estación y cada 5 minutos a pie al comienzo y al final. */
-  const dificultad = o => o.buses.slice(1).reduce((t, b, k) => t + peso(cambio(o.buses[k], b, o.aPie[k + 1])), 0) + Math.floor((o.aPie[0] + o.aPie[o.buses.length]) / 30);
 
-  return { pasos, llega, voy, yaVa, enLaCalle, ahiMismo, equivocado, pasado, seguir, tomar, dice, dificultad, buscar, cambio, salida, repetidas, tocayos, hora, minutos };
+  return { pasos, llega, voy, yaVa, enLaCalle, ahiMismo, equivocado, pasado, seguir, tomar, dice, buscar, cambio, salida, repetidas, tocayos, hora, minutos };
 }
 if (typeof module === 'object') module.exports = crearViajeVoz;

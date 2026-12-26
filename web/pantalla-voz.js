@@ -167,7 +167,7 @@ const PorVoz = (() => {
     atras() { if (!el('hojaVoz').hidden) { quitarHoja(); return true; } if (!abierta()) return false; cerrar(); return true; },
     lectura: mirarBuses,
     iniciar(p, a) {
-      plan = p; accesos = a; plan.enredo = o => { preparar(); return voz.dificultad(o); };
+      plan = p; accesos = a;
       el('pasoVoz').onclick = () => { v.responde = ''; pintar(); contar(); }; el('dondeVoz').onclick = donde; el('vieneVoz').onclick = viene; el('ayudaVoz').onclick = ayuda; el('sigueVoz').onclick = siguiente; el('antesVoz').onclick = anterior; el('salirVoz').onclick = cerrar;
       Nativo.al('aviso', aviso); Nativo.al('voz', o => { if (o.estado === 'no' && abierta()) { v.responde = 'Este celular no tiene una voz en español. Se instala en los ajustes del celular, en Salida de texto a voz.'; pintar(); } });
       setInterval(mirarBuses, 10000); document.addEventListener('visibilitychange', () => { prender(); vigilar(); if (document.hidden) return; const antes = Nativo.estado && Nativo.estado.lector; if (abierta()) Nativo.revisar().then(volvio); else if (Nativo.estado) Nativo.revisar().then(() => { if (!Nativo.estado || Nativo.estado.lector === antes) return; Inicio.pintar(); Viaje.repintar(); }); });

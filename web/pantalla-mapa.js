@@ -271,7 +271,7 @@ const Mapa = (() => {
   }
   function fichaRuta() {
     cerrar(); abierta = { ruta: true }; el('ficha').scrollTop = 0;
-    const r = ruta, h = plan.horario(base.rutas.indexOf(r)), tb = nodo('table', 'horario'), fin = corteRuta(r[0]), n = [cabecera(recorrido(r)), ...(fin ? [Viaje.alerta(fin)] : []), ...Avisos.nodosDeRuta(r[0])];
+    const r = ruta, h = plan.horario(base.rutas.indexOf(r)), tb = nodo('table', 'horario'), fin = corteRuta(r[0]), n = [cabecera(recorrido(r)), ...(fin ? [Colores.enTexto(Viaje.alerta(fin), [[letrero(r), r]])] : []), ...Avisos.nodosDeRuta(r[0])];
     ['Lunes a viernes', 'Sábado', 'Domingo y festivo'].forEach((d, i) => {
       (h[i] ? h[i].franjas : [null]).forEach((f, k, v) => { const tr = nodo('tr', k < v.length - 1 ? 'sigue' : ''); tr.append(nodo('th', '', k ? '' : d), nodo('td', '', f ? Viaje.entre(f.primero, f.ultimo) : 'No opera'), nodo('td', '', f && f.cada ? `cada ${f.cada} min` : '')); tb.append(tr); });
     });
