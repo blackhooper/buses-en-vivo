@@ -1,0 +1,40 @@
+# Medición temporal: cuánto tarda en publicarse un cierre. No cambia la app ni avisa a nadie.
+# Resultados en la rama "mediciones". Se apaga sola después del 20 de enero de 2027; antes, en Actions, "Medir cierres", Disable workflow.
+name: Medir cierres
+on:
+  schedule:
+    - cron: '7,27,47 9-23,0-2 * * *' # GitHub se salta muchas de estas horas: por eso cada vez que arranca mide durante casi 3 horas, hasta las 10 p. m. en Bogotá, y la que llegue mientras tanto espera y sigue
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency: cierres
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 185
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Apagar al terminar las cuatro semanas
+        id: fin
+        run: |
+          if [ "$(TZ=America/Bogota date +%F)" \> 2027-01-20 ]; then gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/cierres.yml/disable"; echo "ya=si" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.fin.outputs.ya != 'si'
+      - name: Medir y guardar
+        if: steps.fin.outputs.ya != 'si'
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch -q --depth 1 origin mediciones; then git worktree add -q -B mediciones ../m FETCH_HEAD; else git worktree add -q --orphan -b mediciones ../m; fi
+          fin=$(( $(date +%s) + 10200 ))
+          while :; do
+            node herramientas/medir_cierres.js ../m
+            ( cd ../m; git add -A
+              if git rev-parse -q --verify HEAD > /dev/null; then git commit -q --amend -m 'Medición de cierres'; else git commit -q -m 'Medición de cierres'; fi
+              git push -q --force origin mediciones ) || echo "No se pudo guardar; queda para la próxima"
+            hora=$(TZ=America/Bogota date +%-H)
+            if [ "$(date +%s)" -ge $fin ] || [ "$hora" -ge 22 ] || [ "$hora" -lt 4 ]; then break; fi
+            sleep 600
+          done
