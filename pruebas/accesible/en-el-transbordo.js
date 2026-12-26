@@ -30,7 +30,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   for (const t of await p.$$eval('.opcion', l => l.map(e => e.getAttribute('aria-label')))) assert.match(t, /en vivo|programado/);
   await p.screenshot({ path: `${fotos}/transbordo-1.png` });
   // 2. El tiquete es un botón pequeño al lado del aviso, y Viaje por voz no aparece
-  await p.click('.opcion'); await w(600); assert(!/Viaje por voz/.test(await texto('#viaje'))); const caja = await (await p.$('.pastilla span')).boundingBox(); assert(caja.width < 130 && caja.height < 40, JSON.stringify(caja)); await p.screenshot({ path: `${fotos}/transbordo-2.png` });
+  await p.click('.ver-pasos'); await w(600); assert(!/Viaje por voz/.test(await texto('#viaje'))); const caja = await (await p.$('.pastilla span')).boundingBox(); assert(caja.width < 130 && caja.height < 40, JSON.stringify(caja)); await p.screenshot({ path: `${fotos}/transbordo-2.png` });
   assert(await p.$eval('#viaje', e => !e.querySelector('.llega-bus') || !!e.querySelector('.llega-bus.vivo')));
   await p.evaluate(() => { Viaje.lectura(); }); await w(100);
   // 3. Prendido el lector de pantalla, aparece solo; apagado, se va. También con el ajuste

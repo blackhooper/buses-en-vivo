@@ -48,3 +48,4 @@
 [data-grande] .letra-vagon{width:auto!important;height:auto!important;min-width:34px;min-height:34px;padding:0 6px}
 [data-grande] #mira{max-height:60vh;overflow:auto}
 [data-grande] body:has(:is(#viaje,#ficha):not([hidden])) :is(#miLugar,#avisoLugar){display:none}
+[data-grande] .gustos .escogido{flex-wrap:wrap;gap:6px 14px}[data-grande] .escogido>span:not(.flecha){max-width:100%}

@@ -36,9 +36,9 @@ async function correr(dir){
   const viaje=async()=>{const p=await pagina();
     await toca(p,'#aDonde');await mira(p,'¿A dónde vas?',/^Buscar un lugar$/);
     await p.locator('#buscarPunto').focus();await p.fill('#buscarPunto','portal norte');await w(p,900);await toca(p,'#lugares .ir',null,2600);await mira(p,'Elegir Portal Norte',/^Opción 1 de/);
-    await p.evaluate(()=>{const o=document.querySelectorAll('#viaje .opcion')[1];o.focus();o.click()});await w(p,600);await mira(p,'Abrir la opción 2',/./);const tit=await donde(p);if(/Opción|perdido/.test(tit))fallas.push('los pasos no empiezan por su título');
+    await p.evaluate(()=>{const o=document.querySelectorAll('#viaje .opcion')[1];o.focus();o.click()});await w(p,600);await mira(p,'Escoger la opción 2',/^Opción 2 de/);await toca(p,'#viaje .ver-pasos',null,600);await mira(p,'Ver sus pasos',/./);const tit=await donde(p);if(/Opción|perdido/.test(tit))fallas.push('los pasos no empiezan por su título');
     await toca(p,'#planear .volver',null,600);await mira(p,'Volver a las opciones',/^Opción 2 de/);
-    await toca(p,'#viaje .partes button','SITP',2600);await mira(p,'Filtrar por SITP',/^Opción 1 de|^SITP|Buscar con todos/);
+    await toca(p,'#viaje .escogido',null,500);await mira(p,'Abrir los dibujos',/^Combinado/);await toca(p,'#viaje .partes button','SITP',2600);await mira(p,'Filtrar por SITP',/^Opción 1 de|^SITP|Buscar con todos/);
     await toca(p,'#planear .volver',null,600);await mira(p,'Volver al inicio',/^¿A dónde vas\?/)};
   const mapa=async()=>{const p=await pagina();
     await toca(p,'#irMapa',null,900);await mira(p,'Abrir el mapa',/^Mapa\. Con Cerca de mí/);await toca(p,'#sobreMapa .volver',null,500);await mira(p,'Volver del mapa',/^Mapa/);

@@ -14,6 +14,7 @@ const PRUEBAS = [
   ['El lugar no se pierde cuando la app se actualiza', 'foco.js', web],
   ['Viaje por voz, de principio a fin', 'por-voz.js', web],
   ['Pasos del viaje: nada repetido y ruta sin tapar', 'detalle.js', web, fotos + '/detalle'],
+  ['Comparar viajes sin salir de la lista, con dibujos', 'comparar.js', web, fotos + '/comparar'],
   ['Mi ubicación en los mapas y aviso del transbordo', 'mi-lugar.js', web, fotos + '/lugar'],
   ['Volver al viaje en curso, aunque la app se haya cerrado', 'viaje-en-curso.js', web, fotos + '/curso'],
   ['Esperando el bus: minutos, otro que llega antes y cambiar a ese', 'en-el-transbordo.js', web, fotos + '/transbordo'],

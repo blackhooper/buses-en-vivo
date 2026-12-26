@@ -17,7 +17,7 @@ const w = ms => new Promise(r => setTimeout(r, ms)), YO = { latitude: 4.6097, lo
   }
   const viaje = async (p, a, z) => {
     await p.evaluate(([a, z]) => { cambiarModo('viaje'); const l = n => { const i = base.estaciones.findIndex(e => e[0].includes(n)); return { nombre: n, lat: base.estaciones[i][1], lon: base.estaciones[i][2], estacion: i }; }; Viaje.poner('desde', l(a)); Viaje.poner('hasta', l(z)); }, [a, z]);
-    await p.waitForSelector('.opcion'); await w(400); const i = await p.$$eval('.opcion', l => { const n = l.map(e => e.querySelectorAll('.placas .placa').length); return n.indexOf(Math.max(...n)); }); await (await p.$$('.opcion'))[i].click(); await w(700);
+    await p.waitForSelector('.opcion'); await w(400); const i = await p.$$eval('.opcion', l => { const n = l.map(e => e.querySelectorAll('.placas .placa').length); return n.indexOf(Math.max(...n)); }); await p.evaluate(i => document.querySelectorAll('.opcion')[i].click(), i); await p.click('.ver-pasos'); await w(700);
   };
   const centro = p => p.evaluate(() => { const c = mapa.getCenter(); return [c.lat, c.lng, mapa.getZoom()]; }), ve = (p, s) => p.$eval(s, e => getComputedStyle(e).display !== 'none'), puntos = p => p.$$eval('.mi-punto', l => l.length);
   /** El punto se ve en la pantalla y ningún panel lo tapa. */

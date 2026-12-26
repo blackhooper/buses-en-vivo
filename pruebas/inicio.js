@@ -19,8 +19,8 @@ await toca('#cuando');await foto(5);await toca('#dias button','Mañana');await h
 // un lugar: sale desde la ubicación actual, con la misma hora
 await toca('.atajo','Casa');await w(1500);assert.equal(await M(),'viaje');console.log('viaje:',await T('#planear'),'|',(await T('#viaje')).slice(0,160));assert(/Mi ubicación/.test(await T('#desde')));assert(await p.$('#viaje .opcion'));await foto(7);
 await toca('#cuando');await foto(8);await toca('#ahoraMismo');await w(1300);console.log('ahora:',await T('#cuando'),(await T('#viaje')).slice(0,90));await toca('#cuando');
-await toca('.estrella.larga');await toca('#nombresComunes button','A la casa');await foto(9);await toca('#hacerFavorito');assert(/guardada/.test(await T('.estrella.larga')));
-await toca('#viaje .opcion');await foto(10);await toca('#planear .volver');assert.equal(await M(),'viaje');await toca('#planear .volver');assert.equal(await M(),'inicio');console.log('rutas:',await T('#preferidos'));
+await toca('.gustos .estrella');await toca('#nombresComunes button','A la casa');await foto(9);await toca('#hacerFavorito');assert(/★/.test(await T('.gustos .estrella')));
+await toca('#viaje .ver-pasos');await foto(10);await toca('#planear .volver');assert.equal(await M(),'viaje');await toca('#planear .volver');assert.equal(await M(),'inicio');console.log('rutas:',await T('#preferidos'));
 // una ruta guardada
 await toca('.atajo','Al trabajo');await w(1200);console.log('ruta:',await T('#planear'));assert(await p.$('#viaje .opcion'));assert(await atras());assert.equal(await M(),'inicio');
 // guardar un lugar y una ruta nuevos

@@ -11,7 +11,7 @@ const VIAJES = [['Terreros', 'Portal Norte', 'todos'], ['Portal Tunal', punto('M
   for (const [a, z, s] of VIAJES) {
     await p.evaluate(([a, z, s]) => { localStorage.servicio = JSON.stringify(s); cambiarModo('viaje'); const l = n => { if (n.lat) return n; const i = base.estaciones.findIndex(e => e[0].includes(n)); return { nombre: n, lat: base.estaciones[i][1], lon: base.estaciones[i][2], estacion: i }; }; Viaje.poner('desde', l(a)); Viaje.poner('hasta', l(z)); }, [a, z, s]);
     await p.waitForSelector('.opcion'); await w(500);
-    const i = await p.$$eval('.opcion', l => { const n = l.map(e => e.querySelectorAll('.placas .placa').length); return n.indexOf(Math.max(...n)); }); await (await p.$$('.opcion'))[i].click(); await p.waitForSelector('.linea-viaje'); await w(600);
+    const i = await p.$$eval('.opcion', l => { const n = l.map(e => e.querySelectorAll('.placas .placa').length); return n.indexOf(Math.max(...n)); }); await p.evaluate(i => document.querySelectorAll('.opcion')[i].click(), i); await p.click('.ver-pasos'); await p.waitForSelector('.linea-viaje'); await w(600);
     const t = (await p.$eval('.linea-viaje', e => e.innerText)).split('\n').map(x => x.trim()).filter(Boolean), cuantas = r => t.filter(x => r.test(x)).length, trans = await p.$$eval('.transbordo', l => l.map(e => e.innerText));
     franjas += trans.length; assert.strictEqual(cuantas(/^Súbete en/), 1, 'solo el primer bus dice dónde subirse'); assert(trans.every(x => /Espera|Pasa|Cambia|Ve a|Sal de/.test(x)), trans.join());
     // Lo que oye el lector de pantalla no pierde lo que dice la franja: vagón o paradero
