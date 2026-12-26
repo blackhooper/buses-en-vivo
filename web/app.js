@@ -233,7 +233,7 @@ function semaforo(b, clave, dato, bien, mal, texto = '') {
 function estado() {
   const rs = rutasVisibles(), n = alDia() ? [...rs].reduce((t, id) => t + deRuta(id).length, 0) : 0;
   $('estado').hidden = modo === 'mapa' && Mapa.sinBuses();
-  semaforo($('estado'), 'buses', feed || error ? posicionReal() : 0, 60, 480, modo === 'mapa' || !rs.size || !alDia() ? '' : n ? `${n === 1 ? '1 bus' : `${n} buses`} en vivo` : 'Ningún bus en vivo');
+  semaforo($('estado'), 'buses', feed || error ? posicionReal() : 0, 60, 480, modo === 'mapa' || !rs.size || !alDia() ? '' : n ? `${n === 1 ? '1 bus' : `${n} buses`} en vivo` : '');
   titilar($('estado').firstChild, hayTitilando && !$('estado').hidden);
   $('datos').hidden ? titilar($('muestraSimulado').firstChild, false) : detalle(); // fuera de la vista no gasta
 }

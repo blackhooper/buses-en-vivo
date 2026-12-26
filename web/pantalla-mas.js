@@ -76,6 +76,8 @@ const Mas = (() => {
       if (w) v.push(`Baño: ${datos.banos.horarios[w[1]]}`); if (b) v.push(`Cicloparqueadero: ${cupos(b)}`);
       return v.map(s => nodo('small', 'aviso', s));
     },
+    /** "Pasaje: $3.550", o la suma si se paga más de uno. */
+    pesosPasaje: n => `${n > 1 ? `${n} pasajes` : 'Pasaje'}: ${pesos(datos.tarifa.pasaje * n)}`,
     /** Lo que cuesta un viaje. cobrado: la combinación no entra en los transbordos gratis. pagos: veces que se valida la tarjeta. u: tiempo entre subirse al primer y al último bus, en unidades de 10 s. */
     pasaje(buses, pagos, u, cobrado) {
       const t = datos.tarifa, x = vieja() ? ` (tarifa de ${t.desde.slice(0, 4)}, puede haber cambiado)` : '';
