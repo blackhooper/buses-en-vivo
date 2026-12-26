@@ -37,9 +37,9 @@ const Tarjeta = (() => {
     if (r.error) { falla = { texto: ERRORES[r.error] || 'No pude leer la tarjeta.', codigo: r.codigo }; return pintar(); } // sigue esperando otro intento
     parar(); paso = 'leida'; falla = null; ver = 4;
     datos = { ...r, leido: Date.now() }; guardar('ultimaLectura', { leido: Viaje.bogota().slice(0, 19), registros: (o.respuestas || []).slice(4) }); // sin el número de la tarjeta
- recordar({ numero: r.numero, saldo: r.saldo, leido: datos.leido }); MiTiquete.pagos(r.movimientos); pintar();
-    const c = el('contenidoTarjeta'), v = Math.floor(r.saldo / Mas.valorPasaje().valor), t = c.querySelector('.transbordo-tarjeta .fuerte'); // sin puntos ni signo de pesos: algunas voces leen "18.200" como un decimal y "$" como dólares
-    Lector.ir(el('tituloTarjeta')); Lector.decir(Lector.largo(`Saldo: ${r.saldo < 0 ? 'menos ' : ''}${Math.abs(r.saldo)} pesos. ${v > 0 ? `Te alcanza para ${v} ${v === 1 ? 'pasaje' : 'pasajes'}.` : 'No alcanza para un pasaje.'}${t ? ` Transbordo: ${t.textContent}.` : ''}`), true);
+ recordar({ numero: r.numero, saldo: r.saldo, leido: datos.leido }); MiTiquete.pagos(r.movimientos); Copito.leyo(r.numero, r.movimientos); pintar();
+    const c = el('contenidoTarjeta'), v = Math.floor(r.saldo / Mas.valorPasaje().valor), t = c.querySelector('.transbordo-tarjeta .fuerte'), co = c.querySelector('.copito-caja b'); // sin puntos ni signo de pesos: algunas voces leen "18.200" como un decimal y "$" como dólares
+    Lector.ir(el('tituloTarjeta')); Lector.decir(Lector.largo(`Saldo: ${r.saldo < 0 ? 'menos ' : ''}${Math.abs(r.saldo)} pesos. ${v > 0 ? `Te alcanza para ${v} ${v === 1 ? 'pasaje' : 'pasajes'}.` : 'No alcanza para un pasaje.'}${t ? ` Transbordo: ${t.textContent}.` : ''}${co ? ` ${co.textContent}` : ''}`), true);
   }
   async function alPortapapeles(t) { try { return (await Nativo.pedir('copiar', { t })).bien; } catch (e) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } } }
 
@@ -118,7 +118,7 @@ const Tarjeta = (() => {
       const v = Math.floor(datos.saldo / p.valor);
       n.push(nodo('p', '', datos.saldo < 0 ? 'La tarjeta quedó debiendo. Se descuenta en la próxima recarga.' : v ? `Te alcanza para ${v} ${v === 1 ? 'pasaje' : 'pasajes'} de ${pesos(p.valor)}${p.vieja ? ` (tarifa de ${p.ano}, puede haber cambiado)` : ''}.` : `No alcanza para un pasaje de ${pesos(p.valor)}${p.vieja ? ` (tarifa de ${p.ano}, puede haber cambiado)` : ''}.`),
         nodo('p', 'aviso', 'Es lo que dice la tarjeta en este momento. Una recarga que no hayas activado todavía no aparece.'));
-      n.push(...bloqueTransbordo(), ...bloqueNumero(datos.numero || leer('numeroTarjeta', '')));
+      n.push(...bloqueTransbordo(), ...Copito.enTarjeta(() => pintar()), ...bloqueNumero(datos.numero || leer('numeroTarjeta', '')));
       if (datos.movimientos.length) {
         n.push(nodo('h3', '', 'Últimos movimientos'));
         for (const m of datos.movimientos.slice(0, ver)) { const d = nodo('div', 'paso servicio'), t = nodo('span', 'txt', m.tipo), c = nodo('span', 'cuando', (m.suma ? '+' : '') + pesos(m.valor)); t.append(nodo('small', '', m.fecha ? cuando(m.fecha) : 'Sin fecha')); c.append(nodo('small', '', `quedó en ${pesos(m.queda)}`)); d.append(t, c); n.push(d); }
@@ -134,7 +134,7 @@ const Tarjeta = (() => {
       const g = guardadas();
       if (g.length) { n.push(nodo('h3', '', 'Última lectura')); for (const t of g) { const d = nodo('button', 'paso servicio'), x = nodo('span', 'txt', t.numero ? `Tarjeta terminada en ${t.numero.slice(-4)}` : 'Tarjeta'); x.append(nodo('small', '', `Leída el ${cuando(new Date(t.leido - 5 * 36e5).toISOString().slice(0, 16))} · puede haber cambiado`)); d.onclick = () => { mostrada = t.numero; aviso = ''; pintar(); }; d.append(x, nodo('span', 'cuando', pesos(t.saldo))); n.push(d); } }
       n.push(...bloqueNumero(mostrada || (g[0] || {}).numero || leer('numeroTarjeta', '')));
-      if (g.length || leer('numeroTarjeta', '')) n.push(boton('Borrar los datos guardados de tarjetas', () => { guardar('tarjetas', []); guardar('numeroTarjeta', ''); for (const k of ['transbordo', 'personalizadas', 'ultimaLectura']) guardar(k, null); if (leer('recordatorio', null)) quitarRecordatorio(); datos = null; mostrada = ''; aviso = ''; pintar(); }, 'fila'));
+      if (g.length || leer('numeroTarjeta', '')) n.push(boton('Borrar los datos guardados de tarjetas', () => { guardar('tarjetas', []); guardar('numeroTarjeta', ''); for (const k of ['transbordo', 'personalizadas', 'ultimaLectura']) guardar(k, null); Copito.olvidar(); if (leer('recordatorio', null)) quitarRecordatorio(); datos = null; mostrada = ''; aviso = ''; pintar(); }, 'fila'));
     }
     Lector.cambiar(el('contenidoTarjeta'), n); el('tarjeta').scrollTop = y;
     const i = el('contenidoTarjeta').querySelector('input'); if (i && typeof escrito === 'string') i.value = escrito;

@@ -47,14 +47,14 @@ const Inicio = (() => {
   function ajustes() {
     const fila = (t, sub, al) => { const b = nodo('button', 'fila', t); if (sub) b.append(nodo('small', '', sub)); b.onclick = al; return b; };
     const w = fila('Poner el widget', comoWidget ? 'Mantén el dedo en un espacio vacío de la pantalla de inicio del celular, toca Widgets y busca Buses en vivo.' : '', () => { comoWidget = !comoWidget; ajustes(); });
-    const n = [nodo('b', '', 'Apariencia'), ...Mas.apariencia(ajustes), nodo('b', '', 'Tamaño de letra'), ...Mas.letra(ajustes), nodo('b', '', 'Mapa'), ...Mas.fondo(ajustes), ...(PorVoz.puede() ? [nodo('b', '', 'Guía por voz en los viajes'), ...Mas.porVoz(ajustes)] : []), ...(Nativo.estado ? [w] : []), fila(`Versión ${version}`, 'Datos y licencias', () => { $('datos').hidden = false; detalle(); })];
+    const n = [nodo('b', '', 'Apariencia'), ...Mas.apariencia(ajustes), nodo('b', '', 'Tamaño de letra'), ...Mas.letra(ajustes), nodo('b', '', 'Mapa'), ...Mas.fondo(ajustes), ...(PorVoz.puede() ? [nodo('b', '', 'Guía por voz en los viajes'), ...Mas.porVoz(ajustes)] : []), ...(Copito.apagado() ? [fila('Copito', 'Crece con los viajes de tu tarjeta', Copito.abrir)] : []), ...(Nativo.estado ? [w] : []), fila(`Versión ${version}`, 'Datos y licencias', () => { $('datos').hidden = false; detalle(); })];
     n.forEach((e, i) => { e.dataset.k = `${e.className || e.nodeName}|${i}`; }); Lector.refrescar(el('ajustes'), n);
   }
   function pintar() {
     if (!base || modo !== 'inicio') return; const y = el('inicio').scrollTop;
     Viaje.activo(); // si ya terminó, se olvida
     el('viajeEnMarcha').replaceChildren(...(Acompanar.actual() ? [Acompanar.nodo('', null)] : []), ...PorVoz.volver(), ...MiTiquete.enInicio());
-    preferidos(); tarjeta(); avisos(); ajustes(); el('inicio').scrollTop = y;
+    Copito.enInicio(); preferidos(); tarjeta(); avisos(); ajustes(); el('inicio').scrollTop = y;
   }
   return {
     pintar, desplegar, llegadas, icono,
