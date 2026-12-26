@@ -5,6 +5,8 @@ const cuentaCopito = (() => {
   /** Las etapas y desde cuántos puntos empieza cada una. */
   const ETAPAS = [['huevo', 'Huevo', 0], ['pichon', 'Pichón', 50], ['volanton', 'Volantón', 300], ['copeton', 'Copetón', 1000], ['dorado', 'Copetón dorado', 4000]];
   const etapa = puntos => ETAPAS.reduce((r, e, i) => puntos >= e[2] ? i : r, 0);
+  /** Cuál se ve: la que la persona escogió entre las que ya desbloqueó o, si no ha escogido, la de ahora. */
+  const luce = g => { const i = etapa(g.puntos), k = ETAPAS.findIndex(e => e[0] === g.luce); return k >= 0 && k <= i ? k : i; };
   const corta = t => { let h = 5381; for (const c of t) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
   const nuevo = () => ({ puntos: 0, tarjetas: {} });
   /** 'propia', 'ajena' o undefined si no se ha preguntado. La primera que se lee es la de la persona. */
@@ -17,12 +19,13 @@ const cuentaCopito = (() => {
       if (g.corte && m.fecha <= g.corte) continue; m.valor >= COMPLETO ? pasajes++ : transbordos++;
     }
     const gana = pasajes * PASAJE + transbordos * TRANSBORDO, puntos = g.puntos + gana;
-    return { estado: { ...g, puntos, tarjetas: { ...g.tarjetas, [k]: { vistos: [...nuevos, ...vistos].slice(0, 40) } } }, gana, pasajes, transbordos, antes: etapa(g.puntos), ahora: etapa(puntos) };
+    const { luce: escogida, ...resto } = g, crece = etapa(puntos) > etapa(g.puntos); // al crecer se estrena la nueva
+    return { estado: { ...(crece ? resto : g), puntos, tarjetas: { ...g.tarjetas, [k]: { vistos: [...nuevos, ...vistos].slice(0, 40) } } }, gana, pasajes, transbordos, antes: etapa(g.puntos), ahora: etapa(puntos) };
   }
   /** La persona dice si otra tarjeta es suya. */
   const anotar = (g, numero, suya) => ({ ...g, tarjetas: { ...g.tarjetas, [corta(numero || 'sin')]: suya ? { vistos: [] } : { ajena: true } } });
   /** Al borrar los datos de las tarjetas: los puntos siguen, y lo que se hizo antes de fecha no se vuelve a contar. */
   const olvidar = (g, fecha) => ({ ...g, tarjetas: {}, corte: fecha });
-  return { PASAJE, TRANSBORDO, ETAPAS, etapa, nuevo, deQuien, sumar, anotar, olvidar };
+  return { PASAJE, TRANSBORDO, ETAPAS, etapa, luce, nuevo, deQuien, sumar, anotar, olvidar };
 })();
 if (typeof module === 'object') module.exports = cuentaCopito;

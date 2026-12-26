@@ -3,6 +3,8 @@ const Copito = (() => {
   const C = cuentaCopito, el = id => document.getElementById(id), g = () => ({ ...C.nuevo(), ...leer('copito', null) }), poner = x => guardar('copito', x), boton = (t, al, c = 'principal') => { const b = nodo('button', c, t); b.onclick = al; return b; };
   /** Sin lector de tarjetas no puede crecer: no se ofrece. */
   const puede = () => !!Nativo.estado && !!Nativo.estado.nfc && Nativo.estado.nfc !== 'no';
+  /** En el mapa va la que se luce. Quien no quiso que se contaran sus viajes sigue con el copetón. */
+  function enMapa() { const e = g(), si = e.si === true && puede(), s = document.body.style; document.body.classList.toggle('con-copito', si); if (si) s.setProperty('--copito', `url(copito-${C.ETAPAS[C.luce(e)][0]}.webp)`); else s.removeProperty('--copito'); }
   const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   /** El dibujo de una etapa, quieto y respirando. */
   function dibujo(i, px) { const d = nodo('i', 'copito'); d.setAttribute('aria-hidden', 'true'); d.style.width = d.style.height = `${px}px`; d.style.backgroundImage = `url(copito-${C.ETAPAS[i][0]}.webp)`; return d; }
@@ -24,8 +26,8 @@ const Copito = (() => {
   /** Llegó una lectura. Suma lo nuevo si hay permiso y la tarjeta es de la persona. */
   function leyo(numero, movimientos) { leida = { numero, movimientos }; premio = null; contar(); }
   function contar() {
-    const e = g(); if (e.si !== true || !leida || C.deQuien(e, leida.numero) !== 'propia') return; const r = C.sumar(e, leida.numero, leida.movimientos); poner(r.estado); if (!r.gana) return;
-    const d = nodo('div', 'copito-caja'), t = nodo('div', 'txt'), a = dibujo(r.antes, 76), que = [r.pasajes && cuantos(r.pasajes, 'pasaje', 'pasajes'), r.transbordos && cuantos(r.transbordos, 'transbordo', 'transbordos')].filter(Boolean).join(' y ');
+    const e = g(); if (e.si !== true || !leida || C.deQuien(e, leida.numero) !== 'propia') return; const r = C.sumar(e, leida.numero, leida.movimientos); poner(r.estado); enMapa(); if (!r.gana) return;
+    const d = nodo('div', 'copito-caja'), t = nodo('div', 'txt'), a = dibujo(r.ahora > r.antes ? r.antes : C.luce(r.estado), 76), que = [r.pasajes && cuantos(r.pasajes, 'pasaje', 'pasajes'), r.transbordos && cuantos(r.transbordos, 'transbordo', 'transbordos')].filter(Boolean).join(' y ');
     t.append(nodo('b', '', r.ahora > r.antes ? `¡Copito ya es ${C.ETAPAS[r.ahora][1].toLowerCase()}!` : `¡Copito ganó ${r.gana} puntos!`), nodo('small', '', `${r.ahora > r.antes ? `Ganó ${r.gana} puntos por ` : 'Por '}${que}`), ...avance(r.estado.puntos)); d.append(a, t); premio = d;
     setTimeout(() => saltar(a, r.ahora > r.antes ? r.ahora : undefined), 500);
   }
@@ -42,15 +44,18 @@ const Copito = (() => {
 
   // En el inicio y en su panel
   function enInicio() {
-    const b = el('verCopito'), e = g(); b.hidden = !puede() || e.si === false; if (b.hidden) return; const i = C.etapa(e.puntos); if (b.dataset.etapa !== String(i)) { b.dataset.etapa = i; b.replaceChildren(dibujo(i, 48)); }
+    enMapa(); const b = el('verCopito'), e = g(); b.hidden = !puede() || e.si === false; if (b.hidden) return; const i = C.luce(e); if (b.dataset.etapa !== String(i)) { b.dataset.etapa = i; b.replaceChildren(dibujo(i, 48)); }
   }
   function pintar() {
-    const e = g(), i = C.etapa(e.puntos), n = [];
+    const e = g(), i = C.etapa(e.puntos), v = C.luce(e), n = [];
     if (e.si !== true) n.push(permiso(si => { poner({ ...g(), si }); if (si) { contar(); pintar(); } else cerrar(); }));
     else {
-      const a = nodo('button', 'copito-grande'), t = nodo('div', 'copito-datos'), fila = nodo('div', 'etapas'); a.setAttribute('aria-label', `Copito, ${C.ETAPAS[i][1].toLowerCase()}. Hacerlo saltar`); a.append(dibujo(i, 180)); a.onclick = () => saltar(a.firstChild);
-      t.append(nodo('b', '', C.ETAPAS[i][1]), nodo('span', '', cuantos(e.puntos, 'punto', 'puntos')), ...avance(e.puntos));
-      C.ETAPAS.forEach(([, nombre, desde], k) => { const x = nodo('span', k > i ? 'falta' : k === i ? 'esta' : ''); x.append(dibujo(k, [40, 44, 48, 56, 56][k]), nodo('small', '', k > i ? desde.toLocaleString('es-CO') : nombre.replace('Copetón d', 'D'))); if (k > i) x.setAttribute('aria-label', `${nombre}, a los ${desde} puntos`); x.setAttribute('role', 'img'); if (k <= i) x.setAttribute('aria-label', nombre); fila.append(x); });
+      const a = nodo('button', 'copito-grande'), t = nodo('div', 'copito-datos'), fila = nodo('div', 'etapas'); a.setAttribute('aria-label', `Copito, ${C.ETAPAS[v][1].toLowerCase()}. Hacerlo saltar`); a.append(dibujo(v, 180)); a.onclick = () => saltar(a.firstChild);
+      t.append(nodo('b', '', C.ETAPAS[v][1]), nodo('span', '', cuantos(e.puntos, 'punto', 'puntos')), ...avance(e.puntos));
+      C.ETAPAS.forEach(([id, nombre, desde], k) => {
+        const abierta = k <= i, x = nodo(abierta ? 'button' : 'span', abierta ? '' : 'falta'); x.append(dibujo(k, [40, 44, 48, 56, 56][k]), nodo('small', '', abierta ? nombre.replace('Copetón d', 'D') : desde.toLocaleString('es-CO')));
+        x.setAttribute('aria-label', abierta ? `Lucir ${nombre.toLowerCase()}` : `${nombre}, a los ${desde} puntos`); if (abierta) { x.setAttribute('aria-pressed', k === v); x.onclick = () => { poner({ ...g(), luce: id }); enMapa(); pintar(); saltar(el('contenidoCopito').querySelector('.copito-grande .copito')); }; } else x.setAttribute('role', 'img'); fila.append(x);
+      });
       n.push(a, t, fila, nodo('p', 'aviso', `Cada pasaje le da ${C.PASAJE} puntos y cada transbordo, ${C.TRANSBORDO}. La tarjeta solo guarda los últimos 10 movimientos: léela seguido para que no se pierda ninguno.`), boton('Leer mi tarjeta', () => { cerrar(); Tarjeta.abrir(); }), boton('Dejar de contar mis viajes', () => { poner({ ...g(), si: false }); cerrar(); }, 'fila'));
     }
     Lector.cambiar(el('contenidoCopito'), n);
@@ -58,5 +63,5 @@ const Copito = (() => {
   function abrir() { el('copito').hidden = false; el('copito').scrollTop = 0; pintar(); }
   function cerrar() { if (el('copito').hidden) return false; el('copito').hidden = true; Inicio.pintar(); return true; }
   el('verCopito').onclick = abrir; el('cerrarCopito').onclick = cerrar;
-  return { leyo, enTarjeta, enInicio, abrir, cerrar, apagado: () => puede() && g().si === false, olvidar() { leida = premio = null; if (leer('copito', null)) poner(C.olvidar(g(), Viaje.bogota().slice(0, 16))); } };
+  return { leyo, enTarjeta, enInicio, enMapa, abrir, cerrar, apagado: () => puede() && g().si === false, olvidar() { leida = premio = null; if (leer('copito', null)) poner(C.olvidar(g(), Viaje.bogota().slice(0, 16))); } };
 })();

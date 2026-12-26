@@ -395,7 +395,7 @@ Promise.all(['rutas.json', 'viajes.json', 'servicios.json', 'futuras.json', 'acc
   grupos = crearGrupos(base.rutas, partesDe); lugarDe = new Map(base.rutas.map((r, i) => [r[0], i]));
   const plan = crearPlaneador(base, horarios, i => grupos[i]);
   Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan, accesos); Mapa.iniciar(plan, futuras); Salidas.iniciar(plan); PorVoz.iniciar(plan, accesos); MiTiquete.iniciar(plan); Inicio.iniciar(); Inicio.pintar(); Viaje.ponerReloj();
-  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { PorVoz.retomar(); MiTiquete.recoger(); Avisos.seguir(); Inicio.pintar(); Salidas.enviar(); });
+  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { Copito.enMapa(); PorVoz.retomar(); MiTiquete.recoger(); Avisos.seguir(); Inicio.pintar(); Salidas.enviar(); });
   fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; Inicio.pintar(); });
   fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); $('cercaLista').hidden = nativo < 3; MiLugar.mostrar(nativo >= 3); }).catch(() => {}).then(buscarVersion);
 });
