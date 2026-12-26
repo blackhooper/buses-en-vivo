@@ -3,15 +3,21 @@ const Copito = (() => {
   const C = cuentaCopito, el = id => document.getElementById(id), g = () => ({ ...C.nuevo(), ...leer('copito', null) }), poner = x => guardar('copito', x), boton = (t, al, c = 'principal') => { const b = nodo('button', c, t); b.onclick = al; return b; };
   /** Sin lector de tarjetas no puede crecer: no se ofrece. */
   const puede = () => !!Nativo.estado && !!Nativo.estado.nfc && Nativo.estado.nfc !== 'no';
+  /** La personalidad con que se ve y habla la etapa i. El huevo no tiene. */
+  const como = i => i > 0 && g().personalidad || 'tranquilo';
+  /** La hoja de dibujos de una etapa. */
+  const hoja = (i, p = como(i)) => `copito-${C.ETAPAS[i][0]}${p === 'tranquilo' ? '' : `-${p}`}.webp`;
+  /** Cómo se llama: "Copetón enojón". */
+  const nombreDe = i => `${C.ETAPAS[i][1]}${i > 0 && g().personalidad ? ` ${C.PERSONALIDADES[g().personalidad]}` : ''}`;
   /** En el mapa va la que se luce. Quien no quiso que se contaran sus viajes sigue con el copetón. */
-  function enMapa() { const e = g(), si = e.si === true && puede(), s = document.body.style; document.body.classList.toggle('con-copito', si); if (si) s.setProperty('--copito', `url(copito-${C.ETAPAS[C.luce(e)][0]}.webp)`); else s.removeProperty('--copito'); }
+  function enMapa() { const e = g(), si = e.si === true && puede(), s = document.body.style; document.body.classList.toggle('con-copito', si); if (si) s.setProperty('--copito', `url(${hoja(C.luce(e))})`); else s.removeProperty('--copito'); }
   /** La hoja del Copito que se luce, para dibujarlo en el tiquete. null si no tiene o no se pudo cargar. */
-  async function imagen() { const e = g(); if (e.si !== true || !puede()) return null; const i = new Image(); i.src = `copito-${C.ETAPAS[C.luce(e)][0]}.webp`; try { await i.decode(); return i; } catch (x) { return null; } }
+  async function imagen() { const e = g(); if (e.si !== true || !puede()) return null; const i = new Image(); i.src = hoja(C.luce(e)); try { await i.decode(); return i; } catch (x) { return null; } }
   const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   /** El dibujo de una etapa, quieto y respirando. */
-  function dibujo(i, px) { const d = nodo('i', 'copito'); d.setAttribute('aria-hidden', 'true'); d.style.width = d.style.height = `${px}px`; d.style.backgroundImage = `url(copito-${C.ETAPAS[i][0]}.webp)`; return d; }
+  function dibujo(i, px, p) { const d = nodo('i', 'copito'); d.setAttribute('aria-hidden', 'true'); d.style.width = d.style.height = `${px}px`; d.style.backgroundImage = `url(${hoja(i, p)})`; return d; }
   /** Un salto. Si cambió de etapa, salta el de antes, se transforma y salta el nuevo. */
-  function saltar(d, luego) { d.classList.remove('salta'); void d.offsetWidth; d.classList.add('salta'); d.onanimationend = () => { d.classList.remove('salta'); d.onanimationend = null; if (luego !== undefined) { d.style.backgroundImage = `url(copito-${C.ETAPAS[luego][0]}.webp)`; saltar(d); } }; }
+  function saltar(d, luego) { d.classList.remove('salta'); void d.offsetWidth; d.classList.add('salta'); d.onanimationend = () => { d.classList.remove('salta'); d.onanimationend = null; if (luego !== undefined) { d.style.backgroundImage = `url(${hoja(luego)})`; saltar(d); } }; }
   /** Cuánto le falta para la etapa que sigue. */
   function avance(puntos) {
     const i = C.etapa(puntos), sig = C.ETAPAS[i + 1], d = nodo('div', 'avance'); if (!sig) return [];
@@ -28,9 +34,9 @@ const Copito = (() => {
   /** Llegó una lectura. Suma lo nuevo si hay permiso y la tarjeta es de la persona. */
   function leyo(numero, movimientos) { leida = { numero, movimientos }; premio = null; contar(); }
   function contar() {
-    const e = g(); if (e.si !== true || !leida || C.deQuien(e, leida.numero) !== 'propia') return; const r = C.sumar(e, leida.numero, leida.movimientos); poner(r.estado); enMapa(); if (!r.gana) return;
+    const e = g(); if (e.si !== true || !leida || C.deQuien(e, leida.numero) !== 'propia') return; const r = C.sumar(e, leida.numero, leida.movimientos); const rompe = !r.antes && r.ahora > 0 && !e.personalidad; poner(rompe ? { ...C.sortear(r.estado), presentado: true } : r.estado); enMapa(); if (!r.gana) return;
     const d = nodo('div', 'copito-caja'), t = nodo('div', 'txt'), a = dibujo(r.ahora > r.antes ? r.antes : C.luce(r.estado), 76), que = [r.pasajes && cuantos(r.pasajes, 'pasaje', 'pasajes'), r.transbordos && cuantos(r.transbordos, 'transbordo', 'transbordos')].filter(Boolean).join(' y ');
-    t.append(nodo('b', '', r.ahora > r.antes ? `¡Copito ya es ${C.ETAPAS[r.ahora][1].toLowerCase()}!` : `¡Copito ganó ${r.gana} puntos!`), nodo('small', '', `${r.ahora > r.antes ? `Ganó ${r.gana} puntos por ` : 'Por '}${que}`), ...avance(r.estado.puntos)); d.append(a, t); premio = d;
+    t.append(nodo('b', '', r.ahora > r.antes ? `¡Copito ya es ${C.ETAPAS[r.ahora][1].toLowerCase()}!` : `¡Copito ganó ${r.gana} puntos!`), nodo('small', '', `${r.ahora > r.antes ? `Ganó ${r.gana} puntos por ` : 'Por '}${que}`), ...(rompe ? [nodo('span', '', `Te tocó un Copito ${C.PERSONALIDADES[g().personalidad]}. ${CopitoHabla.nace()}`.trim())] : []), ...avance(r.estado.puntos)); d.append(a, t); premio = d;
     setTimeout(() => saltar(a, r.ahora > r.antes ? r.ahora : undefined), 500);
   }
   /** Lo que va en la pantalla de la tarjeta. repintar: la vuelve a dibujar después de contestar. */
@@ -46,16 +52,17 @@ const Copito = (() => {
 
   // En el inicio y en su panel
   function enInicio() {
-    enMapa(); const b = el('verCopito'), e = g(); b.hidden = !puede() || e.si === false; if (b.hidden) return; const i = C.luce(e); if (b.dataset.etapa !== String(i)) { b.dataset.etapa = i; b.replaceChildren(dibujo(i, 48)); }
+    enMapa(); const b = el('verCopito'), e = g(); b.hidden = !puede() || e.si === false; if (b.hidden) return; const i = C.luce(e); if (b.dataset.etapa !== hoja(i)) { b.dataset.etapa = hoja(i); b.replaceChildren(dibujo(i, 48)); }
   }
   function pintar() {
+    if (g().si === true && C.etapa(g().puntos)) poner({ ...C.sortear(g()), presentado: true }); enMapa();
     const e = g(), i = C.etapa(e.puntos), v = C.luce(e), n = [];
     if (e.si !== true) n.push(permiso(si => { poner({ ...g(), si }); if (si) { contar(); pintar(); } else cerrar(); }), ...CopitoHabla.ajustes());
     else {
-      const a = nodo('button', 'copito-grande'), t = nodo('div', 'copito-datos'), fila = nodo('div', 'etapas'); a.setAttribute('aria-label', `Copito, ${C.ETAPAS[v][1].toLowerCase()}. Hacerlo saltar`); a.append(dibujo(v, 180)); a.onclick = () => saltar(a.firstChild);
-      t.append(nodo('b', '', C.ETAPAS[v][1]), nodo('span', '', cuantos(e.puntos, 'punto', 'puntos')), ...avance(e.puntos));
+      const a = nodo('button', 'copito-grande'), t = nodo('div', 'copito-datos'), fila = nodo('div', 'etapas'); a.setAttribute('aria-label', `Copito, ${nombreDe(v).toLowerCase()}. Hacerlo saltar`); a.append(dibujo(v, 180)); a.onclick = () => saltar(a.firstChild);
+      t.append(nodo('b', '', nombreDe(v)), nodo('span', '', cuantos(e.puntos, 'punto', 'puntos')), ...avance(e.puntos));
       C.ETAPAS.forEach(([id, nombre, desde], k) => {
-        const abierta = k <= i, x = nodo(abierta ? 'button' : 'span', abierta ? '' : 'falta'); x.append(dibujo(k, [40, 44, 48, 56, 56][k]), nodo('small', '', abierta ? nombre.replace('Copetón d', 'D') : desde.toLocaleString('es-CO')));
+        const abierta = k <= i, x = nodo(abierta ? 'button' : 'span', abierta ? '' : 'falta'); x.append(dibujo(k, [40, 44, 48, 56, 56][k], abierta ? undefined : 'tranquilo'), nodo('small', '', abierta ? nombre.replace('Copetón d', 'D') : desde.toLocaleString('es-CO')));
         x.setAttribute('aria-label', abierta ? `Lucir ${nombre.toLowerCase()}` : `${nombre}, a los ${desde} puntos`); if (abierta) { x.setAttribute('aria-pressed', k === v); x.onclick = () => { poner({ ...g(), luce: id }); enMapa(); pintar(); saltar(el('contenidoCopito').querySelector('.copito-grande .copito')); }; } else x.setAttribute('role', 'img'); fila.append(x);
       });
       n.push(a, t, fila, nodo('p', 'aviso', `Cada pasaje le da ${C.PASAJE} puntos y cada transbordo, ${C.TRANSBORDO}. La tarjeta solo guarda los últimos 10 movimientos: léela seguido para que no se pierda ninguno.`), boton('Leer mi tarjeta', () => { cerrar(); Tarjeta.abrir(); }), ...CopitoHabla.ajustes(), boton('Dejar de contar mis viajes', () => { poner({ ...g(), si: false }); cerrar(); }, 'fila'));
@@ -67,5 +74,7 @@ const Copito = (() => {
   el('verCopito').onclick = abrir; el('cerrarCopito').onclick = cerrar;
   /** Cuál Copito se ve, o null si no lo tiene. */
   const etapa = () => puede() && g().si !== false ? C.luce(g()) : null;
-  return { dibujo, saltar, pintar, etapa, leyo, enTarjeta, enInicio, enMapa, imagen, abrir, cerrar, apagado: () => puede() && g().si === false, olvidar() { leida = premio = null; if (leer('copito', null)) poner(C.olvidar(g(), Viaje.bogota().slice(0, 16))); } };
+  /** La personalidad recién descubierta, si todavía no se la ha mostrado. Si le falta, la sortea. */
+  function descubre() { if (etapa() === null || g().si !== true || !C.etapa(g().puntos) || g().presentado) return ''; poner(C.sortear(g())); return C.PERSONALIDADES[g().personalidad]; }
+  return { como: () => como(etapa()), personalidad: () => g().personalidad || 'tranquilo', descubre, presentado: () => poner({ ...g(), presentado: true }), dibujo, saltar, pintar, etapa, leyo, enTarjeta, enInicio, enMapa, imagen, abrir, cerrar, apagado: () => puede() && g().si === false, olvidar() { leida = premio = null; if (leer('copito', null)) poner(C.olvidar(g(), Viaje.bogota().slice(0, 16))); } };
 })();

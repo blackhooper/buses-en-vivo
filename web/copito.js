@@ -7,6 +7,10 @@ const cuentaCopito = (() => {
   const etapa = puntos => ETAPAS.reduce((r, e, i) => puntos >= e[2] ? i : r, 0);
   /** Cuál se ve: la que la persona escogió entre las que ya desbloqueó o, si no ha escogido, la de ahora. */
   const luce = g => { const i = etapa(g.puntos), k = ETAPAS.findIndex(e => e[0] === g.luce); return k >= 0 && k <= i ? k : i; };
+  /** Las personalidades. Ni se escogen ni se compran: una sale al azar al romperse el huevo y se queda para siempre. */
+  const PERSONALIDADES = { tranquilo: 'tranquilo', feliz: 'feliz', enojon: 'enojón', distraido: 'distraído' };
+  /** El estado con su personalidad. Solo la sortea si ya salió del huevo y no la tenía. */
+  function sortear(g, azar = Math.random) { const l = Object.keys(PERSONALIDADES); return g.personalidad || !etapa(g.puntos) ? g : { ...g, personalidad: l[Math.floor(azar() * l.length)] }; }
   const corta = t => { let h = 5381; for (const c of t) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
   const nuevo = () => ({ puntos: 0, tarjetas: {} });
   /** 'propia', 'ajena' o undefined si no se ha preguntado. La primera que se lee es la de la persona. */
@@ -26,6 +30,6 @@ const cuentaCopito = (() => {
   const anotar = (g, numero, suya) => ({ ...g, tarjetas: { ...g.tarjetas, [corta(numero || 'sin')]: suya ? { vistos: [] } : { ajena: true } } });
   /** Al borrar los datos de las tarjetas: los puntos siguen, y lo que se hizo antes de fecha no se vuelve a contar. */
   const olvidar = (g, fecha) => ({ ...g, tarjetas: {}, corte: fecha });
-  return { PASAJE, TRANSBORDO, ETAPAS, etapa, luce, nuevo, deQuien, sumar, anotar, olvidar };
+  return { PASAJE, TRANSBORDO, ETAPAS, PERSONALIDADES, sortear, etapa, luce, nuevo, deQuien, sumar, anotar, olvidar };
 })();
 if (typeof module === 'object') module.exports = cuentaCopito;

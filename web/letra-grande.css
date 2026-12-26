@@ -50,4 +50,6 @@
 [data-grande] body:has(:is(#viaje,#ficha):not([hidden])) :is(#miLugar,#avisoLugar){display:none}
 [data-grande] .gustos .escogido{flex-wrap:wrap;gap:6px 14px}[data-grande] .escogido>span:not(.flecha){max-width:100%}
 [data-grande] .opcion{scroll-margin-top:8px}
+/* Con la letra más grande el título, Copito y Ajustes se pasaban del ancho */
+[data-grande] #verCopito{width:44px;margin:0}
 [data-grande] .etapas,[data-grande] .copito-caja{flex-wrap:wrap}[data-grande] .etapas>*{flex:1 1 30%}[data-grande] .copito-caja .txt{flex:1 1 100%;padding-left:10px}
