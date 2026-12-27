@@ -10,7 +10,7 @@ const GRUPOS = { todas: null, tm: [1, 6], sitp: [3, 4, 5], alim: [2, 7] };
 
 const mapa = L.map('mapa', { zoomControl: false, zoomSnap: 0 }).setView([4.65, -74.1], 12);
 const calles = L.tileLayer('tiles/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap', updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 1 }); // se agrega al abrir la primera pantalla con mapa
-const propio = capaPropia(mapa, () => document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro', () => Math.min(1.5, Tamano.elegido()));
+const propio = capaPropia(mapa, () => Extra.mapa(document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro'), () => Math.min(1.5, Tamano.elegido()));
 let sinCalles = 0; // pedazos seguidos que no llegaron: si pasan de tres, sigue con el mapa propio
 /** Pone el mapa elegido en Ajustes. El propio también entra solo cuando el otro no responde. */
 function ponerFondo() {
@@ -25,6 +25,8 @@ const capaRuta = L.layerGroup().addTo(mapa), capaBuses = L.layerGroup().addTo(ma
 
 const hora = s => new Date(s * 1000).toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 const hace = s => s < 5 ? 'ahora mismo' : s < 90 ? `hace ${Math.round(s)} s` : s < 5400 ? `hace ${Math.round(s / 60)} min` : `hace ${Math.round(s / 3600)} h`;
+/** El color principal de la app. */
+const colorPrincipal = () => getComputedStyle(document.documentElement).getPropertyValue('--principal').trim();
 function nodo(tag, clase, texto) { const e = document.createElement(tag); if (clase) e.className = clase; if (texto != null) e.textContent = texto; return e; }
 function decodificar(s) {
   const out = []; let i = 0, a = 0, o = 0;
@@ -389,13 +391,14 @@ function cambiarModo(m, atras) {
 function volver() { if (modo === 'inicio') return false; cambiarModo(camino.pop() || 'inicio', true); return true; }
 for (const b of document.querySelectorAll('.volver:not(#verAjustes)')) b.onclick = () => { if (!(modo === 'viaje' && Viaje.atras())) volver(); };
 
+const extra = Extra.iniciar();
 Promise.all(['rutas.json', 'viajes.json', 'servicios.json', 'futuras.json', 'accesos.json'].map(u => fetch(u).then(r => r.json()))).then(([d, horarios, servicios, futuras, accesos]) => {
   base = d; for (const r of d.rutas) porId[r[0]] = r;
   ruta = porId[leer('ruta', null)] || null;
   grupos = crearGrupos(base.rutas, partesDe); lugarDe = new Map(base.rutas.map((r, i) => [r[0], i]));
   const plan = crearPlaneador(base, horarios, i => grupos[i]);
   Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan, accesos); Mapa.iniciar(plan, futuras); Salidas.iniciar(plan); PorVoz.iniciar(plan, accesos); MiTiquete.iniciar(plan); Inicio.iniciar(); Inicio.pintar(); Viaje.ponerReloj();
-  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Nativo.revisar().then(() => { Copito.enMapa(); PorVoz.retomar(); MiTiquete.recoger(); Avisos.seguir(); Inicio.pintar(); Salidas.enviar(); CopitoHabla.abrir(); });
+  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Promise.all([Nativo.revisar(), extra]).then(() => { Copito.enMapa(); PorVoz.retomar(); MiTiquete.recoger(); Avisos.seguir(); Inicio.pintar(); Salidas.enviar(); CopitoHabla.abrir(); });
   fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; Inicio.pintar(); });
   fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); $('cercaLista').hidden = nativo < 3; MiLugar.mostrar(nativo >= 3); }).catch(() => {}).then(buscarVersion);
 });

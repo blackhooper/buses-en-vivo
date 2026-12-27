@@ -31,7 +31,7 @@ const PorVoz = (() => {
   function responder(t) { v.responde = t; pintar(); el('porVoz').scrollTop = 0; decir(t); }
 
   function pintar() {
-    if (!v) return; const p = paso(), b = p.k >= 0 && v.o.buses[p.k], c = b ? Colores.de(Viaje.rutaDe(b), p.bus) : '#0b57b7', s = el('porVoz').style, t = v.responde || texto(); s.setProperty('--c', c); s.setProperty('--t', b ? Colores.tinta(c) : '#ffffff');
+    if (!v) return; const p = paso(), b = p.k >= 0 && v.o.buses[p.k], c = b ? Colores.de(Viaje.rutaDe(b), p.bus) : colorPrincipal(), s = el('porVoz').style, t = v.responde || texto(); s.setProperty('--c', c); s.setProperty('--t', b ? Colores.tinta(c) : '#ffffff');
     el('pasoVoz').replaceChildren(nodo('span', 'etapa', p.etapa), nodo('b', p.bus.length > 4 ? 'largo' : '', p.bus), nodo('span', 'frase', t)); el('pasoVoz').setAttribute('aria-label', `${p.etapa}. ${t}`);
     el('antesVoz').disabled = v.n === 0; el('sigueVoz').textContent = v.vivo ? YA[p.id] : v.n < v.pasos.length - 1 ? 'Siguiente paso' : 'Terminar';
   }

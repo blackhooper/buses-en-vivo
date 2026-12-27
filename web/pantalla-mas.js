@@ -14,7 +14,7 @@ const Mas = (() => {
   // Oscuro de noche: de 6 p. m. a 6 a. m.
   function tema() {
     const t = leer('tema', 'claro'), h = +Viaje.bogota().slice(11, 13);
-    const antes = document.documentElement.dataset.tema; document.documentElement.dataset.tema = t === 'oscuro' || t === 'noche' && (h >= 18 || h < 6) || t === 'celular' && matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+    const antes = document.documentElement.dataset.tema; document.documentElement.dataset.tema = t === 'oscuro' || t === 'noche' && (h >= 18 || h < 6) || t === 'celular' && matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro'; if (antes !== document.documentElement.dataset.tema) ponerVestido();
     if (antes && antes !== document.documentElement.dataset.tema && mapa.hasLayer(propio)) propio.redraw();
   }
 

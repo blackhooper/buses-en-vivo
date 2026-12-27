@@ -84,7 +84,7 @@ const Mapa = (() => {
     if (e.prevista) { const f = nodo('p', 'aviso', `Fecha de apertura: ${t.fuenteFecha}. `); f.append(enlace('Ver la fuente', t.enlaceFecha)); n.push(f); }
     n.push(nodo('small', 'aviso', `Ubicación aproximada: el cruce de la estación${e.cruce ? ` (${e.cruce})` : ''}, no la puerta exacta.`));
     hojaNueva(...n);
-    foco = L.circleMarker([e.lat, e.lon], { radius: 13, color: '#0b57b7', weight: 4, fill: false, interactive: false }).addTo(mapa);
+    foco = L.circleMarker([e.lat, e.lon], { radius: 13, color: colorPrincipal(), weight: 4, fill: false, interactive: false }).addTo(mapa);
   }
   function fichaTroncales() {
     const raya = (z, punteada) => { const s = nodo('span', `muestra${punteada ? ' punteada' : ''}`); s.style.borderColor = z[0] === '#' ? z : Colores.deZona(z); return s; };
@@ -131,7 +131,7 @@ const Mapa = (() => {
     ['Lunes a viernes', 'Sábado', 'Domingo y festivo'].forEach((d, k) => { const tr = nodo('tr'); tr.append(nodo('th', '', d + (k === i ? ' (hoy)' : '')), nodo('td', '', Mas.horas(p.horas[k]))); t.append(tr); });
     hojaNueva(cabecera(p.nombre), nodo('small', 'aviso', `${p.cajero ? 'Cajero que recarga' : 'Tienda que recarga'} · ${p.direccion}`), f, t,
       nodo('small', 'aviso', 'Horario aproximado: depende de cada negocio.'));
-    foco = L.circleMarker([p.lat, p.lon], { radius: 13, color: '#0b57b7', weight: 4, fill: false, interactive: false }).addTo(mapa);
+    foco = L.circleMarker([p.lat, p.lon], { radius: 13, color: colorPrincipal(), weight: 4, fill: false, interactive: false }).addTo(mapa);
   }
   function servicios(k, desde, otra, cuantos = 5) {
     if (modo !== 'mapa') cambiarModo('mapa');
@@ -165,7 +165,7 @@ const Mapa = (() => {
     if (modo !== 'mapa') cambiarModo('mapa');
     cerrar(); abierta = { ...lugar }; el('ficha').scrollTop = 0; if (clase && !alDia()) consultar(); ficha(); Lector.ir(el('ficha').querySelector('[role=heading]'));
     const p = lugar.estacion >= 0 ? base.estaciones[lugar.estacion] : base.paradas[lugar.parada];
-    foco = L.circleMarker([p[1], p[2]], { radius: 13, color: '#0b57b7', weight: 4, fill: false, interactive: false }).addTo(mapa);
+    foco = L.circleMarker([p[1], p[2]], { radius: 13, color: colorPrincipal(), weight: 4, fill: false, interactive: false }).addTo(mapa);
     const vs = lugar.estacion >= 0 ? Viaje.vagonesDe(lugar.estacion).filter(v => v.nombre.length === 1) : [];
     if (vs.length > 1) letras = L.layerGroup(vs.map(v => L.marker([v.lat, v.lon], { icon: L.divIcon({ className: 'letra-vagon', html: v.nombre, iconSize: [30, 30] }), title: `Vagón ${v.nombre}`, zIndexOffset: 900 }).on('click', () => { abierta.vista = 'vagones'; el('ficha').scrollTop = 0; ficha(); }))).addTo(mapa);
     const z = Math.max(mapa.getZoom(), vs.length > 1 ? 17 : 16), alto = mapa.getSize().y, abajo = el('ficha').offsetHeight, arriba = document.querySelector('header').offsetHeight;

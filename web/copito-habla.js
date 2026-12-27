@@ -34,8 +34,10 @@ const CopitoHabla = (() => {
   // Aparecer al abrir la app
   let caja = null, reloj = 0, ronda = 0, oculta = 0;
   const toca = (a, b, m = 6) => a.left < b.right + m && a.right > b.left - m && a.top < b.bottom + m && a.bottom > b.top - m;
+  /** El dibujo del final, cuando la apariencia trae uno. */
+  function paisaje() { const i = el('inicio'), alto = parseFloat(getComputedStyle(i).paddingBottom), r = i.getBoundingClientRect(), top = r.top + i.scrollHeight - i.scrollTop - alto; return alto > 60 ? [{ left: r.left, right: r.right, top, bottom: top + alto, height: alto }] : []; }
   /** Lo que no puede tapar: todo lo que hay en el inicio. */
-  const ocupado = () => [...el('inicio').children].filter(e => e !== caja).flatMap(e => e.id === 'preferidos' ? [...e.children].filter(x => x.childNodes.length) : [e]).map(e => e.getBoundingClientRect()).filter(r => r.height > 0);
+  const ocupado = () => [...paisaje(), ...[...el('inicio').children].filter(e => e !== caja).flatMap(e => e.id === 'preferidos' ? [...e.children].filter(x => x.childNodes.length) : [e]).map(e => e.getBoundingClientRect()).filter(r => r.height > 0)];
   /** Un sitio libre al azar, lejos del de la última vez si se puede. Devuelve false si no cabe. */
   function acomodar() {
     const i = el('inicio'), m = i.getBoundingClientRect(), no = ocupado(), antes = g().sitio;
@@ -49,8 +51,8 @@ const CopitoHabla = (() => {
   }
   /** Al lado de su puesto de siempre, sobre el nombre de la app. */
   function enElTitulo() {
-    const i = el('inicio').getBoundingClientRect(), a = el('verCopito').getBoundingClientRect(), c = caja.querySelector('.callar'); caja.className = 'titular'; c.textContent = 'Callar'; c.setAttribute('aria-label', 'Callar a Copito'); caja.style.left = '10px'; caja.style.width = `${a.left - i.left - 18}px`;
-    if (caja.closest('[data-grande]') || a.left - i.left < 200 || caja.offsetHeight > a.height + 14) { caja.style.width = ''; c.textContent = 'Callar a Copito'; return false; }
+    const i = el('inicio').getBoundingClientRect(), a = el('verCopito').getBoundingClientRect(), c = caja.querySelector('.callar'); caja.className = 'titular'; c.textContent = 'Callar'; c.setAttribute('aria-label', `Callar a ${Copito.nombre()}`); caja.style.left = '10px'; caja.style.width = `${a.left - i.left - 18}px`;
+    if (caja.closest('[data-grande]') || a.left - i.left < 200 || caja.offsetHeight > a.height + 14) { caja.style.width = ''; c.textContent = `Callar a ${Copito.nombre()}`; return false; }
     caja.style.top = `${a.top - i.top + el('inicio').scrollTop + (a.height - caja.offsetHeight) / 2}px`; return true;
   }
   const libre = () => modo === 'inicio' && !document.hidden && !document.querySelector('.panel:not([hidden]),#inicio .desplega.abierto,.globito') && !Acompanar.actual() && !el('copitoAvisa').childNodes.length;
@@ -61,17 +63,17 @@ const CopitoHabla = (() => {
   /** Las frases para saludar, en orden al azar y sin la de la última vez. */
   const saludos = () => suyas().abrir.map((f, k) => [Math.random(), k, di(f)]).filter(([, k]) => k !== g().frase).sort((a, b) => a[0] - b[0]);
   function preguntar() {
-    const f = nodo('form'), l = nodo('label', '', 'Hola, soy Copito. ¿Cómo te llamas?'), i = nodo('input'), b = nodo('div', 'par'); i.maxLength = LARGO; i.autocomplete = 'off'; i.setAttribute('autocapitalize', 'words'); i.enterKeyHint = 'done'; l.append(i);
+    const f = nodo('form'), l = nodo('label', '', `Hola, soy ${Copito.nombre()}. ¿Cómo te llamas?`), i = nodo('input'), b = nodo('div', 'par'); i.maxLength = LARGO; i.autocomplete = 'off'; i.setAttribute('autocapitalize', 'words'); i.enterKeyHint = 'done'; l.append(i);
     b.append(nodo('button', 'si', 'Listo'), boton('Ahora no', () => { poner({ nombre: '' }); irse(); })); f.append(l, nodo('small', '', 'Tu nombre no sale de este celular.'), b);
     f.onsubmit = e => { e.preventDefault(); const n = limpio(i.value); if (!n) return i.focus(); i.blur(); poner({ nombre: n, frase: 0 }); const p = Copito.descubre(); saludar(...(p ? descubre(p) : [di(suyas().abrir[0])])); }; return f;
   }
   function nueva() { const [, k, t] = saludos()[0]; poner({ frase: k }); return t; }
   /** Cambia lo que dice el globo sin mover a Copito de su sitio. */
   function saludar(t, sub) {
-    const p = nodo('p', '', t), c = boton('Callar a Copito', callar, 'callar'); caja.querySelector('.dice').replaceChildren(p, ...(sub ? [nodo('small', '', sub)] : []), c); const a = caja.querySelector('.copito'); if (a) Copito.saltar(a); vigilar(ahora() * 1000 + DURA);
+    const p = nodo('p', '', t), c = boton(`Callar a ${Copito.nombre()}`, callar, 'callar'); caja.querySelector('.dice').replaceChildren(p, ...(sub ? [nodo('small', '', sub)] : []), c); const a = caja.querySelector('.copito'); if (a) Copito.saltar(a); vigilar(ahora() * 1000 + DURA);
   }
   /** Lo primero que dice al salir del huevo y cuál le tocó. Queda presentado. */
-  function descubre(p) { Copito.presentado(); return [nace(), `Te tocó un Copito ${p}.`]; }
+  function descubre(p) { Copito.presentado(); return [nace(), `Te tocó un ${Copito.nombre()} ${p}.`]; }
   /** Se va solo al rato, si la persona sale del inicio o si algo se abre donde él está. */
   function vigilar(hasta) {
     clearInterval(reloj); reloj = setInterval(() => { if (!caja) return; const r = caja.getBoundingClientRect(), titular = caja.classList.contains('titular'); if (hasta && ahora() * 1000 > hasta || !libre() || !titular && ocupado().some(o => toca(r, o, -2))) irse(); }, 150);
@@ -79,10 +81,10 @@ const CopitoHabla = (() => {
   function aparecer() {
     if (caja || !habla() || !libre() || Nativo.estado.lector) return; // a quien oye la pantalla no se le atraviesa
     const e = g(), le = Copito.descubre(); let pregunta = e.nombre === undefined && (e.veces || 0) < PREGUNTAS; const ave = boton('', () => { if (!caja.querySelector('form')) saludar(nueva()); else Copito.saltar(ave.firstChild); }, 'ave');
-    ave.setAttribute('aria-label', 'Copito'); ave.append(Copito.dibujo(Copito.etapa(), 116)); const dice = nodo('div', 'dice'); caja = nodo('div'); caja.id = 'copitoHabla'; caja.append(ave, dice);
+    ave.setAttribute('aria-label', Copito.nombre()); ave.append(Copito.dibujo(Copito.etapa(), 116)); const dice = nodo('div', 'dice'); caja = nodo('div'); caja.id = 'copitoHabla'; caja.append(ave, dice);
     el('inicio').append(caja); if (pregunta) { dice.append(preguntar()); pregunta = acomodar(); } // si la pregunta no cabe, saluda, y el nombre se escribe en su panel
     if (!pregunta) {
-      const pone = (t, sub) => dice.replaceChildren(nodo('p', '', t), ...(sub ? [nodo('small', '', sub)] : []), boton('Callar a Copito', callar, 'callar')), tuyo = `Te tocó un Copito ${le}.`;
+      const pone = (t, sub) => dice.replaceChildren(nodo('p', '', t), ...(sub ? [nodo('small', '', sub)] : []), boton(`Callar a ${Copito.nombre()}`, callar, 'callar')), tuyo = `Te tocó un ${Copito.nombre()} ${le}.`;
       const lista = saludos(), dicha = k => { if (!le) poner({ frase: k }); return true; };
       const suelto = () => { le ? pone(nace(), tuyo) : pone(lista[0][2]); return acomodar() && dicha(lista[0][1]); }, arriba = () => { for (const [, k, t] of lista) { pone(le ? tuyo : t); if (enElTitulo()) return dicha(k); } return false; }; // en el título solo cabe lo corto
       if (!(le || Math.random() < .75 ? suelto() || arriba() : arriba() || suelto())) { caja.remove(); caja = null; return; }
@@ -99,7 +101,7 @@ const CopitoHabla = (() => {
   /** En su panel: el nombre y si habla. */
   function ajustes() {
     const l = nodo('label', 'campo', '¿Cómo te llamas?'), i = nodo('input'); i.maxLength = LARGO; i.autocomplete = 'off'; i.setAttribute('autocapitalize', 'words'); i.enterKeyHint = 'done'; i.value = g().nombre || ''; i.oninput = () => poner({ nombre: limpio(i.value) }); i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; l.append(i, nodo('small', '', 'Tu nombre no sale de este celular.'));
-    return [l, Avisos.interruptor('Que Copito me hable', !g().callado, si => { poner({ callado: !si }); Copito.pintar(); })];
+    return [l, Avisos.interruptor(`Que ${Copito.nombre()} me hable`, !g().callado, si => { poner({ callado: !si }); Copito.pintar(); })];
   }
   return { nace: () => g().callado ? '' : nace(), abrir, irse, frase, enViaje, enInicio, ajustes };
 })();
