@@ -26,12 +26,9 @@ const ImagenTiquete = (() => {
   function rayas(c, x, y, w, h) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = '#ffffff'; c.fillRect(x, y, w, h); c.strokeStyle = TINTA; c.lineWidth = 4; c.beginPath(); for (let i = Math.floor((x - h) / 12) * 12; i < x + w; i += 12) { c.moveTo(i, y + h); c.lineTo(i + h, y); } c.stroke(); c.restore(); }
   function caja(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
-  /** copito: la hoja de dibujos del Copito que la persona luce, o null. Va parado sobre la barra del recorrido, al final. */
-  function dibujar(g, v, r, propio, copito) {
-    const lienzo = document.createElement('canvas'); lienzo.width = ANCHO; lienzo.height = ALTO; const c = lienzo.getContext('2d', { alpha: false }), L = getComputedStyle(document.body).fontFamily, letra = (n, w = 600) => { c.font = `${w} ${n}px ${L}`; };
-    c.fillStyle = '#ffffff'; c.fillRect(0, 0, ANCHO, ALTO);
-    // Mapa
-    const lineas = g.tramos.map(t => t.puntos.slice(0, t.paradas[t.paradas.length - 1] + 1).map(p => [X(p[1]), Y(p[0])])), todo = lineas.flat(), xs = todo.map(p => p[0]), ys = todo.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  /** El recorrido sobre el mapa propio, en la franja de arriba. tramos: [{color, puntos, paradas}]. */
+  function trazar(c, tramos, propio, MAPA, L, letra) {
+    const lineas = tramos.map(t => t.puntos.slice(0, t.paradas[t.paradas.length - 1] + 1).map(p => [X(p[1]), Y(p[0])])), todo = lineas.flat(), xs = todo.map(p => p[0]), ys = todo.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const cabe = Math.min((ANCHO - 170) / Math.max(1e-6, x1 - x0), (MAPA - 150) / Math.max(1e-6, y1 - y0)), e = Math.min(cabe, 2 ** 16.5), z = Math.max(11, Math.min(16, Math.floor(Math.log2(e)))), s = e / 2 ** z, ox = (x0 + x1) / 2 * e - ANCHO / 2, oy = (y0 + y1) / 2 * e - MAPA / 2, P = p => [p[0] * e - ox, p[1] * e - oy];
     c.save(); c.beginPath(); c.rect(0, 0, ANCHO, MAPA); c.clip(); c.save(); c.scale(s, s); propio.dibujar(c, z, ox / s, oy / s, ANCHO / s, ESTILOS_MAPA.claro, L, 1.7 / s); c.restore();
     // Donde se acaban los datos del mapa, se desvanece en vez de cortarse
@@ -39,9 +36,15 @@ const ImagenTiquete = (() => {
     if (ax > 0) borra(0, 0, ax + 130, MAPA, ax + 4, 0, ax + 130, 0); if (bx < ANCHO) borra(bx - 130, 0, ANCHO - bx + 130, MAPA, bx - 4, 0, bx - 130, 0); if (ay > 0) borra(0, 0, ANCHO, ay + 90, 0, ay + 4, 0, ay + 90); if (by < MAPA) borra(0, by - 90, ANCHO, MAPA - by + 90, 0, by - 4, 0, by - 90);
     c.lineJoin = c.lineCap = 'round'; const traza = l => { c.beginPath(); l.forEach((p, i) => { const q = P(p); i ? c.lineTo(...q) : c.moveTo(...q); }); c.stroke(); };
     lineas.forEach((l, k) => { if (k) { const a = lineas[k - 1][lineas[k - 1].length - 1]; c.strokeStyle = TINTA; c.lineWidth = 8; c.setLineDash([1, 15]); traza([a, l[0]]); c.setLineDash([]); } });
-    lineas.forEach(l => { c.strokeStyle = '#ffffff'; c.lineWidth = 21; traza(l); }); lineas.forEach((l, k) => { c.strokeStyle = g.tramos[k].color; c.lineWidth = 13; traza(l); });
-    lineas.forEach((l, k) => { for (const p of [l[0], l[l.length - 1]]) { const q = P(p); c.beginPath(); c.arc(q[0], q[1], 12, 0, 7); c.fillStyle = '#ffffff'; c.fill(); c.lineWidth = 7; c.strokeStyle = g.tramos[k].color; c.stroke(); } });
+    lineas.forEach(l => { c.strokeStyle = '#ffffff'; c.lineWidth = 21; traza(l); }); lineas.forEach((l, k) => { c.strokeStyle = tramos[k].color; c.lineWidth = 13; traza(l); });
+    lineas.forEach((l, k) => { for (const p of [l[0], l[l.length - 1]]) { const q = P(p); c.beginPath(); c.arc(q[0], q[1], 12, 0, 7); c.fillStyle = '#ffffff'; c.fill(); c.lineWidth = 7; c.strokeStyle = tramos[k].color; c.stroke(); } });
     letra(19, 400); c.textBaseline = 'alphabetic'; c.textAlign = 'right'; c.fillStyle = '#ffffffd0'; c.fillRect(ANCHO - 392, MAPA - 32, 392, 32); c.fillStyle = GRIS; c.fillText('© OpenStreetMap, Overture Maps', ANCHO - 14, MAPA - 10); c.restore();
+  }
+  /** copito: la hoja de dibujos del Copito que la persona luce, o null. Va parado sobre la barra del recorrido, al final. */
+  function dibujar(g, v, r, propio, copito) {
+    const lienzo = document.createElement('canvas'); lienzo.width = ANCHO; lienzo.height = ALTO; const c = lienzo.getContext('2d', { alpha: false }), L = getComputedStyle(document.body).fontFamily, letra = (n, w = 600) => { c.font = `${w} ${n}px ${L}`; };
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, ANCHO, ALTO);
+    trazar(c, g.tramos, propio, MAPA, L, letra);
     // Título y cifras
     const hayCifras = [r.total, r.espera, r.pie].some(Boolean); c.textAlign = 'left'; c.fillStyle = TINTA; letra(44, 700); c.fillText(cortar(c, `${g.tramos[0].sube} a ${g.tramos[g.tramos.length - 1].baja}`, ANCHO - 2 * M - (copito && !hayCifras ? 150 : 0)), M, MAPA + 72);
     letra(27, 400); c.fillStyle = GRIS; c.fillText(g.dia, M, MAPA + 112);
@@ -68,5 +71,5 @@ const ImagenTiquete = (() => {
     c.textBaseline = 'alphabetic'; letra(23, 600); c.fillStyle = GRIS; c.fillText('Tiquete de viaje · Buses en vivo', M, ALTO - 24);
     return lienzo;
   }
-  return { dibujar, enPalabras, tiempo, filas };
+  return { dibujar, enPalabras, tiempo, filas, trazar, caja, cortar, ANCHO, M, TINTA, GRIS };
 })();

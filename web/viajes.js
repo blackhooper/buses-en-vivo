@@ -130,6 +130,34 @@ function crearPlaneador(base, datos, juntas = r => [r]) { // juntas: los código
     });
   }
 
+  /** Todas las parejas de rutas que llegan con un transbordo o sin ninguno, cada una con su mejor cambio. buscar() solo guarda la que llega primero:
+   *  si dos rutas llevan al mismo segundo bus, o llegan un minuto después, se pierden aunque sean igual de buenas. tope: hora de llegada que ya no interesa. */
+  function parejas(ini, fin, t0, sirve, tope) {
+    const llevan = new Map(), mejores = new Map(), lista = [], g = p => juntas(P[p][0])[0];
+    for (const s of fin.keys()) for (let x = 0; x < pasan[s].length; x += 2) { const p = pasan[s][x]; if (sirve[p]) llevan.has(p) ? llevan.get(p).push([pasan[s][x + 1], fin.get(s)]) : llevan.set(p, [[pasan[s][x + 1], fin.get(s)]]); }
+    /** Dónde bajarse del bus n de la variante p, si se sube en i, para terminar primero. */
+    const final = (p, n, i) => { let j = -1, t = INF; for (const [k, w] of llevan.get(p)) if (k > i) { const x = paso(V[p], n, k) + w; if (x < t) { t = x; j = k; } } return [j, t]; };
+    const anota = (k, t, pie, buses) => { const m = mejores.get(k); if (!m || t < m.t || t === m.t && pie < m.pie) mejores.set(k, { t, pie, buses }); };
+    // Primer bus: por cada ruta, a qué hora deja en cada parada
+    const desde = new Map(); for (const s of ini.keys()) for (let x = 0; x < pasan[s].length; x += 2) { const p = pasan[s][x], i = pasan[s][x + 1]; if (sirve[p]) desde.has(p) ? desde.get(p).set(i, t0 + ini.get(s)) : desde.set(p, new Map([[i, t0 + ini.get(s)]])); }
+    const deja = new Map();
+    for (const [p, suben] of desde) {
+      const v = V[p], ps = P[p][1], k = g(p); let n = -1, sube = 0; if (!deja.has(k)) deja.set(k, new Map()); const D = deja.get(k);
+      for (let i = Math.min(...suben.keys()); i < ps.length; i++) {
+        const x = n < 0 ? INF : paso(v, n, i); if (n >= 0) { const d = D.get(ps[i]); if (x < tope && (!d || x < d.t)) D.set(ps[i], { t: x, p, n, i: sube, j: i }); }
+        if (suben.has(i) && suben.get(i) + ABORDAR <= x) { const m = primero(v, i, suben.get(i) + ABORDAR); if (m >= 0 && (n < 0 || paso(v, m, i) < x)) { n = m; sube = i; } }
+      }
+      if (llevan.has(p) && n >= 0) { const [j, t] = final(p, n, sube); if (j >= 0 && t < tope) anota(`${k}`, t, 0, [{ p, n, i: sube, j }]); }
+    }
+    // Segundo bus: el primero que pasa después de llegar al cambio
+    for (const [a, D] of deja) for (const [s, d] of D) for (const [o, w] of [[s, 0], ...transbordos(s)]) for (let x = 0; x < pasan[o].length; x += 2) {
+      const p = pasan[o][x], i = pasan[o][x + 1]; if (!llevan.has(p)) continue; const b = g(p); if (b === a) continue;
+      const listo = d.t + w + ABORDAR, k = `${a},${b}`, n = primero(V[p], i, listo); if (n < 0) continue; const [j, t] = final(p, n, i); if (j < 0 || t >= tope) continue;
+      anota(k, t, w, [{ p: d.p, n: d.n, i: d.i, j: d.j }, { p, n, i, j }]);
+    }
+    for (const m of mejores.values()) lista.push(m.buses); return lista;
+  }
+
   // De atrás hacia adelante: sale lo más tarde posible sin perder ninguna conexión, para esperar menos.
   function ajustar(b, ini, fin, t0) {
     const pie = (a, c) => a === c ? 0 : (transbordos(a).find(x => x[0] === c) || [0, 0])[1];
@@ -175,7 +203,7 @@ function crearPlaneador(base, datos, juntas = r => [r]) { // juntas: los código
 
   /** desde y hasta: {lat, lon, parada?, estacion?}. fecha: 'AAAA-MM-DD'. minuto: minutos desde medianoche.
    *  op.llegar: el minuto es la hora límite de llegada. op.prefiere: 'rapido', 'transbordos' o 'pie'. */
-  function planear(desde, hasta, fecha, minuto, op = {}) { // op.ligera: solo la mejor, sin buscar alternativas. op.sin(patrón): recorridos que no se pueden usar
+  function planear(desde, hasta, fecha, minuto, op = {}) { // op.caben: cuántas opciones devuelve, 5 si no se dice. op.ligera: solo la mejor, sin buscar alternativas. op.sin(patrón): recorridos que no se pueden usar
     armar(new Date(fecha + 'T00:00:00Z'));
     const sv = op.servicio, permite = k => !SERVICIO[sv] || SERVICIO[sv].includes(tipoDe(k)), todos = Array.from({ length: NP }, (_, k) => permite(k) && !(op.sin && op.sin(k)));
     let ini = acceso(desde, 1000, sv), fin = acceso(hasta, 1000, sv);
@@ -185,10 +213,10 @@ function crearPlaneador(base, datos, juntas = r => [r]) { // juntas: los código
       while (b - a > 1) { const m = a + b >> 1; llega(minuto + m * 5) <= limite ? a = m : b = m; }
       const por = new Map(); let r;
       for (const antes of [0, 15, 30]) {
-        const x = planear(desde, hasta, fecha, minuto + a * 5 - antes, { prefiere: op.prefiere, servicio: sv }); r = r || x;
+        const x = planear(desde, hasta, fecha, minuto + a * 5 - antes, { prefiere: op.prefiere, servicio: sv, caben: op.caben }); r = r || x;
         for (const v of x.opciones) { const k = v.buses.map(b => P[b.p][0]).join(); if (v.llega <= limite && !(por.has(k) && por.get(k).sale >= v.sale)) { v.costo += limite - v.llega + antes * 6; por.set(k, v); } }
       }
-      return { ...r, opciones: ordenar([...por.values()].filter((v, i, t) => v.costo <= Math.min(...t.map(o => o.costo)) + 240), op.prefiere).slice(0, 5) };
+      return { ...r, opciones: ordenar([...por.values()].filter((v, i, t) => v.costo <= Math.min(...t.map(o => o.costo)) + 240), op.prefiere).slice(0, op.caben || 5) };
     }
     const t0 = minuto * 6, recto = metros(desde, hasta), res = [], vistos = new Set();
     const ag = k => base.rutas[P[k][0]][3];
@@ -203,6 +231,10 @@ function crearPlaneador(base, datos, juntas = r => [r]) { // juntas: los código
     };
     solo.todo(); if (!SERVICIO[sv] && !op.ligera) { solo.tm(); solo.sitp(); }
     if (op.prefiere === 'pie') { const a = ini, b = fin; ini = acceso(desde, 350, sv); fin = acceso(hasta, 350, sv); solo.todo(); ini = a; fin = b; }
+    if (!op.ligera && res.length) {
+      const mejor = Math.min(...res.map(v => v.costo));
+      for (const b of parejas(ini, fin, t0, todos, t0 + mejor * 1.4 + 48)) { const c = b.map(x => juntas(P[x.p][0])[0]).join(); if (!vistos.has(c)) { vistos.add(c); res.push(ajustar(b, ini, fin, t0)); } }
+    }
     // Otras opciones: repetir sin la ruta principal de las mejores.
     const quitadas = new Set();
     for (let n = 0; n < (op.ligera ? 0 : op.candidatas ? 5 : 3) && res.length; n++) {
@@ -210,6 +242,9 @@ function crearPlaneador(base, datos, juntas = r => [r]) { // juntas: los código
       quitadas.add(juntas(P[m.buses.reduce((a, b) => b.llega - b.sale > a.llega - a.sale ? b : a).p][0])[0]);
       probar(k => !quitadas.has(juntas(P[k][0])[0]));
     }
+    // Una ruta ya incluida en otra opción con menos buses no se repite con un bus de más, salvo que llegue antes o ahorre caminar.
+    const claves = new Map(res.map(v => [v, v.buses.map(b => juntas(P[b.p][0])[0])])), sobra = v => res.some(o => o.buses.length < v.buses.length && v.llega > o.llega - 18 && v.pieTotal > o.pieTotal - 30 && claves.get(o).every(r => claves.get(v).includes(r)));
+    res.splice(0, res.length, ...res.filter(v => !sobra(v)));
     res.sort((a, b) => a.costo - b.costo);
     const pie = recto * RODEO <= 2000 ? caminar(recto) : 0;
     const manga = op.prefiere && op.prefiere !== 'rapido' ? 1.8 : op.candidatas ? 1.7 : 1.4;
@@ -219,7 +254,7 @@ function crearPlaneador(base, datos, juntas = r => [r]) { // juntas: los código
     ordenar(buenas, op.prefiere);
     // Siempre se ofrece la de menos transbordos, aunque no sea de las cinco mejores.
     const simple = buenas.reduce((a, b) => b.buses.length < a.buses.length ? b : a, buenas[0]);
-    const caben = op.candidatas || 5; if (buenas.splice(caben).includes(simple)) buenas[caben - 1] = simple;
+    const caben = op.candidatas || op.caben || 5; if (buenas.splice(caben).includes(simple)) buenas[caben - 1] = simple;
     for (const v of buenas) for (const b of v.buses) b.cada = cada(b);
     return { t0, pie, metrosPie: Math.round(recto * RODEO), opciones: buenas };
   }

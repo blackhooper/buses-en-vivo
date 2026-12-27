@@ -63,7 +63,7 @@ const MiTiquete = (() => {
     const t = hecho(), mio = ++turno; if (!t) return; const { v, r } = cuentas(t); listo = null; falla = '';
     if (!r.medido) { abrir('Tiquete de viaje', [nodo('p', 'pregunta', 'No se pudo medir este viaje'), nodo('p', '', 'El celular no tuvo suficiente señal de ubicación en el camino.'), boton('Listo', () => { poner(null); cerrar(); Inicio.pintar(); })]); return; }
     poner({ ...t, visto: true }); imagen = nodo('img', 'tiquete'); imagen.alt = ImagenTiquete.enPalabras(t, v, r); pintar(t);
-    if (!propio) propio = crearMapaPropio(await (await fetch('calles.json')).json()); if (mio !== turno) return;
+    await mapaDeImagen(); if (mio !== turno) return;
     const copito = await Copito.imagen(); if (mio !== turno) return;
     ImagenTiquete.dibujar(t, v, r, propio, copito).toBlob(b => { if (mio !== turno || !b) return; listo = b; if (imagen.src) URL.revokeObjectURL(imagen.src); imagen.src = URL.createObjectURL(b); }, 'image/png');
   }
@@ -71,19 +71,23 @@ const MiTiquete = (() => {
     const conTarjeta = Nativo.estado && Nativo.estado.nfc !== 'no' && !t.pagos;
     abrir('Tiquete de viaje', [imagen, boton('Compartir', compartir), ...(falla ? [nodo('p', 'aviso ojo', falla)] : []), ...(conTarjeta ? [boton('Leer mi tarjeta para tener la hora exacta del pago', () => Tarjeta.abrir(), 'fila')] : []), boton('Borrar este tiquete', () => { poner(null); cerrar(); Inicio.pintar(); }, 'fila')]);
   }
-  async function compartir() {
-    if (!listo) return; falla = '';
+  /** El mapa con que se dibujan las imágenes. Se lee la primera vez que hace falta. */
+  const mapaDeImagen = async () => propio || (propio = crearMapaPropio(await (await fetch('calles.json')).json()));
+  const compartir = async () => { if (!listo) return; falla = ''; if (!await enviar(listo)) { falla = NO_SALIO; pintar(g()); } }, NO_SALIO = 'No se pudo compartir. Inténtalo otra vez.';
+  /** Abre el menú de compartir del celular con una imagen. false si no se pudo. */
+  async function enviar(imagen) {
     try {
-      const b = new Uint8Array(await listo.arrayBuffer()), N = 45000; // múltiplo de 3: cada pedazo se puede leer solo
+      const b = new Uint8Array(await imagen.arrayBuffer()), N = 45000; // múltiplo de 3: cada pedazo se puede leer solo
       for (let i = 0; i * N < b.length; i++) { const d = btoa(String.fromCharCode(...b.subarray(i * N, (i + 1) * N))).replace(/\+/g, '-').replace(/\//g, '_'); if (!(await Nativo.pedir('compartir/parte', { i, d })).bien) throw Error(); }
       if (!(await Nativo.pedir('compartir', { imagen: 1, t: '' })).bien) throw Error();
-    } catch (e) { falla = 'No se pudo compartir. Inténtalo otra vez.'; pintar(g()); }
+      return true;
+    } catch (e) { return false; }
   }
 
   function abrir(titulo, n) { el('tituloTiquete').textContent = titulo; Lector.cambiar(el('contenidoTiquete'), n); const s = el('tiquete'), nueva = s.hidden; s.hidden = false; if (nueva) s.scrollTop = 0; }
   function cerrar() { if (el('tiquete').hidden) return false; el('tiquete').hidden = true; turno++; return true; }
   return {
-    puede, extra, boton: boton_, recoger, cerrar, andando,
+    puede, extra, boton: boton_, recoger, cerrar, andando, enviar, mapaDeImagen, NO_SALIO, panel: abrir,
     /** Desde la notificación. */
     abrir: () => recoger().then(mostrar),
     /** La fila del inicio, cuando hay un tiquete listo. */

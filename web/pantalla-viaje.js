@@ -129,8 +129,8 @@ const Viaje = (() => {
     setTimeout(() => {
       if (mio !== turno) return;
       const f = cuando ? cuando.fecha : bogota(), min = +f.slice(11, 13) * 60 + +f.slice(14, 16);
-      const pedir = s => plan.planear(puntos.desde, puntos.hasta, f.slice(0, 10), min, { llegar: !!cuando && cuando.llegar, prefiere: prefiere.value, servicio: s, candidatas: cuando ? 0 : 10 });
-      resultado = pedir(servicio);
+      const pedir = s => plan.planear(puntos.desde, puntos.hasta, f.slice(0, 10), min, { llegar: !!cuando && cuando.llegar, prefiere: prefiere.value, servicio: s, candidatas: cuando ? 0 : 10, caben: 10 });
+      cuantas = 5; resultado = pedir(servicio);
       resultado.pedido = min; resultado.todas = resultado.opciones; mostradas = null; opciones(); comparar(pedir, mio);
     }, 40);
   }
@@ -236,12 +236,13 @@ const Viaje = (() => {
   const seguras = todas => { const l = sinRodeos(todas), d = new Map(l.map(o => [o, plan.limites(o, diaDe()).some(dudoso)])); return [...l.filter(o => !d.get(o)), ...l.filter(o => d.get(o))]; };
   /** Quita la que hace cambiar de bus más veces para llegar igual, si empiezan en el mismo bus y no ahorra caminar. */
   const sinRodeos = l => l.filter(o => !l.some(p => p.buses.length < o.buses.length && claveDe(p).split(',')[0] === claveDe(o).split(',')[0] && p.sale >= o.sale - 6 && p.llega <= o.llega + 12 && p.pieTotal <= o.pieTotal + 30));
-  /** Las cinco mejores. Saliendo ahora, con lo que falta de verdad para cada bus. */
+  let cuantas = 5; // las que se ven; al pie se piden las demás
+  /** Las mejores. Saliendo ahora, con lo que falta de verdad para cada bus. */
   function actualizar() {
-    const r = resultado; if (cuando) return;
+    const r = resultado; r.hay = r.todas.length; if (cuando) { r.opciones = r.todas.slice(0, cuantas); return; }
     const v = Mapa.conEspera(r.todas, prefiere.value, puntos.desde.estacion >= 0);
-    if (!v || !v.length) { r.conVivo = false; r.opciones = seguras(r.todas).slice(0, 5); mostradas = null; return; }
-    const orden = seguras(v); let cinco = orden.slice(0, 5);
+    if (!v || !v.length) { r.conVivo = false; const l = seguras(r.todas); r.hay = l.length; r.opciones = l.slice(0, cuantas); mostradas = null; return; }
+    const orden = seguras(v); let cinco = orden.slice(0, cuantas); r.hay = orden.length;
     // Mientras miras la lista, el orden solo cambia si otra opción pasa a ganar por más de 2 minutos.
     if (mostradas) { const viejas = mostradas.map(k => v.find(o => claveDe(o) === k)); if (viejas.every(Boolean) && (abierta || orden[0].costo > viejas[0].costo - 12)) cinco = viejas; }
     r.conVivo = true; r.opciones = cinco; mostradas = cinco.map(claveDe);
@@ -344,6 +345,7 @@ const Viaje = (() => {
       b.onclick = e => { const i = e.target.closest('[data-senal]'); if (i) return explicar(i); if (leer('porVoz', '') !== 'si') return tocar(k); if (!abre) tocar(k); for (const x of porVoz(o)) x.onclick(); };
       b.dataset.k = k; b.setAttribute('aria-expanded', abre); b.setAttribute('aria-label', enFrase(o, r.opciones.indexOf(o) + 1, r.opciones.length, con)); nodos.push(b); if (abre) nodos.push(abierta.nodo);
     }
+    if (r.hay > cuantas) { const b = nodo('button', 'fila', 'Más opciones'); b.onclick = () => { cuantas = 10; mostradas = null; opciones(true); }; nodos.push(b); }
     h.classList.toggle('con-pasos', !!abierta);
     nodos.forEach((e, i) => { if (!e.dataset.k) e.dataset.k = `${e.className}|${i}`; });
     if (refresco === true) { Lector.refrescar(h, nodos); h.scrollTop = arriba; pintar(); return; } h.replaceChildren(...nodos); abrirHoja();
@@ -443,8 +445,28 @@ const Viaje = (() => {
     const dia = diaDe(), cero = Date.parse(dia + 'T00:00:00-05:00'); if (!esAhora(o, cero)) return [];
     return MiTiquete.boton(o, claveDe(o) + '|' + corto(puntos.hasta), () => seguimiento(o, dia, puntos.hasta), { ...puntos.hasta });
   }
-  /** Los avisos y, al lado, el tiquete. */
-  function acciones(o) { const n = [...acompanar(o), ...tiquete(o)]; if (!n.length) return []; const d = nodo('div', 'del-viaje'); d.append(...n); return [d]; }
+  /** La ruta escogida, contada para quien no tiene la app. conSalida: con la dirección de salida, si es una dirección. */
+  function paraCompartir(o, conSalida) {
+    const quieto = p => p.estacion >= 0 || p.parada >= 0, dia = diaDe(), N = o.buses.length, uno = terminaAlBajar(o), deAqui = /^Mi ubicación/.test(puntos.desde.nombre), hasta = /^Mi ubicación/.test(puntos.hasta.nombre) ? 'el destino' : corto(puntos.hasta), mayus = t => t[0].toUpperCase() + t.slice(1);
+    const salida = quieto(puntos.desde) ? corto(puntos.desde) : conSalida && !deAqui ? puntos.desde.nombre.replace(/^Punto cerca de /, '') : '', pasos = [];
+    if (o.aPie[0] >= 3) pasos.push({ que: 'pie', hora: reloj(o.sale), titulo: salida ? `Sal de ${salida}` : 'Punto de salida', lineas: [`Camina ${minutos(o.aPie[0])}`] });
+    o.buses.forEach((b, k) => {
+      const r = rutaDe(b), l = letreroDe(b), c = Colores.de(r, l), s = sitio(b.sube), n = b.j - b.i, sig = o.buses[k + 1], est = base.paradas[b.sube][4] >= 0;
+      pasos.push({ que: 'bus', hora: reloj(b.sale), marca: Colores.servicio(r)[0], codigo: l, color: c, tinta: Colores.tinta(c), titulo: destinoDe(b), sube: [`Súbete en ${est ? 'la estación ' : ''}`, `${s.lugar}${s.donde ? ` · ${s.donde}` : ''}`], lineas: [`${n === 1 ? '1 parada' : `${n} paradas`} · ${minutos(b.llega - b.sale)}${b.cada ? ` · pasa cada ${b.cada} min aprox.` : ''}`], baja: k === N - 1 && uno ? null : ['Bájate en ', sitio(b.baja).lugar], horaBaja: reloj(b.llega) });
+      if (sig) pasos.push({ que: 'cambio', titulo: 'Transbordo', lineas: [comoCambiar(b.baja, sig.sube, o.aPie[k + 1])] });
+    });
+    const u = o.aPie[N]; if (u >= 3 && !uno) pasos.push({ que: 'pie', titulo: `Camina ${minutos(u)}`, lineas: [] });
+    pasos.push({ que: 'fin', hora: reloj(o.llega), titulo: `${uno ? 'Bájate en' : 'Llegas a'} ${uno ? sitio(o.buses[N - 1].baja).lugar : hasta}`, lineas: [] });
+    return { titulo: `Cómo llegar a ${hasta}`, dia: mayus(new Date(dia + 'T00:00:00Z').toLocaleDateString('es-CO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })), horas: `${reloj(o.sale)} a ${reloj(o.llega)}`, dura: minutos(o.llega - o.sale), pasos,
+      tramos: o.buses.map(b => { const r = rutaDe(b), P = plan.P[b.p], d = P.donde || (P.donde = plan.crecientes(P[2])), S = i => [base.paradas[i][1], base.paradas[i][2]], q = [S(b.sube), ...decodificar(r[4]).slice(d[b.i] + 1, d[b.j] + 1), S(b.baja)]; return { color: Colores.de(r, letreroDe(b)), puntos: q, paradas: [0, q.length - 1] }; }),
+      escondida: !quieto(puntos.desde) && !deAqui && o.aPie[0] >= 3 };
+  }
+  /** "Compartir": la ruta como una imagen. */
+  function compartirRuta(o) {
+    if (!RutaImagen.puede()) return []; const b = nodo('button', 'pastilla'), i = nodo('i', 'icono'), t = nodo('span'); i.setAttribute('aria-hidden', 'true'); i.innerHTML = RutaImagen.DIBUJO; t.append(i, 'Compartir'); b.append(t); b.setAttribute('aria-label', 'Compartir la ruta como imagen'); b.onclick = () => RutaImagen.abrir(si => paraCompartir(o, si)); return [b];
+  }
+  /** Los avisos y, al lado, el tiquete y compartir. */
+  function acciones(o) { const n = [...acompanar(o), ...tiquete(o), ...compartirRuta(o)]; if (!n.length) return []; const d = nodo('div', 'del-viaje'); d.append(...n); return [d]; }
   /** Botón para hacer el viaje paso a paso y con voz. */
   function porVoz(o) {
     if (!PorVoz.ofrece()) return []; const b = nodo('button', 'fila', 'Viaje por voz'); b.append(nodo('small', '', 'Paso a paso, para seguirlo de oído'));
