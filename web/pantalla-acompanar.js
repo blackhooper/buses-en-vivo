@@ -16,10 +16,10 @@ const Acompanar = (() => {
     if (!caja) return; const v = actual(), n = [];
     if (!v && !armar && caja.isConnected) { caja = null; Inicio.pintar(); return; }
     if (v && (v.clave === clave || !armar)) {
-      const abre = !armar && Viaje.activo(), t = nodo(abre ? 'button' : 'span', abre ? 'abre' : ''); t.append(nodo('b', '', v.titulo), nodo('small', '', /, transbordo al /.test(v.titulo) ? v.texto.replace(/^(Faltan \d+ paradas),/, '$1 para el transbordo,') : v.texto)); Colores.enTexto(t, Viaje.rutasEnCurso()); if (abre) { t.append(nodo('span', '', 'Ver en el mapa')); t.onclick = Viaje.abrirActivo; }
+      const abre = !armar && Viaje.activo(), t = nodo(abre ? 'button' : 'span', abre ? 'abre' : ''); t.append(nodo('b', '', v.titulo), nodo('small', '', v.texto.replace(' para el transbordo', ''))); Colores.enTexto(t, Viaje.rutasEnCurso()); if (abre) { t.append(nodo('span', '', 'Ver en el mapa')); t.onclick = Viaje.abrirActivo; }
       n.push(t, boton('Terminar', terminar)); const viene = Viaje.mientrasEspera(); if (viene.length) { const d = nodo('div', 'espera todo'); d.dataset.k = 'espera'; d.append(...viene); n.push(d); }
       const dice = CopitoHabla.enViaje(v, viene.some(x => x.hasAttribute('data-cerca'))); if (dice) n.unshift(dice);
-      if (v.clave === clave && nuevo) n.push(nodo('small', 'todo', 'Puedes apagar la pantalla o usar otra app. El celular suena y vibra antes de cada transbordo y al llegar.'));
+      if (v.clave === clave && nuevo) n.push(nodo('small', 'todo', 'Puedes apagar la pantalla: el celular suena y vibra.'));
     } else if (armar) {
       n.push(boton(cuando(), empezar, 'principal'));
       if (falla) { const [t, b, que] = FALLAS[falla]; n.push(nodo('small', 'todo', t)); if (b) n.push(boton(b, () => Nativo.pedir('abrir', { q: que }))); }

@@ -22,7 +22,7 @@ const RutaImagen = (() => {
           if (pinta) { c.save(); caja(c, TX, y, wm + wc, alto, radio); c.clip(); c.fillStyle = tm ? TINTA : '#ffffff'; c.fillRect(TX, y, wm, alto); c.fillStyle = p.color; c.fillRect(TX + wm, y, wc, alto); c.restore(); caja(c, TX, y, wm + wc, alto, radio); c.strokeStyle = borde; c.lineWidth = 4; c.stroke(); letra(30, 700); escribe(p.marca, TX + 14, y + 42, tm ? '#ffffff' : p.color); letra(40, 700); escribe(p.codigo, TX + wm + 18, y + 45, p.tinta); letra(34, 700); escribe(p.hora, X1, y + 43, TINTA, 'right'); }
           const x = TX + wm + wc + 20; letra(32, 600); const rs = renglones(c, `hacia ${p.titulo}`, X1 - 190 - x); rs.forEach((r, i) => { if (pinta) escribe(r, x, y + 42 + i * 40); }); y += Math.max(alto, 22 + rs.length * 40) + 8;
           const par = ([a, b], cabe = X1 - TX) => { letra(34, 400); const w = c.measureText(a).width; letra(34, 700); const uno = w + c.measureText(b).width <= cabe; if (uno) { y += 46; if (pinta) { letra(34, 400); escribe(a, TX, y - 10); letra(34, 700); escribe(b, TX + w, y - 10); } } else { pon(a.trim(), 34, 400, TX, cabe, TINTA, 46); pon(b, 34, 700, TX, cabe, TINTA, 46); } };
-          par(p.sube); for (const l of p.lineas) pon(l, 28, 400, TX, X1 - TX, GRIS, 42); if (p.baja) { const antes = y; par(p.baja, X1 - TX - 190); if (pinta) { letra(34, 700); escribe(p.horaBaja, X1, antes + 36, TINTA, 'right'); } }
+          if (p.sube) par(p.sube); for (const l of p.lineas) pon(l, 28, 400, TX, X1 - TX, GRIS, 42); if (p.baja) { const antes = y; par(p.baja, X1 - TX - 190); if (pinta) { letra(34, 700); escribe(p.horaBaja, X1, antes + 36, TINTA, 'right'); } }
         } else {
           if (p.hora && pinta) { letra(34, 700); escribe(p.hora, X1, y + 36, TINTA, 'right'); }
           pon(p.titulo, p.que === 'fin' ? 38 : 34, p.que === 'cambio' || p.que === 'fin' ? 700 : 600, TX, libre, TINTA, p.que === 'fin' ? 50 : 46); for (const l of p.lineas) pon(l, 30, 400, TX, X1 - TX, p.que === 'cambio' ? TINTA : GRIS, 42);
@@ -49,13 +49,13 @@ const RutaImagen = (() => {
     const m = document.createElement('canvas'); m.width = ANCHO; m.height = MAPA; { const g = m.getContext('2d', { alpha: false }), l = (x, y = 600) => { g.font = `${y} ${x}px ${L}`; }; trazar(g, d.tramos, propio, MAPA, L, l); }
     c.save(); c.beginPath(); c.moveTo(A + 34, BORDE); c.arcTo(B, BORDE, B, BORDE + 34, 34); c.lineTo(B, cabeza); c.lineTo(A, cabeza); c.lineTo(A, BORDE + 34); c.arcTo(A, BORDE, A + 34, BORDE, 34); c.clip(); c.drawImage(m, 0, 0, ANCHO, MAPA, A, BORDE, B - A, MAPA * (B - A) / ANCHO); c.fillStyle = '#ffffff'; c.fillRect(A, BORDE + MAPA * (B - A) / ANCHO, B - A, 60); c.restore();
     // Para dónde, cuándo y cuánto
-    letra(54, 700); T.forEach((t, i) => escribe(t, X0, yT + i * 62 + 10)); const y = yT + T.length * 62; letra(32, 600); escribe(d.dia, X0, y + 14); letra(32, 400); escribe(`${d.horas} · ${d.dura}`, X0, y + 60, GRIS);
+    letra(54, 700); T.forEach((t, i) => escribe(t, X0, yT + i * 62 + 10)); const y = yT + T.length * 62; letra(32, 600); escribe(d.dia, X0, y + 14); letra(32, 400); escribe(d.dura, X0, y + 60, GRIS);
     if (copito) { const l = copito.height / 2; c.drawImage(copito, 0, 0, l, l, X1 - 172, corte - 198, 196, 196); }
     c.setLineDash([2, 16]); c.lineCap = 'round'; c.lineWidth = 6; c.strokeStyle = '#8a94a3'; c.beginPath(); c.moveTo(A + 48, corte); c.lineTo(B - 40, corte); c.stroke(); c.setLineDash([]);
-    pasos(corte + 50, true); letra(25, 400); escribe('Horas previstas, pueden cambiar.', X0, pie - 26, GRIS); letra(25, 700); escribe('Buses en vivo', X1, pie - 26, GRIS, 'right'); return lienzo;
+    pasos(corte + 50, true); letra(25, 400); escribe('Horario previsto', X0, pie - 26, GRIS); letra(25, 700); escribe('Buses en vivo', X1, pie - 26, GRIS, 'right'); return lienzo;
   }
   /** Lo mismo que muestra la imagen, para oírlo. */
-  const enPalabras = d => [`${d.titulo}. ${d.dia}, de ${d.horas}`, ...d.pasos.map(p => p.que === 'bus' ? `${p.hora}: toma ${p.codigo} hacia ${p.titulo}. ${p.sube.join('')}. ${p.lineas.join('. ')}${p.baja ? `. ${p.baja.join('')} a las ${p.horaBaja}` : ''}` : [p.hora ? `${p.hora}: ${p.titulo}` : p.titulo, ...p.lineas].join('. '))].join('. ').replace(/\.\./g, '.').replace(/ · /g, ', ').replace(/\u00a0/g, ' ') + '.';
+  const enPalabras = d => [`${d.titulo}. ${d.dia}, ${d.dura}`, ...d.pasos.map(p => p.que === 'bus' ? `${p.hora}: toma ${p.codigo} hacia ${p.titulo}. ${p.sube ? `${p.sube.join('')}. ` : ''}${p.lineas.join('. ')}${p.baja ? `. ${p.baja.join('')} a las ${p.horaBaja}` : ''}` : [p.hora ? `${p.hora}: ${p.titulo}` : p.titulo, ...p.lineas].join('. '))].join('. ').replace(/\.\./g, '.').replace(/ · /g, ', ').replace(/\u00a0/g, ' ') + '.';
 
   let turno = 0;
   /** La vista previa. arma(conSalida): lo que se va a contar. */

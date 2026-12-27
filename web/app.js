@@ -219,14 +219,14 @@ function mover() { if (document.hidden || !marcas.size) return; for (const [id, 
 const lejania = () => $('mapa').classList.toggle('lejos', deLejos()); mapa.on('zoomend', lejania); lejania(); mapa.on('zoomend', () => { if (base && (modo === 'viaje' || modo === 'rutas')) pintar(); else mover(); });
 mapa.on('zoomstart', () => $('mapa').classList.add('acercando')); mapa.on('zoomend', () => setTimeout(() => $('mapa').classList.remove('acercando'), 50));
 
-/** Botón redondo que pasa de verde a rojo según la edad del dato, entre `bien` y `mal` segundos. Al tocarlo muestra la hora. */
+/** Botón redondo que pasa de verde a rojo según la edad del dato, entre `bien` y `mal` segundos. Al tocarlo muestra la hora y, antes, el texto. */
 const vistos = {};
 function semaforo(b, clave, dato, bien, mal, texto = '') {
   const edad = dato ? ahora() - dato : 0, tono = dato ? Math.round(140 * (1 - Math.min(1, Math.max(0, (edad - bien) / (mal - bien))))) : 0;
   const vacio = clave === 'buses' && !dato && !!feed && !error, cuando = dato ? `Última actualización: ${hora(dato)}` : vacio ? 'Sin posiciones en vivo' : error ? 'Sin conexión con TransMilenio' : 'Cargando…', abierto = vistos[clave] > ahora();
   b.className = 'estado semaforo'; b.style.setProperty('--tono', dato || error || vacio ? `hsl(${tono} 75% 38%)` : '#8a94a3'); b.dataset.nivel = tono > 90 || !(dato || error || vacio) ? 'bien' : tono > 30 ? 'medio' : 'mal';
   if (b.getAttribute('aria-label') !== cuando + (texto && '. ' + texto)) b.setAttribute('aria-label', cuando + (texto && '. ' + texto));
-  const t = abierto ? (clave === 'buses' && hayTitilando ? 'Los que titilan son simulados. ' : '') + cuando : texto; b.classList.toggle('solo', !t);
+  const t = abierto ? [texto && dato ? `${texto} · ${hora(dato)}` : cuando, clave === 'buses' && hayTitilando ? 'Los que titilan son simulados' : ''].filter(Boolean).join('. ') : ''; b.classList.toggle('solo', !t);
   if (!b.firstChild) b.append(nodo('i'), nodo('span')); if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
   b.onclick = () => { vistos[clave] = vistos[clave] > ahora() ? 0 : ahora() + 5; semaforo(b, clave, dato, bien, mal, texto); };
   return b;

@@ -195,16 +195,16 @@ const Mapa = (() => {
     }
     for (const f of filas) {
       const b = nodo('button', 'paso'), tx = nodo('span', 'txt', destino(f.r, f.letrero)), c = nodo('span', 'cuando');
-      const hoy = f.primero === undefined ? 'Hoy no pasa' : `${f.franjas.map(v => Viaje.entre(...v)).join(' y ')}${f.cada ? ` · cada ${f.cada} min aprox.` : ''}`;
+      const hoy = f.primero === undefined ? 'Hoy no pasa' : `${f.franjas.map(v => Viaje.entre(...v)).join(' y ')}${f.cada ? ` · cada ${f.cada} min` : ''}`;
       if (f.corte && f.corte.ultimo - t <= 180) tx.append(nodo('small', 'fin', `Último: ${Viaje.reloj(f.corte.ultimo)}`));
       if (Avisos.deRuta(f.r[0]).length) tx.append(nodo('small', 'ojo', 'Tiene un aviso'));
       tx.append(nodo('small', '', (esEst && Viaje.sitio(f.parada).donde ? `${Viaje.sitio(f.parada).donde.replace('vagón', 'Vagón')} · ` : '') + hoy));
       if (f.vivos.length) {
         const g = u => { const [x, y] = vivo.rango(u); return y <= 2 ? 'Llegando' : `${x} a ${y} min`; };
-        c.append(nodo('span', 'vivo', g(f.vivos[0].u)), nodo('small', '', 'en vivo')); if (f.vivos[1]) c.append(nodo('small', '', `luego ${g(f.vivos[1].u)}`));
-      } else if (f.siguientes.length) c.append(nodo('span', '', Viaje.reloj(f.siguientes[0])), nodo('small', '', f.siguientes[0] >= 8640 ? 'mañana' : 'programado'));
+        const s = nodo('span', 'vivo'); s.append(Viaje.senal(true), g(f.vivos[0].u)); c.append(s); if (f.vivos[1]) c.append(nodo('small', '', `luego ${g(f.vivos[1].u)}`));
+      } else if (f.siguientes.length) { const s = nodo('span'); s.append(Viaje.senal(false), Viaje.reloj(f.siguientes[0])); c.append(s); if (f.siguientes[0] >= 8640) c.append(nodo('small', '', 'mañana')); }
       b.append(placa(f.r, f.letrero), tx, c); b.dataset.k = `bus ${f.r[0]} ${f.letrero} ${f.parada}`; b.setAttribute('aria-label', enFrase(f, t, hoy));
-      b.onclick = () => { ruta = f.r; cambiarModo('rutas'); }; n.push(b);
+      b.onclick = e => { const i = e.target.closest('[data-senal]'); if (i) return Viaje.explicar(i); ruta = f.r; cambiarModo('rutas'); }; n.push(b);
     }
     hoja(...n);
   }
