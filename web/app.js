@@ -10,23 +10,32 @@ const GRUPOS = { todas: null, tm: [1, 6], sitp: [3, 4, 5], alim: [2, 7] };
 
 const mapa = L.map('mapa', { zoomControl: false, zoomSnap: 0 }).setView([4.65, -74.1], 12);
 const calles = L.tileLayer('tiles/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap', updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 1 }); // se agrega al abrir la primera pantalla con mapa
-const propio = capaPropia(mapa, () => Extra.mapa(document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro'), () => Math.min(1.5, Tamano.elegido()));
+const propio = capaPropia(mapa, () => { const t = document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro'; return Contraste.si() ? `contraste-${t}` : Extra.mapa(t); }, () => Math.max(Contraste.si() ? 1.2 : 1, Math.min(1.5, Tamano.elegido())));
 let sinCalles = 0; // pedazos seguidos que no llegaron: si pasan de tres, sigue con el mapa propio
-/** Pone el mapa elegido en Ajustes. El propio también entra solo cuando el otro no responde. */
+const conPropio = () => leer('mapa', 'actual') === 'nuevo' || Contraste.si() || sinCalles > 3;
+/** Pone el mapa elegido en Ajustes. El propio también entra solo cuando el otro no responde y en alto contraste, porque del otro no se pueden cambiar los colores ni agrandar los nombres. */
 function ponerFondo() {
-  const quiere = leer('mapa', 'actual') === 'nuevo' || sinCalles > 3 ? propio : calles, otro = quiere === propio ? calles : propio; if (mapa.hasLayer(quiere)) return;
+  const quiere = conPropio() ? propio : calles, otro = quiere === propio ? calles : propio; if (mapa.hasLayer(quiere)) return;
   if (quiere === calles) { otro.remove(); calles.addTo(mapa); return; }
-  propio.cargar().then(() => { if (leer('mapa', 'actual') === 'nuevo' || sinCalles > 3) { calles.remove(); propio.addTo(mapa); } }).catch(() => { if (!mapa.hasLayer(calles)) calles.addTo(mapa); });
+  propio.cargar().then(() => { if (conPropio()) { calles.remove(); propio.addTo(mapa); } }).catch(() => { if (!mapa.hasLayer(calles)) calles.addTo(mapa); });
 }
 calles.on('tileload', () => { sinCalles = 0; }).on('tileerror', () => { if (++sinCalles === 4) ponerFondo(); });
 addEventListener('online', () => { if (sinCalles > 3) { sinCalles = 0; if (mapa.hasLayer(propio)) ponerFondo(); } });
 mapa.attributionControl.setPrefix('');
+/** En alto contraste, cada línea y cada parada del mapa va sin transparencia y con un filo negro (blanco en la oscura): un amarillo sobre blanco no se ve, por grueso que sea. */
+for (const [Clase, copia] of [[L.Polyline, (l, o) => L.polyline(l.getLatLngs(), o)], [L.CircleMarker, (l, o) => L.circleMarker(l.getLatLng(), { ...o, radius: l.getRadius(), fill: false })]]) Clase.addInitHook(function () {
+  const o = this.options; if (o.filo || o.className === 'a-pie' || this instanceof L.Circle || this instanceof L.Polygon) return; let filo = null, antes;
+  this.on('add', () => {
+    if (!Contraste.si()) return; antes = { opacity: o.opacity, weight: o.weight }; this.setStyle({ opacity: 1, weight: o.opacity < .6 ? o.weight - 2 : o.weight }); // la que iba más clara, ahora va más delgada
+    filo = copia(this, { filo: true, renderer: o.renderer, interactive: false, color: colorTinta(), weight: o.weight + 4, dashArray: o.dashArray }).addTo(this._map).bringToBack();
+  }).on('remove', () => { if (filo) { filo.remove(); filo = null; Object.assign(o, antes); } });
+});
 const capaRuta = L.layerGroup().addTo(mapa), capaBuses = L.layerGroup().addTo(mapa), marcas = new Map();
 
 const hora = s => new Date(s * 1000).toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 const hace = s => s < 5 ? 'ahora mismo' : s < 90 ? `hace ${Math.round(s)} s` : s < 5400 ? `hace ${Math.round(s / 60)} min` : `hace ${Math.round(s / 3600)} h`;
 /** El color principal de la app. */
-const colorPrincipal = () => getComputedStyle(document.documentElement).getPropertyValue('--principal').trim();
+const colorPrincipal = () => getComputedStyle(document.documentElement).getPropertyValue('--principal').trim(), colorTinta = () => getComputedStyle(document.documentElement).getPropertyValue('--tinta').trim();
 function nodo(tag, clase, texto) { const e = document.createElement(tag); if (clase) e.className = clase; if (texto != null) e.textContent = texto; return e; }
 function decodificar(s) {
   const out = []; let i = 0, a = 0, o = 0;
@@ -94,7 +103,7 @@ function elegir(id) {
 // Los buses simulados con el horario titilan, todos a la vez, y con ellos el botón de la última actualización.
 const BUS = 'M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.7V21h-3v-2H8v2H5v-2.3A2 2 0 0 1 4 17V5a2 2 0 0 1 2-2zm0 3v6h12V6zm1.5 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z';
 function dibujoBus(color, tam) {
-  const d = nodo('div', 'bus'); d.style.cssText = `width:${tam}px;height:${tam}px;background:${color}`;
+  const d = nodo('div', 'bus'); d.style.cssText = `width:${tam}px;height:${tam}px;background:${color = Colores.fondo(color)}`;
   d.innerHTML = `<svg style="fill:${Colores.tinta(color)}" viewBox="0 0 24 24"><path d="${BUS}"/></svg>`; return d;
 }
 const quieta = matchMedia('(prefers-reduced-motion: reduce)');
@@ -175,7 +184,7 @@ const modeloDe = r => r[3] === 6 ? r[6].some(l => /^[FZ]+63$/.test(l)) ? 'dualAr
 /** Letrero de la ruta sobre el bus. El que no se está rastreando lo dice ahí mismo. */
 function ponerLetrero(m, ru, color) {
   const solo = soloHorario(m.bus), l = m.letrero = nodo('span', 'letrero-bus', letrero(ru));
-  l.style.background = color; l.style.color = Colores.tinta(color); if (solo) l.append(nodo('small', '', 'Solo horario'));
+  l.style.background = Colores.fondo(color); l.style.color = Colores.tinta(color); if (solo) l.append(nodo('small', '', 'Solo horario'));
   m.ancho = letrero(ru).length * 7 + 14 + (solo ? 74 : 0); l.hidden = true; return l;
 }
 /** De cerca, el modelo 3D girado según el recorrido; de lejos o si no se sabe hacia dónde va, el ícono simple. Solo toca la página si cambió algo. */
@@ -314,8 +323,9 @@ async function buscarVersion() {
   buscandoVersion = false; boton.textContent = ACTUALIZAR; if (contesta) $('respuestaVersion').textContent = avisoVersion; if (ahora() > pedida) pedida = 0; if (!$('datos').hidden) detalle();
 }
 
-async function consultar() {
-  if (pidiendo || document.hidden || modo === 'inicio' && (!Inicio.esperaBus() || ahora() - ultimoIntento < 60) || base && modo === 'mapa' && Mapa.sinDescarga()) return;
+/** ya: hacen falta en este momento, sin mirar en qué pantalla se está. */
+async function consultar(ya) {
+  if (pidiendo || document.hidden || ya !== true && (modo === 'inicio' && !SinMirar.esperaBus() && (!Inicio.esperaBus() || ahora() - ultimoIntento < 60) || base && modo === 'mapa' && Mapa.sinDescarga())) return;
   pidiendo = true; ultimoIntento = ahora();
   const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 40000);
   try {
@@ -325,7 +335,7 @@ async function consultar() {
     feed = leerFeed(await r.arrayBuffer()); error = ''; anotarPosicion(); Mapa.lectura(feed);
     if (primera && modo === 'buscar' && !$('lista').scrollTop) listar();
   } catch (e) { error = e.name === 'AbortError' ? 'TransMilenio tardó demasiado' : e.message; }
-  clearTimeout(reloj); pidiendo = false; pintar();
+  clearTimeout(reloj); pidiendo = false; pintar(); if (SinMirar.esperaBus()) SinMirar.alDia();
 }
 
 /** Ubicación del celular. Bajo techo el GPS puede no contestar: ahí sirve la aproximada, por wifi y antenas. */
@@ -353,15 +363,18 @@ for (const id of ['muestraVivo', 'muestraSimulado', 'muestraHorario']) $(id).app
 $('copiarLectura').onclick = async () => { const b = $('copiarLectura').lastChild, bien = await Tarjeta.alPortapapeles(JSON.stringify(leer('ultimaLectura', null))); b.textContent = bien ? 'Copiada' : 'No pude copiarla'; };
 $('cerrarDatos').onclick = () => { $('datos').hidden = true; };
 $('actualizar').onclick = () => { pedida = ahora() + 360; $('respuestaVersion').textContent = ''; consultar(); buscarVersion(); };
-// La tecla Atrás de Android llama a esto; devuelve true si cerró algo.
-window.atras = () => { if (Globito.cerrar() || PorVoz.atras() || Salidas.cerrar()) return true; if (!$('guardar').hidden && Viaje.cerrarPaneles() || Copito.cerrar() || Tarjeta.cerrar() || MiTiquete.cerrar() || Viaje.cerrarPaneles()) return true; if (!$('organizar').hidden) { Favoritos.cerrarOrganizar(); return true; } if (!$('datos').hidden) { $('datos').hidden = true; return true; } if (modo === 'viaje' && Viaje.atras()) return true; if (Mapa.atras()) return true; return volver() || Inicio.cerrar(); };
+/** Cierra lo último que se abrió. Devuelve true si había algo. */
+const cadenaAtras = () => { if (Escribir.cerrar() || Globito.cerrar() || PorVoz.atras() || Salidas.cerrar()) return true; if (!$('guardar').hidden && Viaje.cerrarPaneles() || Copito.cerrar() || Tarjeta.cerrar() || MiTiquete.cerrar() || Viaje.cerrarPaneles()) return true; if (!$('organizar').hidden) { Favoritos.cerrarOrganizar(); return true; } if (!$('datos').hidden) { $('datos').hidden = true; return true; } if (modo === 'viaje' && Viaje.atras()) return true; if (Mapa.atras()) return true; return volver() || Inicio.cerrar(); };
+// La tecla Atrás de Android llama a esto.
+window.atras = () => Ayudas.cerrar() || (SinMirar.activo() ? SinMirar.atras() : cadenaAtras());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { consultar(); if (ahora() - ultimaBusqueda > 60) buscarVersion(); } });
 let latidos = 0;
 setInterval(() => { if (ahora() - ultimoIntento >= CADA) consultar(); else if (!document.hidden && base && ++latidos % 15 === 0) pintar(); else estado(); mover(); Avisos.cadaTanto(); if (!document.hidden && ultimaBusqueda && ahora() - ultimaBusqueda > (pedida ? 30 : 300)) buscarVersion(); }, 1000);
 
 /** Lo que se tocó en una notificación o en el widget. */
 function irA(que) {
-  if (que === 'avisos') cambiarModo('avisos');
+  if (SinMirar.activo()) { if (que) PantallasSinMirar.irA(que); }
+  else if (que === 'avisos') cambiarModo('avisos');
   else if (que === 'favoritos') { cambiarModo('inicio'); if (Favoritos.masUsados(1).length) Favoritos.organizar(); }
   else if (que === 'tarjeta') { cambiarModo('inicio'); Tarjeta.abrir('recargar'); }
   else if (/^fav\//.test(que)) { cambiarModo('inicio'); Favoritos.abrirId(que.slice(4)); }
@@ -398,7 +411,11 @@ Promise.all(['rutas.json', 'viajes.json', 'servicios.json', 'futuras.json', 'acc
   grupos = crearGrupos(base.rutas, partesDe); lugarDe = new Map(base.rutas.map((r, i) => [r[0], i]));
   const plan = crearPlaneador(base, horarios, i => grupos[i]);
   Mas.iniciar(servicios); Avisos.iniciar(); Viaje.iniciar(plan, accesos); Mapa.iniciar(plan, futuras); Salidas.iniciar(plan); PorVoz.iniciar(plan, accesos); MiTiquete.iniciar(plan); Inicio.iniciar(); Inicio.pintar(); Viaje.ponerReloj();
-  irA(location.hash.slice(1)); Nativo.al('abrir', o => irA(o.que)); Promise.all([Nativo.revisar(), extra]).then(() => { Copito.enMapa(); PorVoz.retomar(); MiTiquete.recoger(); Avisos.seguir(); Inicio.pintar(); Salidas.enviar(); CopitoHabla.abrir(); });
+  const que = location.hash.slice(1), sinMirar = leer('sinMirar', false); if (!sinMirar) irA(que); Nativo.al('abrir', o => irA(o.que));
+  Promise.all([Nativo.revisar(), extra]).then(() => {
+    if (sinMirar && SinMirar.puede()) { if (que) { SinMirar.prender(true); irA(que); } else SinMirar.empezar('Buses en vivo.'); } else if (sinMirar) { delete document.documentElement.dataset.sinMirar; irA(que); }
+    Copito.enMapa(); PorVoz.retomar(); MiTiquete.recoger(); Avisos.seguir(); Inicio.pintar(); Salidas.enviar(); if (!SinMirar.activo() && !Ayudas.preguntar()) CopitoHabla.abrir();
+  });
   fetch('version.json').then(r => r.json()).then(v => { version = v.version; for (const e of document.querySelectorAll('.version')) e.textContent = `Versión ${version}`; Inicio.pintar(); });
   fetch('app/lista').then(r => r.json()).then(v => { nativo = v.nativo; Viaje.conUbicacion(nativo >= 3); $('cercaLista').hidden = nativo < 3; MiLugar.mostrar(nativo >= 3); }).catch(() => {}).then(buscarVersion);
 });

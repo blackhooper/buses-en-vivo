@@ -182,6 +182,6 @@ function crearViajeVoz({ base, plan, guia, sitio, hablado, rango, esquina = () =
   /** Qué tan enredado es un cambio: 1 quedarse ahí, 5 salir de la estación. */
   const peso = c => ({ ahi: 1, vagon: 1, otro: 1 + (c.pasos || 1), largo: 3, sale: 5 })[c.tipo];
 
-  return { pasos, llega, voy, yaVa, enLaCalle, ahiMismo, equivocado, pasado, seguir, tomar, dice, buscar, cambio, salida, repetidas, tocayos, hora, minutos };
+  return { pasos, llega, voy, yaVa, enLaCalle, hacia: (a, b) => viento(entre([0, a.lat, a.lon], [0, b.lat, b.lon])), rumbo: (p, k) => viento(guia.rumbo(p, k)), ahiMismo, equivocado, pasado, seguir, tomar, dice, buscar, cambio, salida, repetidas, tocayos, hora, minutos };
 }
 if (typeof module === 'object') module.exports = crearViajeVoz;

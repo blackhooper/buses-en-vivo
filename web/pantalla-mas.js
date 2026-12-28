@@ -55,6 +55,8 @@ const Mas = (() => {
   }
   /** Un selector en una fila y, si la elegida lo necesita, qué hace. */
   const apariencia = luego => [opciones(Object.entries(TEMAS).filter(([k]) => k !== 'celular' || Nativo.estado).map(([k, [t]]) => [k, t]), leer('tema', 'claro'), k => { guardar('tema', k); tema(); luego(); }, 'Apariencia'), ...[(TEMAS[leer('tema', 'claro')] || [])[1]].filter(Boolean).map(s => aviso(s))];
+  /** Lo mismo en alto contraste: todo lo que ya está pintado, el mapa incluido, toma los colores nuevos. */
+  function ponerContraste(si) { Contraste.poner(si); if (mapa.hasLayer(calles) || mapa.hasLayer(propio)) { if (mapa.hasLayer(propio)) propio.redraw(); ponerFondo(); } Inicio.pintar(); }
   /** Con qué mapa se dibujan las calles. */
   const fondo = luego => [opciones([['actual', 'Actual'], ['nuevo', 'Nuevo']], leer('mapa', 'actual'), k => { guardar('mapa', k); if (conMapa() || mapa.hasLayer(calles) || mapa.hasLayer(propio)) ponerFondo(); luego(); }, 'Mapa')];
   /** Tamaño de letras, botones e iconos. Se suma al que ya tenga el celular. */
@@ -62,8 +64,15 @@ const Mas = (() => {
   /** Si al escoger un viaje se abre de una vez paso a paso y con voz. */
   const porVoz = luego => [opciones(Nativo.estado.lector ? [['', 'Cuando lo pida'], ['si', 'En todos los viajes']] : [['', 'No'], ['pida', 'Cuando la pida'], ['si', 'Siempre']], Nativo.estado.lector && leer('porVoz', '') === 'pida' ? '' : leer('porVoz', ''), k => { guardar('porVoz', k); luego(); }, 'Guía por voz en los viajes')];
 
+  function sinMirar() { const b = Avisos.interruptor('Usar sin mirar', false, () => SinMirar.empezar()); b.firstChild.append(nodo('small', '', 'La app habla y se maneja con gestos')); return b; }
+  /** Todo lo que ayuda a quien ve poco o nada, en un solo sitio. */
+  const accesibilidad = luego => {
+    const parte = (t, n) => { const d = nodo('div', 'parte'); d.append(nodo('span', '', t), ...n); return d; };
+    return [parte('Tamaño de letra', letra(luego)), Avisos.interruptor('Alto contraste', Contraste.si(), ponerContraste), ...(PorVoz.puede() ? [parte('Guía por voz en los viajes', porVoz(luego))] : []), ...(SinMirar.puede() ? [sinMirar()] : (Nativo.estado || {}).voz === 'no' ? [aviso(`Para usar la app sin mirar, ${Voz.FALTA}`)] : [])];
+  };
+
   return {
-    tarifa, recarga, apariencia, letra, porVoz, fondo, tema, transbordos: () => ({ ventana: datos.tarifa.ventana, maximo: datos.tarifa.transbordos }), distancia, horas,
+    tarifa, recarga, apariencia, accesibilidad, ponerContraste, fondo, tema, transbordos: () => ({ ventana: datos.tarifa.ventana, maximo: datos.tarifa.transbordos }), distancia, horas,
     /** Lo que se dibuja en el mapa para una clase de servicio. */
     puntos(k) {
       const lista = sitios(k).filter(x => x[0]).map(([p, detalle]) => ({ p, detalle: () => typeof detalle === 'function' ? detalle() : detalle }));

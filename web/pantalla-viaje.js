@@ -31,8 +31,8 @@ const Viaje = (() => {
   // Buscador de estaciones y paradas
   let lugares, direcciones = null, pidiendo = false;
   function cargarDirecciones() { // 3 MB: solo cuando se va a escribir un origen o un destino
-    if (direcciones || pidiendo) return; pidiendo = true;
-    fetch('direcciones.json').then(r => { if (!r.ok) throw Error(); return r.json(); }).then(d => { direcciones = crearDirecciones(d); if (!el('punto').hidden && el('buscarPunto').value) listarLugares(); }).catch(() => {}).then(() => { pidiendo = false; });
+    if (direcciones || pidiendo) return pidiendo || Promise.resolve();
+    return pidiendo = fetch('direcciones.json').then(r => { if (!r.ok) throw Error(); return r.json(); }).then(d => { direcciones = crearDirecciones(d); if (!el('punto').hidden && el('buscarPunto').value) listarLugares(); }).catch(() => {}).then(() => { pidiendo = false; });
   }
   function prepararLugares() {
     const usadas = new Set(base.paradas.map(s => s[4]));
@@ -45,23 +45,25 @@ const Viaje = (() => {
     const palabras = q.split(/\s+/), punt = l => (l.codigo && l.codigo.toLowerCase() === q ? 0 : 4) + (l.estacion >= 0 ? 0 : 2) + (l.busca.startsWith(q) ? 0 : 1);
     return lugares.filter(l => palabras.every(p => l.busca.includes(p))).sort((a, b) => punt(a) - punt(b) || a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
   }
+  /** Lo que cumple con lo escrito o lo dicho: { r: los sitios por grupos, falta: qué hacer si es una dirección que no aparece }. soloParadas: sin direcciones ni lugares guardados. */
+  function encontrar(texto, soloParadas) {
+    const q = plano(texto.trim()), mios = soloParadas ? [] : Favoritos.lista('lugar').filter(l => plano(l.nombre).includes(q)); let r = paradas(q).slice(0, 60), falta = '';
+    if (!soloParadas && direcciones) {
+      const d = direcciones.direccion(q), grupo = (nombre, l) => l.map((x, i) => i ? x : { ...x, grupo: nombre }), otros = d.entendida ? [] : direcciones.lugares(q);
+      const corte = r.findIndex(l => !(l.estacion >= 0)), est = corte < 0 ? r : r.slice(0, corte), par = corte < 0 ? [] : r.slice(corte);
+      r = [...grupo('Direcciones', d.lista), ...grupo('Estaciones', est), ...grupo('Lugares y barrios', otros), ...grupo('Paradas', par)];
+      if (d.entendida && !d.lista.length) falta = 'No encontré esa dirección. Escríbela así: Calle 72 # 10-34, o Carrera 7 con Calle 32. Si es en el sur, agrega Sur.';
+    }
+    return { r: [...mios.map((l, i) => i ? l : { ...l, grupo: 'Favoritos' }), ...r], falta };
+  }
   function listarLugares() {
-    const q = plano(el('buscarPunto').value.trim()), mios = q ? Favoritos.lista('lugar').filter(l => plano(l.nombre).includes(q)) : [];
+    const q = plano(el('buscarPunto').value.trim());
     let r, falta = '';
     if (!q) {
       const vistos = new Set(), unicos = (l, g) => l.filter(x => !vistos.has(Favoritos.idLugar(x)) && vistos.add(Favoritos.idLugar(x)) && (!pide.paradas || x.estacion >= 0 || x.parada >= 0)).map((x, i) => i ? x : { ...x, grupo: g });
       if (pide.menos) vistos.add(Favoritos.idLugar(pide.menos)); r = [...unicos([...Favoritos.lista('lugar'), ...Favoritos.lista('parada')], 'Favoritos'), ...unicos(Favoritos.recientes(), 'Recientes')];
     }
-    else {
-      r = paradas(q).slice(0, 60);
-      if (!pide.paradas && direcciones) {
-        const d = direcciones.direccion(q), grupo = (nombre, l) => l.map((x, i) => i ? x : { ...x, grupo: nombre }), otros = d.entendida ? [] : direcciones.lugares(q);
-        const corte = r.findIndex(l => !(l.estacion >= 0)), est = corte < 0 ? r : r.slice(0, corte), par = corte < 0 ? [] : r.slice(corte);
-        r = [...grupo('Direcciones', d.lista), ...grupo('Estaciones', est), ...grupo('Lugares y barrios', otros), ...grupo('Paradas', par)];
-        if (d.entendida && !d.lista.length) falta = 'No encontré esa dirección. Escríbela así: Calle 72 # 10-34, o Carrera 7 con Calle 32. Si es en el sur, agrega Sur.';
-      }
-    }
-    if (!pide.paradas && mios.length) r = [...mios.map((l, i) => i ? l : { ...l, grupo: 'Favoritos' }), ...r];
+    else ({ r, falta } = encontrar(q, pide.paradas));
     Lector.cambiar(el('lugares'), [...(falta ? [nodo('li', 'vacio', falta)] : []), ...r.flatMap(l => {
       const li = nodo('li'), b = nodo('button', 'ir'), t = nodo('span', 'txt', l.nombre); t.append(nodo('small', '', l.tipo)); b.append(l.tipo === 'gps' ? '' : Colores.lugar(l), t);
       b.onclick = () => { const { busca, grupo, ...p } = l; escogido(p); }; li.append(b); if (!pide.paradas) li.append(Favoritos.estrella('lugar', (({ busca, grupo, ...x }) => x)(l), listarLugares)); return l.grupo ? [nodo('li', 'grupo', l.grupo), li] : [li];
@@ -89,6 +91,8 @@ const Viaje = (() => {
     if (k === 'desde' && buscandome) { buscandome = 0; campo('desde'); }
     pedirPunto({ titulo: { desde: '¿Desde dónde sales?', hasta: '¿A dónde vas?' }[k], menos: puntos[k === 'desde' ? 'hasta' : 'desde'], aviso, viaje: true, al: p => poner(k, p) });
   }
+  /** Los sitios más cercanos a un punto donde pasan buses: [{ ...lugar, metros }]. Entre la estación y sus propias paradas, solo la estación. */
+  const cercanas = (p, n) => lugares.filter(l => l.estacion >= 0 ? plan.estacion(l.estacion).length : plan.conServicio(l.parada)).map(l => ({ ...l, metros: Math.hypot((l.lat - p.lat) * 110574, (l.lon - p.lon) * 110950) })).sort((a, b) => a.metros - b.metros).slice(0, n);
   const aqui = p => ({ nombre: p.error > 300 ? 'Mi ubicación aproximada' : 'Mi ubicación', lat: p.lat, lon: p.lon, tipo: 'gps' }), AQUI = () => ({ nombre: 'Mi ubicación', tipo: 'gps' });
   let aca = null, enCamino = null; // la última ubicación que se supo, y la que se está pidiendo
   /** Como dondeEstoy, sin volver a esperar si se supo hace menos de un minuto o si ya se está buscando. */
@@ -191,12 +195,13 @@ const Viaje = (() => {
   }
   function placa(b) { const l = letreroDe(b); return Colores.pintar(nodo('span', 'placa', l), rutaDe(b), l); }
 
-  /** Una parada en palabras. "PORTAL SUR T6" es portal y plataforma. */
+  const suenan = new Map(), comoSuena = t => { if (!suenan.has(t)) suenan.set(t, hablado(t)); return suenan.get(t); };
+  /** Una parada en palabras. "PORTAL SUR T6" es portal y plataforma. En "Usar sin mirar", con el nombre como se dice: "barrio Mandalay" y no "Br. Mandalay". */
   function sitio(i) {
     const p = base.paradas[i], n = nombreParada(i), v = vagones(i), enEst = p[4] >= 0, t = enEst && n.match(/^(.*?)\s+(T-?\d+\w?( [A-H])?)$/), plat = enEst && n.match(/\b(?:Plat|PLT|Plataforma)\s*(\d)/i), cod = codigo(p);
-    const s = v ? { lugar: v.nombre, vagon: v.numero, donde: v.numero && `vagón\u00a0${v.numero}` } : t ? { lugar: t[1], donde: t[2] } : enEst ? { lugar: base.estaciones[p[4]][0].split(' - ')[0], donde: plat && `plataforma ${plat[1]}` } : { lugar: n, donde: cod && `paradero ${cod}` };
+    const s = v ? { lugar: v.nombre, vagon: v.numero, donde: v.numero && `vagón\u00a0${v.numero}` } : t ? { lugar: t[1], donde: SinMirar.activo() ? `plataforma ${t[2].replace('-', '')}` : t[2] } : enEst ? { lugar: base.estaciones[p[4]][0].split(' - ')[0], donde: plat && `plataforma ${plat[1]}` } : { lugar: n, donde: cod && `paradero ${cod}` };
     if (p[4] >= 0 && s.lugar === s.lugar.toUpperCase()) s.lugar = limpiarDestino(s.lugar) === s.lugar ? base.estaciones[p[4]][0].split(' - ')[0] : limpiarDestino(s.lugar);
-    s.completo = s.donde ? `${s.lugar} (${s.donde})` : s.lugar; return s;
+    if (SinMirar.activo()) s.lugar = comoSuena(s.lugar); s.completo = !s.donde ? s.lugar : SinMirar.activo() ? `${s.lugar}, ${s.donde}` : `${s.lugar} (${s.donde})`; return s;
   }
   const mismaEstacion = (a, b) => a === b && base.paradas[a][4] >= 0 || base.paradas[a][4] >= 0 && base.paradas[a][4] === base.paradas[b][4];
   const vagonDe = i => vagones.deEstacion(base.paradas[i][4], []).find(v => v.lados.some(l => l.parada === i));
@@ -314,10 +319,14 @@ const Viaje = (() => {
     }, 60);
   }
 
+  /** Cómo se nombra una ruta al oírla: "E42", "ruta 192", "alimentador 8-1", "TransMiCable". Un número solo no se entiende como una ruta. */
+  const oida = (r, l) => r[3] === 7 ? 'TransMiCable' : r[3] === 2 ? `alimentador ${l}` : /^\d/.test(l) ? `ruta ${l}` : l.replace(/[-/](?=[A-Z])/g, ' o ');
+  /** Con su artículo: "el E42", "la ruta 192". */
+  const laRuta = (r, l) => `${/^ruta/.test(oida(r, l)) ? 'la' : 'el'} ${oida(r, l)}`, busOido = b => laRuta(rutaDe(b), letreroDe(b)), mayuscula = t => t[0].toUpperCase() + t.slice(1);
   /** Una opción de viaje dicha en una frase: primero lo que sirve para elegir. */
   function enFrase(o, i, de, con) {
-    const n = o.buses.length - 1, pasos = o.buses.map((b, k) => `${k ? 'luego' : 'toma'} ${letreroDe(b)}${k ? '' : ` en ${sitio(b.sube).completo}`}${k < n ? `, cambias en ${sitio(b.baja).lugar}` : ''}`).join(', '), [cuanto, vivo] = falta(o.buses[0]), r = `${letreroDe(o.buses[0])} ${cuanto}, ${vivo ? 'en vivo' : 'programado'}`;
-    return `Opción ${i} de ${de}. ${Lector.largo(minutos(duraDe(o)))}, llegas a las ${reloj(o.llega)}. ${n ? n === 1 ? 'Un transbordo' : `${n} transbordos` : 'Sin transbordos'}: ${pasos}. ${Lector.largo(r)}. ${o.pieTotal < 6 ? 'Casi sin caminar' : `Caminas ${Lector.largo(minutos(o.pieTotal))}`}.${con.length ? ` Hay avisos en ${con.join(' y ')}.` : ''}`.replace(/\u00a0/g, ' ').replace(/m\.\./g, 'm.');
+    const n = o.buses.length - 1, sube = sitio(o.buses[0].sube), pasos = o.buses.map((b, k) => `${k ? 'luego' : 'toma'} ${busOido(b)}${k ? '' : ` en ${SinMirar.activo() && /^paradero/.test(sube.donde) ? sube.lugar : sube.completo}`}${k < n ? `, cambias en ${sitio(b.baja).lugar}` : ''}`).join(', '), [cuanto, vivo] = falta(o.buses[0]), r = `${mayuscula(busOido(o.buses[0]))} ${cuanto.replace(/^en /, 'pasa en ')}, ${vivo ? 'en vivo' : 'programado'}`;
+    return `${de > 1 ? `Opción ${i} de ${de}. ` : ''}${Lector.largo(minutos(duraDe(o)))}, llegas a las ${reloj(o.llega)}. ${n ? n === 1 ? 'Un transbordo' : `${n} transbordos` : 'Sin transbordos'}: ${pasos}. ${Lector.largo(r)}. ${o.pieTotal < 6 ? 'Casi sin caminar' : `Caminas ${Lector.largo(minutos(o.pieTotal))}`}.${con.length ? ` Hay avisos en ${con.join(' y ')}.` : ''}`.replace(/\u00a0/g, ' ').replace(/m\.\./g, 'm.');
   }
 
   function opciones(refresco) {
@@ -471,8 +480,9 @@ const Viaje = (() => {
   /** Botón para hacer el viaje paso a paso y con voz. */
   function porVoz(o) {
     if (!PorVoz.ofrece()) return []; const b = nodo('button', 'fila', 'Viaje por voz'); b.append(nodo('small', '', 'Paso a paso, para seguirlo de oído'));
-    b.onclick = () => PorVoz.abrir(o, { ...puntos.desde }, { ...puntos.hasta }, diaDe(), claveDe(o) + '|' + corto(puntos.hasta), corto(puntos.hasta)); return [b];
+    b.onclick = () => empezarPorVoz(o); return [b];
   }
+  const empezarPorVoz = (o, desde = puntos.desde, hasta = puntos.hasta) => PorVoz.abrir(o, { ...desde }, { ...hasta }, diaDe(), claveDe(o) + '|' + corto(hasta), corto(hasta));
   /** El viaje termina en la misma estación o el mismo paradero donde se baja del último bus. */
   let enDetalle = []; // renglones "llega en…" del viaje abierto
   /** Con cada lectura, los minutos del viaje abierto se ponen al día. Si ese bus ya pasó o no reporta, el renglón se va. */
@@ -507,8 +517,8 @@ const Viaje = (() => {
     const { ventana, maximo } = Mas.transbordos();
     Globito.abrir(b, 'Con la tarjeta a tu nombre', `${maximo === 2 ? 'Dos' : maximo} transbordos gratis en los ${ventana} minutos después de pagar.`, 'Dos viajes fiados al día si te quedas sin saldo. Los pagas en la siguiente recarga.', 'Si la pierdes o te la roban, la bloqueas y recuperas el saldo en una nueva.');
   }
-  /** El viaje contado de arriba abajo, con lo que se puede hacer con él. */
-  function pasos(o) {
+  /** El viaje contado de arriba abajo: su línea de tiempo, el aviso de último bus y los avisos de sus rutas. */
+  function contado(o) {
     enDetalle = []; const g = activo(), sigue = !!g && g.o === o; // en el viaje en curso, lo que falta para el bus se dice arriba y cambia solo
     const alDia_ = (b, k) => { const n = llegadaDe(b); if (n) enDetalle.push({ k, n }); return n; };
     const linea_ = nodo('div', 'linea-viaje'), lim = plan.limites(o, diaDe()), fin = alertaViaje(o, lim), uno = terminaAlBajar(o);
@@ -540,7 +550,7 @@ const Viaje = (() => {
         ...(k ? [] : [frase('Súbete en ', parada(b.sube), sube.donde ? ` · ${sube.donde}` : '')]), ...(sigue ? [] : [alDia_(b, k)]).filter(Boolean), extra.length ? desplegable(`${cuantas} · ${minutos(b.llega - b.sale)}`, medio.length ? `Paradas del ${letreroDe(b)}` : `Más del ${letreroDe(b)}`, ...extra) : nodo('div', 'paradas', `${cuantas} · ${minutos(b.llega - b.sale)}`), ...(k === N - 1 && uno ? [] : [renglon(['Bájate en ', parada(b.baja)], reloj(b.llega))]));
       texturas(p, o, k);
       p.style.setProperty('--c', color);
-      const viene = !sigue && llegadaDe(b); dicho(p, `${orden} ${letreroDe(b)}, hacia ${destinoDe(b)}, a las ${reloj(b.sale)}`, viene && `${viene.textContent}, en vivo`, k ? '' : `Súbete en ${sube.lugar}${sube.donde ? `, ${sube.donde}` : ''}`, guia, x && x.es ? 'Es el último' : '', `${n === 1 ? 'Es la primera parada' : `Son ${n} paradas`}, ${enVoz(b.llega - b.sale)}`, k === N - 1 && uno ? '' : `Bájate en ${sitio(b.baja).lugar} a las ${reloj(b.llega)}`);
+      const viene = !sigue && llegadaDe(b); dicho(p, `${orden} ${busOido(b)}, hacia ${destinoDe(b)}, a las ${reloj(b.sale)}`, viene && `${viene.textContent}, en vivo`, k ? '' : `Súbete en ${sube.lugar}${sube.donde ? `, ${sube.donde}` : ''}`, guia, x && x.es ? 'Es el último' : '', `${n === 1 ? 'Es la primera parada' : `Son ${n} paradas`}, ${enVoz(b.llega - b.sale)}`, k === N - 1 && uno ? '' : `Bájate en ${sitio(b.baja).lugar} a las ${reloj(b.llega)}`);
       const sig = o.buses[k + 1];
       if (sig) {
         const u = o.aPie[k + 1], y = lim[k + 1], hay = sig.sale - b.llega, gratis = cobro[k + 1] === 'gratis', justo = hay - u < 18 && !(sig.cada < 15), cruce = nodo('span', 'cruce');
@@ -558,8 +568,12 @@ const Viaje = (() => {
     const pasaje = Mas.pasaje(o.buses.length, pagos, ult.sale - o.buses[0].sale, cobrado), veces = cobro.filter(c => c === 'paga').length, claro = !cobro.includes('duda');
     punto('meta', renglon(uno ? ['Bájate en ', parada(ult.baja)] : ['Llegas a ', enlace(corto(puntos.hasta), () => verSitio(puntos.hasta))], reloj(o.llega)), pagos < 2 ? nodo('div', 'paradas', Mas.pesosPasaje(1)) : desplegable(claro ? Mas.pesosPasaje(veces) : `Pasaje: desde ${Mas.pesosPasaje(1).split(' ').pop()}`, 'Más del pasaje', nodo('p', '', pasaje)));
     dicho(linea_.lastChild, `${cierre} a las ${reloj(o.llega)}`, pasaje);
-    const avisos = [...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))].sort((a, b) => Avisos.esProtesta(b) - Avisos.esProtesta(a)), dice = avisos.length && Avisos.esProtesta(avisos[0]) && CopitoHabla.frase('protesta');
-    return [...(fin ? [fin] : []), ...acciones(o), ...porVoz(o), ...(dice ? [dice] : []), ...Avisos.nodos(avisos), linea_];
+    return { linea: linea_, fin, avisos: [...new Set(o.buses.flatMap(b => [...Avisos.deRuta(rutaDe(b)[0]), ...Avisos.deParadas([b.sube, b.baja].flatMap(idsDe))]))].sort((a, b) => Avisos.esProtesta(b) - Avisos.esProtesta(a)) };
+  }
+  /** Lo mismo con lo que se puede hacer con él. */
+  function pasos(o) {
+    const { linea, fin, avisos } = contado(o), dice = avisos.length && Avisos.esProtesta(avisos[0]) && CopitoHabla.frase('protesta');
+    return [...(fin ? [fin] : []), ...acciones(o), ...porVoz(o), ...(dice ? [dice] : []), ...Avisos.nodos(avisos), linea];
   }
   /** El viaje en curso, solo: al volver a él no hay una lista con qué compararlo. */
   function detalleViaje(o) {
@@ -602,7 +616,21 @@ const Viaje = (() => {
     buscar(fn) { pedirPunto({ paradas: true, titulo: 'Buscar parada', hint: 'Nombre o código', al: fn }); },
     /** Salir de aquí: falta decir a dónde. */
     salir(p) { puntos.hasta = null; campo('hasta'); poner('desde', p); abrirPunto('hasta'); },
-    paradas, nuevo, ir, cargar, proximo, nuevoLugar, nuevaRuta,
+    oida, laRuta, paradas, nuevo, ir, cargar, proximo, nuevoLugar, nuevaRuta, encontrar, cercanas, donde, aqui, corto, cargarDirecciones, ponerHora,
+    /** "Salir ahora" o lo que diga el relojito. */
+    hora: () => el('cuandoTexto').textContent, cuando: () => cuando && { ...cuando },
+    /** Qué va primero y en qué se viaja: los mismos gustos de la pantalla del viaje, para escogerlos desde otra parte. */
+    gustos: () => ({ prefiere: [ORDEN, prefiere.value, v => { prefiere.value = v; guardar('prefiere', v); }], servicio: [SERVICIOS, servicio, v => { servicio = v; guardar('servicio', v); }] }),
+    /** Cómo ir de un punto a otro, sin abrir esta pantalla: { opciones(), pie, tarde }. pie: si se puede ir caminando, en cuánto. tarde: a esa hora ya no hay buses y lo que sigue es lo primero que sale.
+     *  opciones(): siempre las mismas y en el mismo orden, con los minutos de ahora: [{ o, frase, ya, contar(): { pasos, fin, avisos }, empezar() }]. ya: el viaje es para ahora. */
+    deOido(desde, hasta) {
+      const f = cuando ? cuando.fecha : bogota(), min = +f.slice(11, 13) * 60 + +f.slice(14, 16), pongo = () => { puntos = { desde, hasta }; }; pongo(); buscandome = 0; elegida = abierta = marcada = mostradas = null; cuantas = 5; calculado = Date.now(); campo('desde'); campo('hasta');
+      resultado = plan.planear(desde, hasta, f.slice(0, 10), min, { llegar: !!cuando && cuando.llegar, prefiere: prefiere.value, servicio, candidatas: cuando ? 0 : 10, caben: 10 }); resultado.pedido = min; resultado.todas = resultado.opciones; actualizar();
+      let l = resultado.opciones; const espera = l.length ? Math.min(...l.map(o => o.sale)) / 6 - resultado.t0 / 6 : 0, r = resultado, fijo = cuando;
+      const deAhora = () => { const v = !fijo && Mapa.conEspera(l, prefiere.value, desde.estacion >= 0); if (v) l = l.map(o => v.find(x => claveDe(x) === claveDe(o)) || o); return l; };
+      return { pie: r.pie ? minutos(r.pie) : '', tarde: espera > 45 && !(fijo && fijo.llegar), opciones: () => { pongo(); return deAhora().map((o, i) => ({ o, ya: esAhora(o, Date.parse(diaDe() + 'T00:00:00-05:00')), frase: enFrase(o, i + 1, l.length, o.buses.filter(x => Avisos.deRuta(rutaDe(x)[0]).length).map(letreroDe)),
+        contar() { pongo(); const { linea, fin, avisos } = contado(o); return { pasos: [...linea.querySelectorAll('.voz')].map(p => p.textContent), fin: fin ? fin.textContent : '', avisos }; }, empezar() { pongo(); empezarPorVoz(o, desde, hasta); } })); } };
+    },
     iniciar(plan_, accesos) {
       plan = plan_; vagones = crearVagones(base, accesos); capa = L.layerGroup(); prepararLugares();
       for (const k of ['desde', 'hasta']) el(k).onclick = () => abrirPunto(k);

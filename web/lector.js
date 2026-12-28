@@ -45,8 +45,9 @@ const Lector = (() => {
     for (const h of d.children) if (h.nodeName !== 'DETAILS') h.setAttribute('aria-hidden', 'true');
     const p = document.createElement('p'); p.className = 'voz'; d.classList.add('con-voz'); p.textContent = largo(`${texto}.`).replace(/\.\.+/g, '.'); d.prepend(p); return d;
   }
-  /** Lo dice el lector de pantalla, sin mover el foco. urgente: corta lo que esté diciendo. */
-  let caja; function decir(texto, urgente) {
+  /** Lo dice el lector de pantalla, sin mover el foco. urgente: corta lo que esté diciendo. Si en vez de él habla la app, lo dice ella: ver sin-mirar.js. */
+  let caja, otraVoz = null; function decir(texto, urgente) {
+    if (otraVoz && otraVoz(texto, urgente)) return;
     if (document.ariaNotify) return document.ariaNotify(texto, { priority: urgente ? 'high' : 'normal' });
     if (!caja) { caja = document.createElement('div'); caja.className = 'solo-voz'; caja.setAttribute('role', 'status'); document.body.append(caja); }
     caja.textContent = ''; setTimeout(() => { caja.textContent = texto; }, 60);
@@ -73,5 +74,5 @@ const Lector = (() => {
   }).observe(document.body, { attributes: true, attributeFilter: ['data-modo'] });
   const NOMBRES = { lista: 'Rutas y paradas' }; // los que no tienen título a la vista
   for (const p of document.querySelectorAll('.panel')) { p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); const h = p.querySelector('h2'); if (h) { h.id = h.id || p.id + 'Titulo'; p.setAttribute('aria-labelledby', h.id); } else if (NOMBRES[p.id]) p.setAttribute('aria-label', NOMBRES[p.id]); new MutationObserver(paneles).observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
-  return { cambiar, refrescar, decir, ir, seguir, frase, largo };
+  return { cambiar, refrescar, decir, ir, seguir, frase, largo, conVoz: fn => { otraVoz = fn; } };
 })();

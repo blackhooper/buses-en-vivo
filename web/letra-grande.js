@@ -6,5 +6,5 @@ const Tamano = (() => {
   /** Lo elegido, hasta donde cabe: con menos de 144 px "de letra normal" a lo ancho, las palabras largas ya no entran en un renglón. */
   function ajustar() { const c = delCelular(), z = Math.max(1, Math.min(elegido(), innerWidth / c / 144)); raiz.style.setProperty('--z', z); raiz.toggleAttribute('data-grande', innerWidth / c / z < 300); }
   addEventListener('resize', ajustar); document.addEventListener('visibilitychange', ajustar); ajustar();
-  return { OPCIONES, elegido, ajustar, poner(z) { localStorage.setItem('tamano', JSON.stringify(z)); ajustar(); } };
+  return { OPCIONES, elegido, delCelular, ajustar, poner(z) { localStorage.setItem('tamano', JSON.stringify(z)); ajustar(); } };
 })();

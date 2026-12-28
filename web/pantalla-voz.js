@@ -6,7 +6,7 @@ const PorVoz = (() => {
   const YA = { plan: 'Empezar', camina: 'Ya llegué', busca: 'Ya llegué', cambio: 'Ya llegué', espera: 'Ya me subí', llega: 'Ya me subí', abordo: 'Ya me bajé', alistate: 'Ya me bajé', baja: 'Ya me bajé', sale: 'Terminar' }, SOLOS = ['llega', 'alistate', 'baja'];
   // Lo que le puede faltar al celular para avisar la bajada: cómo se dice, el botón y a dónde lleva.
   const FALTA = { ubicacion: ['necesito tu ubicación precisa', 'Dar permiso', 'ajustes'], avisos: ['necesito permiso de mandar notificaciones', 'Dar permiso', 'ajustes'], gps: ['enciende la ubicación del celular', 'Encenderla', 'gps'] };
-  let plan, accesos, voz, guia, esquina = null, buscaEsquinas = false, v = null, turno = 0, gps = null, luz = null;
+  let plan, accesos, voz, guia, esquina = null, buscaEsquinas = null, v = null, gps = null, luz = null;
 
   function preparar() {
     if (voz) return; guia = crearGuia(base, plan, crearVagones(base, accesos), decodificar);
@@ -14,24 +14,20 @@ const PorVoz = (() => {
   }
   /** Los nombres de las esquinas pesan 3 MB: solo cuando se abre un viaje. Mientras llegan, las frases salen sin esquina. */
   function traerEsquinas() {
-    if (buscaEsquinas) return; buscaEsquinas = true;
-    fetch('direcciones.json').then(r => r.json()).then(d => { esquina = crearEsquinas(d); if (v) { armar(); pintar(); } }).catch(() => { buscaEsquinas = false; });
+    return buscaEsquinas = buscaEsquinas || fetch('direcciones.json').then(r => r.json()).then(d => { esquina = crearEsquinas(d); if (v) { armar(); pintar(); } }).catch(() => { buscaEsquinas = null; });
   }
   const armar = () => { v.pasos = voz.pasos(v.o, v.desde, v.hasta, v.fecha); }, paso = () => v.pasos[v.n], indice = (id, k) => v.pasos.findIndex(s => s.id === id && s.k === k), abierta = () => !!v && !el('porVoz').hidden;
 
   // Hablar
-  function decir(t, espera = 0) {
-    const mio = ++turno, e = Nativo.estado; if (!t) return;
-    setTimeout(() => { if (mio !== turno) return; if (!e || e.lector || !('voz' in e) || e.voz === 'no') Lector.decir(t, true); else Nativo.pedir('voz/decir', { t, urgente: 1, id: 'paso' }).catch(() => {}); }, espera);
-  }
+  const decir = (t, espera = 0) => Voz.decir(t, { espera });
   /** Lo que dice el paso ahora. Mientras espera, incluye en cuánto llega el bus. */
   const texto = () => { const p = paso(); return v.dicho || [p.texto, p.id === 'espera' && llegada(p.k).texto].filter(Boolean).join(' '); };
   /** Vibra y lo dice. Los avisos que manda el celular ya vibraron. */
-  function contar(quieto) { const w = VIBRA[paso().vibra]; if (!quieto && navigator.vibrate) navigator.vibrate(w); decir(texto(), quieto ? 0 : suma(w) + 120); }
+  function contar(quieto) { const w = VIBRA[paso().vibra]; if (!quieto && navigator.vibrate) navigator.vibrate(w); decir([texto(), SinMirar.propia() && `Dos toques: ${el('sigueVoz').textContent}.`].filter(Boolean).join(' '), quieto ? 0 : suma(w) + 120); }
   function responder(t) { v.responde = t; pintar(); el('porVoz').scrollTop = 0; decir(t); }
 
   function pintar() {
-    if (!v) return; const p = paso(), b = p.k >= 0 && v.o.buses[p.k], c = b ? Colores.de(Viaje.rutaDe(b), p.bus) : colorPrincipal(), s = el('porVoz').style, t = v.responde || texto(); s.setProperty('--c', c); s.setProperty('--t', b ? Colores.tinta(c) : '#ffffff');
+    if (!v) return; const p = paso(), b = p.k >= 0 && v.o.buses[p.k], c = b ? Colores.fondo(Colores.de(Viaje.rutaDe(b), p.bus)) : colorPrincipal(), s = el('porVoz').style, t = v.responde || texto(); s.setProperty('--c', c); s.setProperty('--t', b ? Colores.tinta(c) : '#ffffff');
     el('pasoVoz').replaceChildren(nodo('span', 'etapa', p.etapa), nodo('b', p.bus.length > 4 ? 'largo' : '', p.bus), nodo('span', 'frase', t)); el('pasoVoz').setAttribute('aria-label', `${p.etapa}. ${t}`);
     el('antesVoz').disabled = v.n === 0; el('sigueVoz').textContent = v.vivo ? YA[p.id] : v.n < v.pasos.length - 1 ? 'Siguiente paso' : 'Terminar';
   }
@@ -146,13 +142,21 @@ const PorVoz = (() => {
   const recordar = () => guardar('viajePorVoz', v && v.vivo ? { ...v, pasos: 0, pos: 0, responde: '', fuera: el('porVoz').hidden, datos: base.fecha } : null);
   function prender() { if (abierta() && !document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { luz = l; }).catch(() => {}); }
   function mostrar() { preparar(); traerEsquinas(); armar(); pintar(); el('porVoz').hidden = false; el('porVoz').scrollTop = 0; recordar(); prender(); vigilar(); Nativo.revisar().then(() => { if (abierta() && !(v.vivo && alDia())) contar(); }); }
-  function cerrar() { el('porVoz').hidden = true; quitarHoja(); turno++; if (puede()) Nativo.pedir('voz/callar').catch(() => {}); if (luz) { luz.release().catch(() => {}); luz = null; } vigilar(); if (v && !v.vivo) v = null; recordar(); if (modo === 'inicio') Inicio.pintar(); }
+  function cerrar() { el('porVoz').hidden = true; quitarHoja(); Voz.callar(); if (luz) { luz.release().catch(() => {}); luz = null; } vigilar(); if (v && !v.vivo) v = null; recordar(); if (modo === 'inicio') Inicio.pintar(); }
   const puede = () => !!Nativo.estado && 'voz' in Nativo.estado;
   return {
     /** Se puede con este instalador: necesita la voz del celular y el viaje con la pantalla apagada (1.21). */
     puede,
     /** Se ofrece en los viajes solo con el lector de pantalla prendido, o si se prendió en Ajustes. */
-    ofrece: () => puede() && (!!Nativo.estado.lector || !!leer('porVoz', '')),
+    ofrece: () => puede() && (!!Nativo.estado.lector || !!leer('porVoz', '') || SinMirar.activo()),
+    /** En qué esquina queda un punto: "Estás cerca de la Calle 72 con Carrera 11, en Chapinero." Vacío si no se sabe. */
+    async dondeQueda(p) { preparar(); await traerEsquinas(); const t = voz.enLaCalle({ ...p, error: Math.min(60, p.error) }); return p.error > 60 ? t.replace('Estás cerca', 'Estás más o menos cerca') : t; },
+    /** Hacia dónde queda b desde a: "norte", "suroccidente". */
+    hacia(a, b) { preparar(); return voz.hacia(a, b); },
+    /** Para dónde van los buses que paran en un paradero: es lo que lo distingue del que queda al frente. */
+    lado(parada) { preparar(); const { fecha, t } = Mapa.ahoraT(), f = plan.servicios([parada], fecha, t)[0]; return f ? voz.rumbo(...f.en[0]) : ''; },
+    /** El viaje que va en curso por voz: a dónde, o null. */
+    enCurso: () => v && v.vivo && v.n > 0 ? v.destino : null, mostrar,
     /** o: viaje elegido. desde y hasta: los puntos. Si el viaje no es para ya, se practica: nada en vivo, y se oyen todos los pasos. */
     abrir(o, desde, hasta, fecha, clave, destino) {
       const cero = Date.parse(fecha + 'T00:00:00-05:00'), vivo = cero + o.sale * 1e4 - Date.now() < 90 * 60000 && cero + o.llega * 1e4 > Date.now(); if (v && v.vivo && v.clave === clave && v.n > 0) return mostrar();

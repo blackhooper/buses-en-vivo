@@ -2,9 +2,9 @@
 const Nativo = (() => {
   const oyentes = {}; let estado = null;
   const pedir = (que, datos) => fetch(`app/${que}${datos ? '?' + new URLSearchParams(datos) : ''}`, { cache: 'no-store' }).then(r => { if (!r.ok) throw Error(); return r.json(); });
-  window.alNativo = o => (oyentes[o.tipo] || (() => {}))(o);
+  window.alNativo = o => { for (const fn of oyentes[o.tipo] || []) fn(o); };
   return {
-    pedir, al: (tipo, fn) => { oyentes[tipo] = fn; }, get estado() { return estado; },
+    pedir, al: (tipo, fn) => { (oyentes[tipo] = oyentes[tipo] || []).push(fn); }, get estado() { return estado; },
     /** Estado de NFC, permisos y avisos. null en los instaladores anteriores. */
     revisar: () => pedir('estado').catch(() => null).then(e => estado = e)
   };

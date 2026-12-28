@@ -13,14 +13,14 @@
 
 /* 3. De filas a columnas. */
 [data-grande] .partes{grid-auto-flow:row}[data-grande] .partes button{min-height:48px;padding:8px}[data-grande] .partes button+button{border-left:0;border-top:1px solid var(--linea)}[data-grande] .partes button,[data-grande] #filtros button{font-size:15px}
-[data-grande] .partes[aria-label="Días"]{grid-template-columns:repeat(4,minmax(0,1fr))}[data-grande] .dos{grid-template-columns:1fr}
+[data-grande] .partes[aria-label="Días"]{grid-template-columns:repeat(4,minmax(0,1fr))}[data-grande] .dos{grid-template-columns:minmax(0,1fr)}
 [data-grande] :is(.cab,.cabviaje,.renglon,.opcion .arriba,.linea,.camina,.llega-bus,.orden,.dosc){flex-wrap:wrap}
 [data-grande] .cab{position:static}[data-grande] .cab h2{flex:1 1 100%;order:3}[data-grande] .cab:has(h2){justify-content:space-between}[data-grande] .cab input{flex:1 1 100%;order:3}
 [data-grande] .cabviaje{position:static}[data-grande] .cabviaje span:first-child,[data-grande] .cabviaje .placa+span{flex:1 1 100%}[data-grande] .cabviaje .placa:first-child{flex:none}[data-grande] .cabviaje select{flex:1 1 100%;height:auto;min-height:48px;font-size:16px}[data-grande] .cabviaje button{min-height:48px}
 [data-grande] #preferidos,[data-grande] #preferidos:not(:has(.atajo)){grid-template-columns:1fr}
 [data-grande] .tira{flex-direction:column;overflow:visible}[data-grande] :is(.mis-favoritos,.atajo),[data-grande] #preferidos:not(:has(.atajo)) .mis-favoritos{flex:none;flex-flow:row wrap;justify-content:flex-start;gap:4px 12px;min-height:56px;padding:8px 14px;font-size:16px;text-align:left}[data-grande] .atajo .txt{flex:1 1 60%;min-width:0;text-align:left}[data-grande] .atajo small{font-size:15px}
 [data-grande] li .ir,[data-grande] .con-marca{flex-wrap:wrap;gap:4px 12px}[data-grande] li .ir>.txt,[data-grande] .con-marca>.txt{flex:1 1 100%}[data-grande] :is(.marca,.con-marca>svg){min-width:0;width:auto}
-[data-grande] .orden:has(.quita)>.fila{flex:1 1 100%}[data-grande] .item{flex-wrap:wrap}[data-grande] .item .txt{flex:1 1 60%}
+[data-grande] .orden:has(.quita)>.fila{flex:1 1 100%}[data-grande] .item{flex-wrap:wrap}[data-grande] .item .txt{flex:1 1 35%}[data-grande] .item>:last-child:not(.txt){margin-left:auto}
 [data-grande] .botones button{flex-basis:100%}[data-grande] .aviso-corto .txt{flex-basis:100%}
 [data-grande] .acciones{flex-direction:column}[data-grande] .acciones button{min-height:48px;padding:8px}
 [data-grande] .interruptor{gap:8px}[data-grande] dl div{flex-direction:column;gap:0}[data-grande] dd{text-align:left}
@@ -52,4 +52,4 @@
 [data-grande] .opcion{scroll-margin-top:8px}
 /* Con la letra más grande el título, Copito y Ajustes se pasaban del ancho */
 [data-grande] #verCopito{width:44px;margin:0}
-[data-grande] .etapas,[data-grande] .copito-caja{flex-wrap:wrap}[data-grande] .etapas>*{flex:1 1 30%}[data-grande] .copito-caja .txt{flex:1 1 100%;padding-left:10px}
+[data-grande] .claves{flex-wrap:wrap}[data-grande] .claves i{flex:none}[data-grande] .etapas,[data-grande] .copito-caja{flex-wrap:wrap}[data-grande] .etapas>*{flex:1 1 30%}[data-grande] .copito-caja .txt{flex:1 1 100%;padding-left:10px}

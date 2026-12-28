@@ -1,0 +1,44 @@
+/* ALTO CONTRASTE. Todo cuelga de :root[data-contraste], así que sin él la app queda idéntica. Los colores los pone contraste.js; aquí va lo que no es un color:
+   bordes en vez de sombras y fondos suaves, nada transparente, y lo escogido se nota por el relleno o el grosor, no solo por el tono. */
+[data-contraste]{--filo:0 0 0 2px var(--tinta)}
+[data-contraste] :is(#inicio,.panel,header,#viaje,#ficha,#mira,.globito) :is(small,.aviso,.nota,.linea){font-weight:500}
+/* Las cajas: un borde donde había sombra o un fondo distinto */
+[data-contraste] :is(.ruta-actual,.estado,.planear,.sobremapa button,.capas button,.bloque,.bloque-ajustes .dentro,.mis-favoritos,.copito-caja,.transbordo-tarjeta,.acompanar.va,#miLugar,.globito,#copitoAvisa .copito-dice,#copitoHabla .dice){box-shadow:var(--filo)}
+[data-contraste] .atajo{box-shadow:inset 0 0 0 2px var(--tinta)}[data-contraste] :is(.bloque-ajustes .dentro){margin:2px 2px 10px}
+[data-contraste] :is(#viaje,#ficha,#mira){box-shadow:0 0 0 2px var(--tinta)}[data-contraste] :is(#viaje,#ficha)>.cabviaje{box-shadow:0 2px 0 var(--tinta)}
+[data-contraste][data-grande] :is(#viaje,#ficha){box-shadow:none}
+[data-contraste] :is(.opcion,.vagon,.partes,.cab input,.campo input,.dos input,#buscarPunto,.botones button,.acciones button,.principal.claro,.pastilla span,.alerta .placas button.parada){border-width:2px}
+[data-contraste] .desplegada{border:2px solid var(--tinta);border-top:0}[data-contraste] .opcion{border-color:var(--tinta)}[data-contraste] .partes button+button{border-left:2px solid var(--tinta)}[data-contraste][data-grande] .partes button+button{border-left:0;border-top:2px solid var(--tinta)}
+[data-contraste] #inicio>.version{color:var(--tinta)}
+/* Los avisos: marco en vez de fondo de color */
+[data-contraste] .alerta .tipo,[data-contraste] .por-abrir{border:2px solid var(--tinta)}[data-contraste] :is(#ficha,#viaje) .alerta{border-block:2px solid var(--tinta)}
+[data-contraste] .alerta-bus{border:3px solid var(--grave);background:var(--fondo);color:var(--tinta)}[data-contraste] .alerta-bus .icono{color:var(--grave)}
+[data-contraste] :is(.fin,.opcion small.fin,.paso small.fin){color:var(--grave)!important}
+/* Botones */
+[data-contraste] :is(#aDonde,.principal:not(.claro),.botones .primero,.partes button[aria-pressed=true],.capas button[aria-pressed=true],.estado.nueva){background:var(--principal);color:#fff}
+[data-contraste][data-tema=oscuro] :is(.destino,.principal:not(.claro),.cuadro,#cuentaAvisos,.estado.nueva,.servicio-mapa span,.campana.si svg){box-shadow:0 0 0 2px #fff}
+[data-contraste] .principal:disabled{opacity:1;border:2px dashed var(--tinta);background:var(--fondo);color:var(--tinta)}
+[data-contraste] :is(.enlazado,.enlace,#ficha a,.dentro a,.panel a:not(.principal)){text-decoration:underline;text-underline-offset:3px}
+[data-contraste] .partes.dibujos button[aria-pressed=true],[data-contraste] .opcion.en-mapa,[data-contraste] .etapas [aria-pressed=true],[data-contraste] .estilos [aria-pressed=true] i{border-width:3px!important;border-color:var(--tinta)!important}[data-contraste] .estilos [aria-pressed=true] i{box-shadow:0 0 0 4px var(--tinta)}
+[data-contraste] .interruptor i{border:2px solid var(--tinta);padding:1px;background:var(--fondo)}[data-contraste] .interruptor i::before{background:var(--tinta)}[data-contraste] .interruptor[aria-checked=true] i{background:var(--tinta)}[data-contraste] .interruptor[aria-checked=true] i::before{background:var(--fondo)}
+[data-contraste] ::placeholder{color:var(--tinta);opacity:.72}
+[data-contraste] .avance{height:12px;border:2px solid var(--tinta);background:var(--fondo)}[data-contraste] .avance i{border-radius:0;background:var(--tinta)}
+/* Insignias, círculos y la línea del viaje: siempre con filo, y sin tramas encima de la letra */
+[data-contraste] .placa{border-color:var(--tinta)!important}[data-contraste] .placa.tm i{background:#000;color:#fff}[data-contraste] .placa.calle i{background:#fff}[data-contraste] .marca .placa.calle i{background:var(--c)}
+[data-contraste] .placa:is(.textura1,.textura2,.textura3) b{background:var(--c)!important}[data-contraste] .luego .placa{opacity:1}
+[data-contraste] .cruce{outline:2px solid var(--tinta);outline-offset:-1px;background:#ffdf85;color:#000}
+[data-contraste] .punto::before{outline:2px solid var(--tinta)}[data-contraste] .punto:is(.pie,.meta)::before{outline:0}[data-contraste] .punto.transbordo{--tinta:#000;--gris:#000;--azul:#000;--enlace:#000;--verde:#000;--ojo:#000;outline:2px solid var(--borde)}
+[data-contraste] .simbolo{border-color:var(--tinta)}[data-contraste] :is(.dura-tramo::before,.dura-tramo::after){filter:none;background:radial-gradient(circle at 1.5px,var(--tinta) 1.3px,#0000 1.6px) 0 0/5px 3px repeat-x}
+[data-contraste] .semaforo[data-nivel=bien]{--tono:var(--verde)!important}[data-contraste] .semaforo[data-nivel=medio]{--tono:var(--ojo)!important}[data-contraste] .semaforo[data-nivel=mal]{--tono:var(--grave)!important}
+[data-contraste] #avisos .semaforo{margin:2px 2px 10px}[data-contraste] .etapas .falta .copito{opacity:.6}
+[data-contraste] .asa::before{opacity:1}[data-contraste] .muestra{outline:2px solid var(--tinta)}[data-contraste] .claves i{outline:2px solid var(--tinta)}
+/* El mapa */
+[data-contraste] .leaflet-tile-pane{filter:grayscale(1) contrast(1.35)}[data-contraste][data-tema=oscuro] .leaflet-tile-pane{filter:invert(1) grayscale(1) contrast(1.35)}
+[data-contraste] :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip){box-shadow:0 0 0 2px var(--tinta)}[data-contraste] .leaflet-control-attribution{background:var(--fondo);color:var(--tinta)}[data-contraste] .leaflet-control-attribution a{color:var(--azul)}
+[data-contraste] .nombre-estacion{border-radius:5px;box-shadow:0 0 0 1px var(--tinta);font-size:14px;font-weight:700}[data-contraste] .nombre-troncal{border-color:var(--tinta);box-shadow:none;font-size:14px}
+[data-contraste] :is(.bus,.letrero-bus,.letra-vagon,.servicio-mapa span,.grupo-tiendas span){border-color:#fff;box-shadow:0 0 0 2px #000}[data-contraste] .letrero-bus{font-size:13px;line-height:17px}[data-contraste] :is(.servicio-mapa,.grupo-tiendas,.letra-vagon) span,[data-contraste] .letra-vagon{background:#000;color:#fff}
+[data-contraste] .solo-horario :is(.modelo,.bus){opacity:.8}
+[data-contraste] .leaflet-container a.leaflet-popup-close-button{color:var(--tinta);font-weight:700}[data-contraste] path.a-pie[fill="#fff"]{fill:var(--fondo)}
+[data-contraste] .mi-punto i{background:radial-gradient(circle,#ff9d00 0 13%,#000 14% 19%,#fff 20% 26%,#000 27% 33%,#0000 34%)}
+/* Viaje por voz: el fondo es el color de la ruta, ya corrido para que se lea */
+[data-contraste] :is(#hojaVoz:not([hidden])){background:#ffe14d;color:#000}

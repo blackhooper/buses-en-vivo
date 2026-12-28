@@ -92,5 +92,7 @@ const Favoritos = (() => {
   function usar(p) { if (tiene('lugar', p)) contar('lugar', p); guardar('recientes', [p, ...recientes().filter(x => x.nombre !== p.nombre)].slice(0, 6).map(guardarLugar)); }
   /** Abre el favorito de un enlace del widget o de una notificación. */
   function abrirId(id) { const f = masUsados(99).find(f => idCorto(f.t, f.x) === id); if (f) abrir(f.t, f.x); else organizar(); }
-  return { idCorto, abrirId, lista, tiene, estrella, nuevo, abrir, masUsados, organizar, cerrarOrganizar, recientes, usar, idLugar };
+  /** Guarda o quita uno sin abrir la pantalla del nombre. */
+  const cambiar = (t, x, si) => si ? agregar(t, x) : escribir(t, lista(t).filter(y => id(t, y) !== id(t, x)));
+  return { idCorto, abrirId, lista, tiene, cambiar, contar, COMUNES, estrella, nuevo, abrir, masUsados, organizar, cerrarOrganizar, recientes, usar, idLugar };
 })();

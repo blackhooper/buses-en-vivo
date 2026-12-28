@@ -41,7 +41,7 @@ const Copito = (() => {
   }
   /** Lo que va en la pantalla de la tarjeta. repintar: la vuelve a dibujar después de contestar. */
   function enTarjeta(repintar) {
-    const e = g(); if (!leida) return []; if (premio) return [premio];
+    const e = g(); if (!leida || SinMirar.activo()) return []; if (premio) return [premio]; // quien usa la app sin mirar no lo tiene en ninguna pantalla
     if (e.si === undefined) return leida.movimientos.some(m => m.tipo === 'Viaje') ? [permiso(si => { poner({ ...g(), si }); contar(); repintar(); })] : [];
     if (e.si && C.deQuien(e, leida.numero) === undefined) {
       const d = nodo('div', 'pregunta-corta'), b = nodo('div', 'botones'), di = suya => () => { poner(C.anotar(g(), leida.numero, suya)); contar(); repintar(); }; b.append(boton('Sí', di(true), ''), boton('No', di(false), ''));

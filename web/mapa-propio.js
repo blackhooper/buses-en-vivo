@@ -74,6 +74,8 @@ function crearMapaPropio(d) {
 /** Los colores del mapa. Cada estilo es una fila más. */
 const ESTILOS_MAPA = {
   claro: { fondo: '#f1f0eb', verde: '#cfe5c0', agua: '#a6cfe9', via: ['#ffd27a', '#ffecb3', '#ffffff', '#ffffff', '#ffffff', '#f7e9e4'], borde: ['#cf9c3a', '#d3bd7a', '#c3c1ba', '#cbc9c2', '#d5d3cd', '#dccbc4'], letra: '#3c4552', letraVerde: '#2f6a2a', barrio: '#6b5b7b', halo: '#ffffffe0' },
+  'contraste-claro': { fondo: '#ffffff', verde: '#e3f2da', agua: '#c4e4f6', via: ['#9d9d9d', '#b4b4b4', '#cacaca', '#d6d6d6', '#e0e0e0', '#eaeaea'], borde: ['#3a3a3a', '#4a4a4a', '#5e5e5e', '#767676', '#8a8a8a', '#8a8a8a'], letra: '#000000', letraVerde: '#0b3d12', barrio: '#3b1d52', halo: '#ffffff' },
+  'contraste-oscuro': { fondo: '#000000', verde: '#0f2a15', agua: '#0a2f47', via: ['#8c8c8c', '#707070', '#5c5c5c', '#4c4c4c', '#404040', '#363636'], borde: ['#000000', '#000000', '#000000', '#000000', '#000000', '#000000'], letra: '#ffffff', letraVerde: '#b6f2bd', barrio: '#e3d3f7', halo: '#000000' },
   oscuro: { fondo: '#1b2027', verde: '#1f3327', agua: '#1a3a52', via: ['#7a6330', '#575038', '#464d57', '#3c434d', '#353c45', '#38343a'], borde: ['#15191e', '#15191e', '#15191e', '#15191e', '#15191e', '#15191e'], letra: '#c3ccd7', letraVerde: '#8fcf9a', barrio: '#b3a6c9', halo: '#14181ee0' }
 };
 /** La capa para Leaflet. Dibuja un pedazo por cuadro de pantalla, para no trabar el movimiento. */

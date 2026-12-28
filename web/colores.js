@@ -20,10 +20,10 @@ const Colores = (() => {
     const e = base.paradas[r[5][r[5].length - 1]][4]; return e >= 0 ? zona(e) : '';
   }
   const de = (r, letra) => r[3] === 1 || r[3] === 6 ? deZona(zonaRuta(r, letra)) : TIPOS[r[3]];
-  const luz = c => { const [r, g, b] = [1, 3, 5].map(i => { const x = parseInt(c.slice(i, i + 2), 16) / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
-  const OSCURA = '#1c2430', contraste = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
   /** Color de letra que mejor se lee sobre todos los fondos dados. */
-  const tinta = (...fondos) => Math.min(...fondos.map(f => contraste('#ffffff', f))) >= Math.min(3.9, ...fondos.map(f => contraste(OSCURA, f))) ? '#ffffff' : OSCURA;
+  function tinta(...fondos) { const alto = Contraste.si(), negra = alto ? '#000000' : '#1c2430', peor = c => Math.min(...fondos.map(f => Contraste.razon(c, f))); return peor('#ffffff') >= Math.min(alto ? 21 : 3.9, peor(negra)) ? '#ffffff' : negra; }
+  /** El color, como fondo de su letra. En alto contraste se corre lo justo para que se lea. */
+  const fondo = (c, letra = tinta(c)) => Contraste.si() ? Contraste.contra(c, letra) : c;
   // Marca de servicio que va antes del código. La forma cambia con el tipo, para no depender del color.
   const SERVICIO = { 1: ['TM', 'tm', 'TransMilenio'], 6: ['TM', 'tm', 'TransMilenio'], 7: ['CABLE', 'tm', 'TransMiCable'], 2: ['ALIM.', 'calle', 'Alimentador'] };
   const servicio = r => SERVICIO[r[3]] || ['SITP', 'calle', 'SITP'];
@@ -31,8 +31,8 @@ const Colores = (() => {
   function pintar(el, r, letra) {
     const cs = letra ? [de(r, letra)] : [...new Set(r[6].map(l => de(r, l)))], [marca, forma, largo] = servicio(r), codigo = letra || r[6].join('/');
     const a = document.createElement('i'), b = document.createElement('b'); a.textContent = marca; a.title = largo; b.textContent = codigo;
-    b.style.background = cs.length > 1 ? `linear-gradient(90deg, ${cs[0]} 50%, ${cs[1]} 50%)` : cs[0]; b.style.color = tinta(...cs);
-    el.classList.remove('tm', 'calle'); el.classList.add(forma); el.style.setProperty('--c', cs[0]); el.replaceChildren(a, b); return el;
+    const t = tinta(...cs), fs = cs.map(c => fondo(c, t)); b.style.background = fs.length > 1 ? `linear-gradient(90deg, ${fs[0]} 50%, ${fs[1]} 50%)` : fs[0]; b.style.color = t;
+    el.classList.remove('tm', 'calle'); el.classList.add(forma); el.style.setProperty('--c', fs[0]); el.replaceChildren(a, b); return el;
   }
   /** Pone la insignia donde un texto nombra una ruta: "Último 139", "transbordo al B12". rutas: [[código, ruta]]. Pide una palabra antes, para no tomar por ruta un número de calle o unos minutos. */
   function enTexto(e, rutas) {
@@ -58,10 +58,10 @@ const Colores = (() => {
   function lugar(l) {
     const el = document.createElement('span'); el.className = 'marca';
     if (!(l.estacion >= 0 || l.parada >= 0)) { el.classList.add('sitio'); el.innerHTML = ALFILER; el.firstChild.setAttribute('aria-hidden', 'true'); return el; }
-    const p = document.createElement('span'), a = document.createElement('i'), z = l.estacion >= 0 && zona(l.estacion), t = l.estacion >= 0 ? 1 : deParada(l.parada), [marca, forma, largo] = SERVICIO[t] || ['SITP', 'calle', 'SITP'], c = l.estacion >= 0 ? deZona(z) : TIPOS[t];
+    const p = document.createElement('span'), a = document.createElement('i'), z = l.estacion >= 0 && zona(l.estacion), t = l.estacion >= 0 ? 1 : deParada(l.parada), [marca, forma, largo] = SERVICIO[t] || ['SITP', 'calle', 'SITP'], c = fondo(l.estacion >= 0 ? deZona(z) : TIPOS[t]);
     p.className = `placa ${forma}`; p.style.setProperty('--c', c); a.textContent = marca; a.title = largo; p.append(a);
     if (z) { const b = document.createElement('b'); b.textContent = z; b.title = NOMBRE[z] || ''; b.style.background = c; b.style.color = tinta(c); p.append(b); } else if (forma === 'calle') { a.style.background = c; a.style.color = tinta(c); }
     el.append(p); return el;
   }
-  return { lugar, de, deZona, zona, zonaRuta, tinta, pintar, insignia, enTexto, servicio, nombre: z => NOMBRE[z], orden: 'ABCDEFGHJKLMPSZ' };
+  return { lugar, de, deZona, zona, zonaRuta, tinta, fondo, pintar, insignia, enTexto, servicio, nombre: z => NOMBRE[z], orden: 'ABCDEFGHJKLMPSZ' };
 })();

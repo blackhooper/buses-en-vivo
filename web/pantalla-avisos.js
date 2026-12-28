@@ -118,6 +118,10 @@ const Avisos = (() => {
   function enRuta(r) { const n = deRuta(r).length, b = el('avisoRuta'), fin = Mapa.corteRuta(r); b.hidden = !n && !fin; b.textContent = [fin, n ? n === 1 ? '1 aviso en esta ruta' : `${n} avisos en esta ruta` : ''].filter(Boolean).join(' '); b.onclick = () => Mapa.fichaRuta(); }
   return {
     permiso, interruptor, corto, esProtesta,
+    /** Un aviso en palabras: { que, titulo, detalle, fecha, rutas, mia }. */
+    enPalabras(v) { const causa = CAUSA[v.causa], rs = [...new Set(v.rutas.map(x => porId[x]).filter(Boolean).map(letrero))]; return { que: (EFECTO[v.efecto] || 'Aviso') + (causa ? ` por ${causa}` : ''), titulo: v.titulo, detalle: v.detalle, fecha: fecha(v), mia: mia(v), rutas: rs.length > 6 ? `${rs.slice(0, 5).join(', ')} y ${rs.length - 5} rutas más` : rs.join(', ').replace(/, ([^,]*)$/, ' y $1') }; },
+    /** Todos: los de los favoritos primero y los que no han empezado al final. null si todavía no llegan. */
+    todos: () => horaArchivo ? [...lista.filter(vigente).sort((a, b) => mia(b) - mia(a)), ...lista.filter(futuro)] : null, falla: () => falla, encender, enCelular: () => leer('avisarme', false),
     /** La protesta que toca los favoritos, si hay una. */
     protesta: () => activos().find(v => esProtesta(v) && mia(v)),
     pantalla, seguir, cortos, interruptores, deRuta, deParadas, nodos,
